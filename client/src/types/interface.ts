@@ -6,3 +6,20 @@ export interface GeneralContext {
 export interface Children {
     children: React.ReactNode
 }
+
+export interface EventCardPayload {
+    id: number
+    imagePath: string
+    title: string
+    description: string
+    location: string
+    date: string
+    endDate: string
+    minPrice: number
+    maxPrice: number
+}
+
+export interface EventCardProps {
+    event: EventCardPayload
+    index: number
+}

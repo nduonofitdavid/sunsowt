@@ -1,12 +1,80 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Garet";
+  src: url("./assets/fonts/Garet-Book.otf") format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Monserat";
+  src: url("./assets/fonts/Montserrat-Black.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TimesNR";
+  src: url("./assets/fonts/Times New Roman MT Std Regular.otf")
+    format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "EuropaGrtsk";
+  src: url("./assets/fonts/Europa\ Grotesk\ SH\ DemBol.ttf")
+    format("opentype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SpaceGrtsk";
+  src: url("./assets/fonts/SpaceGrotesk-Regular.ttf")
+    format("opentype");
+  font-display: swap;
+}
+
 @theme {
   --color-primary: #eb7225;
+  --color-deep-primary: #DC5906;
   --color-cream: #fbf8ef;
   --color-deep-slate-gray: #020202;
   --color-deep-gray: #070707;
   --color-gray-text: #bcbcbc;
   --color-gray-relaxed: #1e1e1e;
   --color-gray-soft: #484646;
+}
 
+@layer base {
+  * {
+    font-family: "Garet", sans-serif;
+  }
+  .garet-font {
+    font-family: "Garet", sans-serif;
+  }
+  .garet-heavy {
+    font-family: "Garet", sans-serif;
+    font-weight: 900;
+  }
+
+  .monserat-font {
+    font-family: "Monserat", sans-serif;
+  }
+  .monserat-heavy {
+    font-family: "Monserat", sans-serif;
+    font-weight: 700;
+  }
+
+  .timesnr-font {
+    font-family: "TimesNR", san-serif;
+  }
+  .europa-grotesk {
+    font-family: "EuropaGrtsk", sans-serif;
+  }
+  .space-grotesk {
+    font-family: "SpaceGrtsk", sans-serif;
+  }
+  .space-grotesk-bold {
+    font-family: "SpaceGrtsk", sans-serif;
+    font-weight: 900;
+  }
 }

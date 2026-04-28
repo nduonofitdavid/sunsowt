@@ -40,7 +40,7 @@ const Nav = () => {
           <img src={assets.sunwhite} alt="" />
         </NavLink>
       </div>
-      <div className="hidden lg:flex nav-links text-white gap-10">
+      <div className="hidden lg:flex nav-links text-white font-bold gap-10">
         {["/", "/events", "/about", "/collaborate", "/contact"].map(
           (link, index) => {
             let label = link.replace("/", "");

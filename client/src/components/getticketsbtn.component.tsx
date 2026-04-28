@@ -9,7 +9,7 @@ const GetTicketBtn = () => {
             navigate('/events')
             setIsMenuOpen(false);
         }}>
-            <p className="">get tickets</p>
+            <p className="font-bold">get tickets</p>
         </button>
     )
 }
