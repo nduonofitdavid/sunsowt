@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { assets } from "../assets/assets";
 import GetTicketBtn from "./getticketsbtn.component";
 import { createPortal } from "react-dom";
@@ -7,13 +7,17 @@ import useGeneral from "../hooks/useGeneral";
 
 const Nav = () => {
   const [showNavColor, setShowNavColor] = useState<boolean>(false);
-  const {isMenuOpen, setIsMenuOpen} = useGeneral();
-
-  const location = useLocation();
+  const { isMenuOpen, setIsMenuOpen } = useGeneral();
 
   useEffect(() => {
-    setShowNavColor(location.pathname !== "/");
-  }, [location.pathname]);
+    const handleScroll = () => {
+      setShowNavColor(window.scrollY > 10);
+    };
+
+    window.addEventListener("scroll", handleScroll);
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     if (isMenuOpen) {
@@ -28,12 +32,12 @@ const Nav = () => {
   }, [isMenuOpen]);
 
   const navBgClass = showNavColor
-    ? "bg-black/95 backdrop-blur-sm"
-    : "bg-transparent";
+    ? "bg-black/30 backdrop-blur-lg border-b border-white/10"
+    : "bg-black/5 backdrop-blur-0 border-b border-transparent";
 
-  return (    
+  return (
     <nav
-      className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] z-50 text-white flex items-center justify-evenly`}
+      className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] z-50 text-white flex items-center justify-evenly transition-all duration-300`}
     >
       <div className="logo-sec">
         <NavLink to={"/"}>
@@ -87,36 +91,39 @@ const Nav = () => {
       {/* mobile navlink section */}
       {createPortal(
         <div
-        className={`fixed inset-0 z-40 bg-black text-white flex flex-col items-center justify-center gap-6 py-8 lg:hidden transition-all duration-300 ease-in-out ${
-          isMenuOpen
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 -translate-y-4 pointer-events-none"
-        }`}
-      >
-        {["/", "/events", "/about", "/collaborate", "/contact"].map(
-          (path, index) => {
-            let label = path.replace("/", "");
-            label === "" ? (label = "home") : label;
-            return (
-              <NavLink
-                key={index}
-                to={path}
-                className={({ isActive }) =>
-                  `text-lg font-medium ${
-                    isActive ? "underline decoration-primary decoration-2" : ""
-                  }`
-                }
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {label}
-              </NavLink>
-            );
-          },
-        )}
-        <div className="w-full flex justify-center mt-2">
-          <GetTicketBtn />
-        </div>
-      </div>, document.body
+          className={`fixed inset-0 z-40 bg-black text-white flex flex-col items-center justify-center gap-6 py-8 lg:hidden transition-all duration-300 ease-in-out ${
+            isMenuOpen
+              ? "opacity-100 translate-y-0"
+              : "opacity-0 -translate-y-4 pointer-events-none"
+          }`}
+        >
+          {["/", "/events", "/about", "/collaborate", "/contact"].map(
+            (path, index) => {
+              let label = path.replace("/", "");
+              label === "" ? (label = "home") : label;
+              return (
+                <NavLink
+                  key={index}
+                  to={path}
+                  className={({ isActive }) =>
+                    `text-lg font-medium ${
+                      isActive
+                        ? "underline decoration-primary decoration-2"
+                        : ""
+                    }`
+                  }
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  {label}
+                </NavLink>
+              );
+            },
+          )}
+          <div className="w-full flex justify-center mt-2">
+            <GetTicketBtn />
+          </div>
+        </div>,
+        document.body,
       )}
     </nav>
   );

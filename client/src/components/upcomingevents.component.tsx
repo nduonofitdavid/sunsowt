@@ -13,12 +13,12 @@ const UpcomingEvents = () => {
           transition={{ duration: 3, ease: "easeInOut" }}
           className="border-primary border-2"
         />
-        <p>
+        <p className="md:w-[450px]">
           Don't miss what's about to go down. Your next unforgettable night
           starts here.
         </p>
       </div>
-      <div className="mt-30 grid grid-cols-1 sm:grid-cols-1 xl:grid-cols-3 justify-items-center">
+      <div className="mt-30 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 justify-items-center">
         {dummyEventData.map((event, index) => (
           <EventCard key={index} index={index} event={event} />
         ))}

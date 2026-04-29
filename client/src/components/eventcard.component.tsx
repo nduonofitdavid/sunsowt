@@ -43,7 +43,7 @@ const EventCard = ({ event, index }: EventCardProps) => {
   const corner = getCornerClasses();
 
   return (
-    <div className="relative flex flex-col overflow-hidden group md:h-[561px] w-[335px] md:w-[376px] bg-black mt-10 mb-10">
+    <div className="relative flex flex-col overflow-hidden group landscape-md:h-[10px] md:h-[561px] sm:w-[335px] md:w-[376px] bg-black mt-10 mb-10">
       {/* Background Image Layer (Zooms on Hover) */}
       <motion.div
         className="absolute inset-0 w-full h-full bg-cover bg-center bg-no-repeat z-0"

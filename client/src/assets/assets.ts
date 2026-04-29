@@ -18,7 +18,11 @@ import micNController from "./images/micncontroller.jpeg"
 import rbTwoGuys from "./images/rb2guys.jpeg"
 import rbTwoGuysFar from "./images/rb2guysfar.jpeg"
 import waleTurnTable from "./images/waleturntable.jpeg"
-
+import london from "./images/london.jpeg"
+import redCap from "./images/redcap.jpeg"
+import glassesG from "./images/djxspecs.jpeg"
+import blackRedCap from "./images/blackredcap.jpeg"
+import crazyGlasses from "./images/crazyglasses.jpeg"
 
 export const assets = {
     sunblack,
@@ -33,8 +37,48 @@ export const assets = {
     instagram,
     x,
     heroBgPath,
-    waleTurnTable
+    waleTurnTable,
+    rbTwoGuys,
+    london,
+    redCap,
+    glassesG,
+    blackRedCap,
+    crazyGlasses
 }
+
+interface footerSocialT {
+    name: string
+    link: string
+    icon: any
+}
+
+export const footerSocials: footerSocialT[] = [
+    {
+        name: "instagram",
+        link: "https://www.instagram.com",
+        icon: instagram
+    },
+    {
+        name: "whatsapp",
+        link: "https://www.whatsapp.com",
+        icon: whatsapp
+    },
+    {
+        name: "snapchat",
+        link: "https://www.snapchat.com",
+        icon: snapchat
+    },
+    {
+        name: "youtube",
+        link: "https://www.youtube.com",
+        icon: youtube
+    },
+    {
+        name: "x",
+        link: "https://www.x.com",
+        icon: x
+    }
+]
 
 export const dummyEventData: EventCardPayload[] = [
     {

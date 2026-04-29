@@ -7,11 +7,13 @@ import Collaborate from "./pages/collaborate.page";
 import About from "./pages/about.page";
 import Contact from "./pages/contact.page";
 import Footer from "./components/footer.component";
+import ScrollToTop from "./components/scrolltotop.component";
 
 const App = () => {
   return (
     <>
       <Nav />
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/events" element={<Events />} />

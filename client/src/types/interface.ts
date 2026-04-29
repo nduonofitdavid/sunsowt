@@ -23,3 +23,7 @@ export interface EventCardProps {
     event: EventCardPayload
     index: number
 }
+
+export interface GradientProp {
+    dir: string
+}

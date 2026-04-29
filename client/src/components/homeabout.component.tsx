@@ -12,8 +12,8 @@ const HomeAbout = () => {
   };
 
   return (
-    <div className="bg-deep-gray min-h-screen lg:h-[884px] text-white flex flex-col lg:flex-row items-center justify-center lg:py-0">
-      <div className="w-full lg:w-1/2 pt-10 lg:pl-10 xl:pl-20 2xl:pl-30">
+    <div className="bg-gradient-to-b lg:bg-gradient-to-r from-deep-gray from-50% to-black to-50% min-h-screen lg:h-[884px] text-white flex flex-col lg:flex-row items-center justify-between px-10 py-10 lg:py-0 lg:px-0">
+      <div className="w-full lg:w-1/2 lg:pl-10 xl:pl-20 2xl:pl-30">
         <div className="flex flex-col gap-2 ml-10 lg:ml-0">
           <p className="space-grotesk-bold text-sm sm:text-base">
             "We don&apos;t just host events. <br />
@@ -26,7 +26,7 @@ const HomeAbout = () => {
             className="border-primary border-2 max-w-[200px] sm:max-w-[250px] md:max-w-[300px]"
           />
         </div>
-        <div className="relative flex flex-col overflow-hidden group w-full max-w-[300px] sm:max-w-[350px] md:max-w-[400px] xl:max-w-[545px] aspect-square xl:aspect-[545/517] bg-black mt-6 sm:mt-10 mb-6 sm:mb-10 mx-auto lg:mx-0">
+        <div className="relative flex flex-col overflow-hidden group max-w-[300px] max-h-[350px] lg:max-h-[512px]  sm:max-w-[350px] md:max-w-[400px] xl:max-w-[545px] aspect-square xl:aspect-[545/517] bg-black mt-6 sm:mt-10 mb-6 sm:mb-10 mx-auto lg:mx-0">
           {/* Background Image Layer (Zooms on Hover) */}
           <motion.div
             className="absolute inset-0 w-full h-full bg-cover bg-center bg-no-repeat z-0"
@@ -56,7 +56,7 @@ const HomeAbout = () => {
           />
         </div>
       </div>
-      <div className="w-full h-[50%] md:h-full lg:w-1/2 bg-black flex flex-col justify-center gap-6 sm:gap-8 lg:gap-10 px-5 py-10 lg:py-0 lg:pl-12 xl:pl-20">
+      <div className="flex flex-col pl-10 justify-center gap-6 sm:gap-8 lg:gap-10 px-5 py-10 lg:py-0 lg:pl-12 xl:pl-20">
         <div className="flex items-center gap-1">
           <p className="text-primary text-base sm:text-lg lg:text-[20px] space-grotesk-bold">
             The

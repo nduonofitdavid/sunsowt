@@ -22,14 +22,14 @@
 @font-face {
   font-family: "EuropaGrtsk";
   src: url("./assets/fonts/Europa\ Grotesk\ SH\ DemBol.ttf")
-    format("opentype");
+    format("truetype");
   font-display: swap;
 }
 
 @font-face {
   font-family: "SpaceGrtsk";
   src: url("./assets/fonts/SpaceGrotesk-Regular.ttf")
-    format("opentype");
+    format("truetype");
   font-display: swap;
 }
 
