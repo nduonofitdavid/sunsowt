@@ -5,7 +5,7 @@ const Footer = () => {
   const date = new Date();
   
   return (
-    <footer className="w-full h-[369px] bg-deep-gray text-white">
+    <footer className="w-full bg-deep-gray text-white">
       <div className="h-32 w-full bg-gradient-to-b from-black to-transparent from-30% to-70%"></div>
       <div className="ml-6 md:ml-17">
         <img

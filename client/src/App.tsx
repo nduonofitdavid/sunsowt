@@ -11,19 +11,24 @@ import ScrollToTop from "./components/scrolltotop.component";
 
 const App = () => {
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-black">
       <Nav />
       <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/events" element={<Events />} />
-        <Route path="/events/:id" element={<Event />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/collaborate" element={<Collaborate />} />
-        <Route path="contact" element={<Contact />} />
-      </Routes>
+
+      {/* This grows to fill space */}
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<Event />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/collaborate" element={<Collaborate />} />
+          <Route path="contact" element={<Contact />} />
+        </Routes>
+      </main>
+
       <Footer />
-    </>
+    </div>
   );
 };
 

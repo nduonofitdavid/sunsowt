@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
 import GetTicketBtn from "./getticketsbtn.component";
 import { createPortal } from "react-dom";
@@ -8,8 +8,8 @@ import useGeneral from "../hooks/useGeneral";
 const Nav = () => {
   const [showNavColor, setShowNavColor] = useState<boolean>(false);
   const { isMenuOpen, setIsMenuOpen } = useGeneral();
-
-  useEffect(() => {
+  const navigate = useNavigate();
+  useEffect(() => { 
     const handleScroll = () => {
       setShowNavColor(window.scrollY > 10);
     };
@@ -40,9 +40,12 @@ const Nav = () => {
       className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] z-70 text-white flex items-center justify-evenly transition-all duration-300`}
     >
       <div className="logo-sec">
-        <NavLink to={"/"}>
+        <div onClick={() => {
+          navigate('/');
+          window.scrollTo(0, 0);
+        }}>
           <img src={assets.sunwhite} alt="" />
-        </NavLink>
+        </div>
       </div>
       <div className="hidden lg:flex nav-links text-white font-bold gap-10">
         {["/", "/events", "/about", "/collaborate", "/contact"].map(
