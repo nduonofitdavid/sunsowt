@@ -5,7 +5,7 @@ import BlackGradient from "./blackgradient.component";
 const Hero = () => {
   return (
     <div
-      className="flex flex-col justify-center items-center h-[100vh] w-full bg-black bg-cover bg-no-repeat text-white"
+      className="flex flex-col  justify-center items-center h-[100vh] w-full bg-black bg-cover bg-no-repeat text-white"
       style={{
         backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.67), rgba(0, 0, 0, 0.57)), url('${assets.heroBgPath}')`,
       }}
