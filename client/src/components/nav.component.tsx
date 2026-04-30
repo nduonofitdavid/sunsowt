@@ -91,7 +91,7 @@ const Nav = () => {
       {/* mobile navlink section */}
       {createPortal(
         <div
-          className={`fixed inset-0 z-40 bg-black text-white flex flex-col items-center justify-center gap-6 py-8 lg:hidden transition-all duration-300 ease-in-out ${
+          className={`fixed inset-0 z-60 bg-black text-white flex flex-col items-center justify-center gap-6 py-8 lg:hidden transition-all duration-300 ease-in-out ${
             isMenuOpen
               ? "opacity-100 translate-y-0"
               : "opacity-0 -translate-y-4 pointer-events-none"
