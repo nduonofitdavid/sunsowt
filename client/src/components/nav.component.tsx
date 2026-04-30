@@ -37,7 +37,7 @@ const Nav = () => {
 
   return (
     <nav
-      className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] z-50 text-white flex items-center justify-evenly transition-all duration-300`}
+      className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] z-70 text-white flex items-center justify-evenly transition-all duration-300`}
     >
       <div className="logo-sec">
         <NavLink to={"/"}>
