@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { assets } from "../assets/assets";
 import { ChevronRight } from "lucide-react";
 import { NavLink } from "react-router-dom";
+// import BlurCircle from "./blurcircle.component";
 
 const InTheRoom = () => {
   const cornerTL = {
@@ -31,21 +32,24 @@ const InTheRoom = () => {
       </div>
 
       {/* Layout container */}
-      <div className="
+      <div
+        className="
         flex flex-col 
         landscape-md:flex-row lg:flex-row 
         gap-3 mt-20 px-5 md:px-15 
         items-center landscape-md:items-start 
         justify-center
-      ">
-
+      "
+      >
         {/* Large Image */}
-        <div className="
+        <div
+          className="
           relative w-full 
           landscape-md:flex-1 
           aspect-square 
           bg-black overflow-hidden
-        ">
+        "
+        >
           <motion.div
             className="absolute inset-0 w-full h-full bg-cover bg-center bg-no-repeat"
             style={{
@@ -70,11 +74,12 @@ const InTheRoom = () => {
         </div>
 
         {/* Grid Images */}
-        <div className="
+        <div
+          className="
           flex flex-col gap-3 w-full 
           landscape-md:flex-1
-        ">
-
+        "
+        >
           {/* Row 1 */}
           <div className="flex gap-3">
             {[assets.blackRedCap, assets.crazyGlasses].map((img, i) => (
@@ -141,20 +146,19 @@ const InTheRoom = () => {
               </div>
             ))}
           </div>
-
         </div>
       </div>
-
+      {/* <BlurCircle /> */}
       {/* buy ticket side */}
-        <div className="relative z-10 pt-30 ml-20 sm:mt-6 lg:mt-4">
-          <NavLink
-            to={"/about"}
-            className="inline-flex items-center text-primary hover:text-deep-primary duration-300 text-base sm:text-[18px] space-grotesk-bold"
-          >
-            <span>View gallery</span>
-            <ChevronRight className="w-5 h-5 ml-1" />
-          </NavLink>
-        </div>
+      <div className="relative z-10 pt-30 ml-10 md:ml-20 sm:mt-6 lg:mt-4">
+        <NavLink
+          to={"/about"}
+          className="inline-flex items-center text-primary hover:text-deep-primary duration-300 text-base sm:text-[18px] space-grotesk-bold"
+        >
+          <span>View gallery</span>
+          <ChevronRight className="w-5 h-5 ml-1" />
+        </NavLink>
+      </div>
     </div>
   );
 };

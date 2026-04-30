@@ -27,3 +27,11 @@ export interface EventCardProps {
 export interface GradientProp {
     dir: string
 }
+
+export type filter = "all" | "dj nights" | "rooftop" | "activations" | "private"
+
+export interface eventFeatBlockPayload {
+    icon: string
+    top: string
+    bottom: string
+}

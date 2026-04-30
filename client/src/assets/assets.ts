@@ -1,117 +1,138 @@
-import sunblack from "./icons/sunblack.svg"
-import sunwhite from "./icons/sunwhite.svg"
-import sunWhiteLarge from "./icons/heroLarge.svg"
-import whatsapp from "./icons/whatsapp.svg"
-import snapchat from "./icons/snap.svg"
-import youtube from "./icons/youtube.svg"
-import tiktok from "./icons/tiktok.svg"
-import tiktokOrange from "./icons/tiktokorange.svg"
-import instagram from "./icons/instagram.svg"
-import x from "./icons/x.svg"
-import sunWhiteScale from "./icons/sunscale1.svg"
+import sunblack from "./icons/sunblack.svg";
+import sunwhite from "./icons/sunwhite.svg";
+import sunWhiteLarge from "./icons/heroLarge.svg";
+import whatsapp from "./icons/whatsapp.svg";
+import snapchat from "./icons/snap.svg";
+import youtube from "./icons/youtube.svg";
+import tiktok from "./icons/tiktok.svg";
+import tiktokOrange from "./icons/tiktokorange.svg";
+import instagram from "./icons/instagram.svg";
+import x from "./icons/x.svg";
+import sunWhiteScale from "./icons/sunscale1.svg";
 
-import type { EventCardPayload} from "../types/interface"
+import type { EventCardPayload } from "../types/interface";
 
 // images
-import heroBgPath from "./images/hero1.jpg"
-import micNController from "./images/micncontroller.jpeg"
-import rbTwoGuys from "./images/rb2guys.jpeg"
-import rbTwoGuysFar from "./images/rb2guysfar.jpeg"
-import waleTurnTable from "./images/waleturntable.jpeg"
-import london from "./images/london.jpeg"
-import redCap from "./images/redcap.jpeg"
-import glassesG from "./images/djxspecs.jpeg"
-import blackRedCap from "./images/blackredcap.jpeg"
-import crazyGlasses from "./images/crazyglasses.jpeg"
+import heroBgPath from "./images/hero1.jpg";
+import micNController from "./images/micncontroller.jpeg";
+import rbTwoGuys from "./images/rb2guys.jpeg";
+import rbTwoGuysFar from "./images/rb2guysfar.jpeg";
+import waleTurnTable from "./images/waleturntable.jpeg";
+import london from "./images/london.jpeg";
+import redCap from "./images/redcap.jpeg";
+import glassesG from "./images/djxspecs.jpeg";
+import blackRedCap from "./images/blackredcap.jpeg";
+import crazyGlasses from "./images/crazyglasses.jpeg";
 
 export const assets = {
-    sunblack,
-    sunwhite,
-    sunWhiteLarge,
-    sunWhiteScale,
-    whatsapp,
-    snapchat,
-    youtube,
-    tiktok,
-    tiktokOrange,
-    instagram,
-    x,
-    heroBgPath,
-    waleTurnTable,
-    rbTwoGuys,
-    london,
-    redCap,
-    glassesG,
-    blackRedCap,
-    crazyGlasses
-}
+  sunblack,
+  sunwhite,
+  sunWhiteLarge,
+  sunWhiteScale,
+  whatsapp,
+  snapchat,
+  youtube,
+  tiktok,
+  tiktokOrange,
+  instagram,
+  x,
+  heroBgPath,
+  waleTurnTable,
+  rbTwoGuys,
+  london,
+  redCap,
+  glassesG,
+  blackRedCap,
+  crazyGlasses,
+};
 
 interface footerSocialT {
-    name: string
-    link: string
-    icon: any
+  name: string;
+  link: string;
+  icon: any;
 }
 
 export const footerSocials: footerSocialT[] = [
-    {
-        name: "instagram",
-        link: "https://www.instagram.com",
-        icon: instagram
-    },
-    {
-        name: "whatsapp",
-        link: "https://www.whatsapp.com",
-        icon: whatsapp
-    },
-    {
-        name: "snapchat",
-        link: "https://www.snapchat.com",
-        icon: snapchat
-    },
-    {
-        name: "youtube",
-        link: "https://www.youtube.com",
-        icon: youtube
-    },
-    {
-        name: "x",
-        link: "https://www.x.com",
-        icon: x
-    }
-]
+  {
+    name: "instagram",
+    link: "https://www.instagram.com",
+    icon: instagram,
+  },
+  {
+    name: "whatsapp",
+    link: "https://www.whatsapp.com",
+    icon: whatsapp,
+  },
+  {
+    name: "snapchat",
+    link: "https://www.snapchat.com",
+    icon: snapchat,
+  },
+  {
+    name: "youtube",
+    link: "https://www.youtube.com",
+    icon: youtube,
+  },
+  {
+    name: "x",
+    link: "https://www.x.com",
+    icon: x,
+  },
+];
 
 export const dummyEventData: EventCardPayload[] = [
-    {
-        id: 1,
-        imagePath: rbTwoGuys,
-        title: "Ventricle",
-        description: "Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy text of the ",
-        location: "craven cottage",
-        date: "2026-04-27T21:04:16.410Z",
-        endDate: "2026-05-27T05:04:16.410Z",
-        minPrice: 50000,
-        maxPrice: 150000
-    },
-    {
-        id: 2,
-        imagePath: micNController,
-        title: "Ventricle",
-        description: "Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy text of the ",
-        location: "craven cottage",
-        date: "2026-04-27T21:04:16.410Z",
-        endDate: "2026-05-27T05:04:16.410Z",
-        minPrice: 50000,
-        maxPrice: 150000
-    },
-    {
-        id: 3,
-        imagePath: rbTwoGuysFar,
-        title: "Ventricle",
-        description: "Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy text of the ",
-        location: "craven cottage",
-        date: "2026-04-27T21:04:16.410Z",
-        endDate: "2026-05-27T05:04:16.410Z",
-        minPrice: 50000,
-        maxPrice: 150000
-    },
-]
+  {
+    id: 1,
+    imagePath: rbTwoGuys,
+    title: "Ventricle",
+    description:
+      "Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy text of the ",
+    location: "craven cottage",
+    date: "2026-04-27T21:04:16.410Z",
+    endDate: "2026-05-27T05:04:16.410Z",
+    minPrice: 50000,
+    maxPrice: 150000,
+  },
+  {
+    id: 2,
+    imagePath: micNController,
+    title: "Ventricle",
+    description:
+      "Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy text of the ",
+    location: "craven cottage",
+    date: "2026-04-27T21:04:16.410Z",
+    endDate: "2026-05-27T05:04:16.410Z",
+    minPrice: 50000,
+    maxPrice: 150000,
+  },
+  {
+    id: 3,
+    imagePath: rbTwoGuysFar,
+    title: "Ventricle",
+    description:
+      "Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy text of the ",
+    location: "craven cottage",
+    date: "2026-04-27T21:04:16.410Z",
+    endDate: "2026-05-27T05:04:16.410Z",
+    minPrice: 50000,
+    maxPrice: 150000,
+  },
+];
+
+export const featuredEventS: EventCardPayload = {
+  id: 1,
+  imagePath: waleTurnTable,
+  title: "WALEONLy University Tour",
+  description:
+    "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the ien an unknown printer took a galley of type and scrambled it to make a type specimen book. It typesetting, remaining essentially unchanged.",
+  location: "craven cottage",
+  date: "2026-04-27T21:04:16.410Z",
+  endDate: "2026-05-27T05:04:16.410Z",
+  minPrice: 50000,
+  maxPrice: 150000,
+};
+
+
+export interface eventProp {
+    event: EventCardPayload
+}

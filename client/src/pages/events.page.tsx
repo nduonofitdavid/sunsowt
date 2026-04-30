@@ -1,9 +1,13 @@
+import AllEvents from "../components/allevents.component";
+import EventsIntro from "../components/eventsintro.component";
+import FeaturedEvent from "../components/featuredevents.component";
+
 const Events = () => {
   return (
     <>
-      <div className="bg-deep-gray h-[100vh] pt-[100px]">
-        <p className="garet-font text-white">water</p>
-      </div>
+      <EventsIntro />
+      <AllEvents />
+      <FeaturedEvent />
     </>
   );
 };
