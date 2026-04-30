@@ -57,7 +57,7 @@ const HomeAbout = () => {
         </div>
       </div>
       <div className="flex flex-col pl-10 justify-center gap-6 sm:gap-8 lg:gap-10 px-5 py-10 lg:py-0 lg:pl-12 xl:pl-20">
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 mt-25 sm:mt-0">
           <p className="text-primary text-base sm:text-lg lg:text-[20px] space-grotesk-bold">
             The
           </p>

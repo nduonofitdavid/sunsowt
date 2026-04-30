@@ -43,7 +43,7 @@ const EventCard = ({ event, index }: EventCardProps) => {
   const corner = getCornerClasses();
 
   return (
-    <div className="relative flex flex-col overflow-hidden group landscape-md:h-[10px] md:h-[561px] w-[175px] h-[265px] md:w-[376px] bg-black mb-10">
+    <div className="rounded relative flex flex-col overflow-hidden group w-[175px] h-[265px] md:h-[438px] md:w-[306px] bg-black mb-10">
       {/* Background Image Layer (Zooms on Hover) */}
       <motion.div
         className="absolute inset-0 w-full h-full bg-cover bg-center bg-no-repeat z-0"
@@ -55,7 +55,7 @@ const EventCard = ({ event, index }: EventCardProps) => {
         transition={{ duration: 0.4, ease: "easeOut" }}
       />
 
-      {/* Corner Decorations */}
+      {/* Corner Decorations
       <motion.div
         className={`absolute ${corner.horizontal} ${corner.horizontalStyle} bg-orange-500 z-10`}
         aria-hidden="true"
@@ -70,20 +70,20 @@ const EventCard = ({ event, index }: EventCardProps) => {
         initial={{ height: 10 }}
         animate={{ height: 100 }}
         transition={{ duration: 3, ease: "easeOut", delay: 1 }}
-      />
+      /> */}
 
       {/* Content */}
-      <div className="relative z-10 md:w-[352px] h-[178px] mt-45 md:mt-80 ml-2 md:ml-7">
+      <div className="relative z-10 md:w-[352px] h-[178px] mt-45 md:mt-68 ml-2 md:ml-7">
         <p className="space-grotesk-bold text-[20px] md:text-[34px]">{event.title}</p>
 
-        <div className=" md:block space-grotesk-bold text-gray-text md:w-[246px] text-[8px] md:text-[14px]">
+        <div className=" md:block space-grotesk-bold text-gray-text md:w-[246px] text-[8px] md:text-[12px]">
           <p className="">
             Lorem Ipsum is simply dummy text of the Lorem Ipsum is simply dummy
             text of the{" "}
           </p>
         </div>
 
-        <div className="hidden md:flex gap-15">
+        {/* <div className="hidden md:flex gap-15">
           <div className="mt-2">
             <div className="flex gap-2 items-center jusitify-center">
               <MapPin />
@@ -115,14 +115,14 @@ const EventCard = ({ event, index }: EventCardProps) => {
               </p>
             </div>
           </div>
-        </div>
+        </div> */}
       </div>
 
       {/* CTA */}
-      <div className="relative z-10 hidden md:flex text-right items-right justify-end mt-12 pb-3 md:mt-4 mr-5">
+      <div className="relative hidden md:flex text-right items-right justify-end mt-12 pb-4 md:mt-4 mr-5">
         <NavLink
           to={`/events/${event.id}`}
-          className="flex text-primary hover:text-deep-primary duration-300 text-[16px] space-grotesk-bold"
+          className="flex items-center text-primary hover:text-deep-primary duration-300 text-[12px] lg:text-[14px] space-grotesk-bold"
         >
           <span>view more </span>
           <ChevronRight />
