@@ -18,7 +18,7 @@ const UpcomingEvents = () => {
           starts here.
         </p>
       </div>
-      <div className="mt-30 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 justify-items-center">
+      <div className="mt-10 md:mt-30 grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 justify-items-center">
         {dummyEventData.map((event, index) => (
           <EventCard key={index} index={index} event={event} />
         ))}

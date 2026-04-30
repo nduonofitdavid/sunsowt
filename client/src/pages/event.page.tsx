@@ -1,6 +1,9 @@
+import BlurCircle from "../components/blurcircle.component";
+
 const Event = () => {
-    console.log('here');
-    return <div className="bg-deep-gray h-[100vh]">WATER</div>
+    return <div className="bg-deep-gray h-[100vh]">
+        <BlurCircle />
+    </div>
 }
 
 export default Event;
