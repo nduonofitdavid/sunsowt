@@ -12,7 +12,7 @@ const Hero = () => {
     >
       <div className="flex flex-col items-center justify-center gap-y-1.5">
         <img src={assets.sunWhiteScale} alt="sunsowt-logo" className="h-[30px] sm:h-[40px] md:h-[60px] lg:h-[70px]" />
-        <p className="garet-font text-sm md:text-md lg:text-lg font-bold text-center">Not Just Events. A Movement.</p>
+        <p className="garet-font mb-7 text-sm md:text-md lg:text-lg font-bold text-center">Not Just Events. A Movement.</p>
         <p className="garet-font text-sm md:text-md lg:text-lg text-center w-[80%] md:w-full">
           Music. Crowd. Atmosphere. We create moments you don’t forget.
         </p>

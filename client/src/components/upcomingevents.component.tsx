@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 const UpcomingEvents = () => {
   return (
     <div className="bg-black h-auto text-white pt-30 pb-20 p-5">
-      <div className="flex flex-col gap-2 pl-5 md:pl-10 lg:pl-[40px] xl:pl-[100px]">
+      <div className="flex flex-col gap-2 sm:pl-5 md:pl-10 lg:pl-[40px] xl:pl-[100px]">
         <p className="font-bold">upcoming events</p>
         <motion.div
           initial={{ width: "0px" }}

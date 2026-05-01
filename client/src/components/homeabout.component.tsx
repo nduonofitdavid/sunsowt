@@ -12,7 +12,7 @@ const HomeAbout = () => {
   };
 
   return (
-    <div className="bg-gradient-to-b lg:bg-gradient-to-r from-deep-gray from-50% to-black to-50% min-h-screen lg:h-[884px] text-white flex flex-col lg:flex-row items-center justify-between px-10 py-10 lg:py-0 lg:px-0">
+    <div className="bg-gradient-to-b lg:bg-gradient-to-r from-deep-gray from-50% to-black to-50% min-h-screen xl:h-[884px] text-white flex flex-col lg:flex-row items-center justify-between px-10 py-10 lg:py-0 lg:px-0">
       <div className="w-full lg:w-1/2 lg:pl-10 xl:pl-20 2xl:pl-30">
         <div className="flex flex-col gap-2 ml-5 lg:ml-0">
           <p className="space-grotesk-bold text-sm sm:text-base">
