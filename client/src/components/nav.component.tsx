@@ -37,14 +37,14 @@ const Nav = () => {
 
   return (
     <nav
-      className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] z-70 text-white flex items-center justify-evenly transition-all duration-300`}
+      className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] px-8 md:px-20 z-70 text-white flex items-center justify-between lg:justify-evenly transition-all duration-300`}
     >
       <div className="logo-sec">
         <div onClick={() => {
           navigate('/');
           window.scrollTo(0, 0);
         }}>
-          <img src={assets.sunwhite} alt="" />
+          <img src={assets.sunWhiteScale} alt="" className="h-[30px]" />
         </div>
       </div>
       <div className="hidden lg:flex nav-links text-white font-bold gap-10">

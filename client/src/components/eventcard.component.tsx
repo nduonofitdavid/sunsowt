@@ -73,7 +73,7 @@ const EventCard = ({ event, index }: EventCardProps) => {
       /> */}
 
       {/* Content */}
-      <div className="relative z-10 md:w-[352px] h-[178px] mt-45 md:mt-68 ml-2 md:ml-7">
+      <div className="relative z-10 md:w-[352px] h-[178px] mt-42 md:mt-68 ml-2 md:ml-7">
         <p className="space-grotesk-bold text-[20px] md:text-[34px]">{event.title}</p>
 
         <div className=" md:block space-grotesk-bold text-gray-text md:w-[246px] text-[8px] md:text-[12px]">
@@ -119,12 +119,12 @@ const EventCard = ({ event, index }: EventCardProps) => {
       </div>
 
       {/* CTA */}
-      <div className="relative hidden md:flex text-right items-right justify-end mt-12 pb-4 md:mt-4 mr-5">
+      <div className="relative flex text-right items-right justify-end sm:mt-12 pb-4 md:mt-4 mr-5">
         <NavLink
           to={`/events/${event.id}`}
           className="flex items-center text-primary hover:text-deep-primary duration-300 text-[12px] lg:text-[14px] space-grotesk-bold"
         >
-          <span>view more </span>
+          <span className="hidden">view more </span>
           <ChevronRight />
         </NavLink>
       </div>

@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 import { assets } from "../assets/assets";
 import { ChevronRight } from "lucide-react";
 import { NavLink } from "react-router-dom";
-// import BlurCircle from "./blurcircle.component";
+import BlurCircle from "./blurcircle.component";
 
 const InTheRoom = () => {
   // const cornerTL = {
@@ -32,11 +32,11 @@ const InTheRoom = () => {
           moments from past editions.
         </p>
       </div>
-
+      <BlurCircle />
       {/* Layout container */}
       <div
         className="
-      flex flex-wrap
+      flex flex-wrap relative z-50
       justify-center
       gap-2 sm:gap-3 md:gap-4 mt-12 sm:mt-16 md:mt-20 lg:mt-24 px-5 sm:px-6 md:px-8 lg:px-12
     "
