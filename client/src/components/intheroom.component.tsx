@@ -160,12 +160,12 @@ const InTheRoom = () => {
       </div>
 
       {/* CTA */}
-      <div className="relative z-10 pt-12 sm:pt-16 md:pt-20 lg:pt-24 px-5 sm:px-6 md:px-8 lg:px-12">
+      <div className="relative z-10 pt-12 sm:pt-16 md:pt-20 lg:pt-24 px-5 sm:px-6 md:px-8 lg:px-15">
         <NavLink
           to={"/about"}
           className="inline-flex items-center text-primary hover:text-deep-primary duration-300 text-sm sm:text-base lg:text-[18px] space-grotesk-bold"
         >
-          <span>View gallery</span>
+          <span className="text-sm md:text-md">View gallery</span>
           <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 ml-1" />
         </NavLink>
       </div>

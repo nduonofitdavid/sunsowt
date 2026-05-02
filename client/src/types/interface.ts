@@ -24,6 +24,10 @@ export interface EventCardProps {
     index: number
 }
 
+export interface EventCardPropsV {
+    event: EventCardPayload
+}
+
 export interface GradientProp {
     dir: string
 }
@@ -34,4 +38,11 @@ export interface eventFeatBlockPayload {
     icon: string
     top: string
     bottom: string
+}
+
+
+export type dirt = "t" | "b" | "l"
+
+export interface dirF {
+    dir: dirt
 }

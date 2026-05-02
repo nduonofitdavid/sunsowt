@@ -5,14 +5,19 @@ import { useEffect, useState } from "react";
 import type { EventCardPayload } from "../types/interface";
 import { featuredEventS } from "../assets/assets";
 import { getDate, getTime } from "../lib/dateTime";
+import LoadingCircle from "./loadingcircle.component";
 
 const FeaturedEvent = () => {
   const [featuredEvent, setFeaturedEvent] = useState<EventCardPayload | null>(
     null,
   );
 
+  const getFeaturedEvent = () => {
+      setFeaturedEvent(featuredEventS);
+  }
+
   useEffect(() => {
-    setFeaturedEvent(featuredEventS);
+    getFeaturedEvent();
   }, []);
 
   const corner1 = {
@@ -165,7 +170,7 @@ const FeaturedEvent = () => {
           </div>
         </div>
       ) : (
-        <div />
+        <LoadingCircle />
       )}
     </div>
   );

@@ -128,7 +128,7 @@ export const featuredEventS: EventCardPayload = {
   imagePath: waleTurnTable,
   title: "WALEONLy University Tour",
   description:
-    "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the ien an unknown printer took a galley of type and scrambled it to make a type specimen book. It typesetting, remaining essentially unchanged.",
+    "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the ien an unknown printer took a galley of type and scrambled it to make a type specimen book. It typesetting, remaining essentially unchanged.",
   location: "craven cottage",
   date: "2026-04-27T21:04:16.410Z",
   endDate: "2026-05-27T05:04:16.410Z",

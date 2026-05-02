@@ -1,46 +1,45 @@
-import { Calendar, Clock, Tickets, MapPin, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { type EventCardProps } from "../types/interface";
-import { getDate, getTime } from "../lib/dateTime.ts";
 import { NavLink } from "react-router-dom";
 import { motion } from "motion/react";
 
-const EventCard = ({ event, index }: EventCardProps) => {
-  const cornerPosition = index % 3;
+const EventCard = ({ event }: EventCardProps) => {
+  // const cornerPosition = index % 3;
 
-  const getCornerClasses = () => {
-    switch (cornerPosition) {
-      case 0: // top-left
-        return {
-          horizontal: "top-0 left-0",
-          vertical: "top-0 left-0",
-          horizontalStyle: "w-40 h-0.5",
-          verticalStyle: "w-0.5 h-70",
-        };
-      case 1: // bottom-right
-        return {
-          horizontal: "bottom-0 right-0",
-          vertical: "bottom-0 right-0",
-          horizontalStyle: "w-40 h-0.5",
-          verticalStyle: "w-0.5 h-70",
-        };
-      case 2: // top-right
-        return {
-          horizontal: "top-0 right-0",
-          vertical: "top-0 right-0",
-          horizontalStyle: "w-40 h-0.5",
-          verticalStyle: "w-0.5 h-70",
-        };
-      default:
-        return {
-          horizontal: "top-0 left-0",
-          vertical: "top-0 left-0",
-          horizontalStyle: "w-16 h-0.5",
-          verticalStyle: "w-0.5 h-16",
-        };
-    }
-  };
+  // const getCornerClasses = () => {
+  //   switch (cornerPosition) {
+  //     case 0: // top-left
+  //       return {
+  //         horizontal: "top-0 left-0",
+  //         vertical: "top-0 left-0",
+  //         horizontalStyle: "w-40 h-0.5",
+  //         verticalStyle: "w-0.5 h-70",
+  //       };
+  //     case 1: // bottom-right
+  //       return {
+  //         horizontal: "bottom-0 right-0",
+  //         vertical: "bottom-0 right-0",
+  //         horizontalStyle: "w-40 h-0.5",
+  //         verticalStyle: "w-0.5 h-70",
+  //       };
+  //     case 2: // top-right
+  //       return {
+  //         horizontal: "top-0 right-0",
+  //         vertical: "top-0 right-0",
+  //         horizontalStyle: "w-40 h-0.5",
+  //         verticalStyle: "w-0.5 h-70",
+  //       };
+  //     default:
+  //       return {
+  //         horizontal: "top-0 left-0",
+  //         vertical: "top-0 left-0",
+  //         horizontalStyle: "w-16 h-0.5",
+  //         verticalStyle: "w-0.5 h-16",
+  //       };
+  //   }
+  // };
 
-  const corner = getCornerClasses();
+  // const corner = getCornerClasses();
 
   return (
     <div className="rounded relative flex flex-col overflow-hidden group w-[175px] h-[265px] md:h-[438px] md:w-[306px] bg-black mb-10">

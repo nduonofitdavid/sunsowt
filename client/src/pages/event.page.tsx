@@ -1,8 +1,27 @@
+import { useEffect, useState } from "react";
 import BlurCircle from "../components/blurcircle.component";
+import SingleEventIntro from "../components/singleeventintro.component";
+import type { EventCardPayload } from "../types/interface";
+import { featuredEventS } from "../assets/assets";
+import LoadingCircle from "../components/loadingcircle.component";
 
 const Event = () => {
+    const [event, setEvent] = useState<EventCardPayload | null>(null);
+    const getEvent = () => {
+        setEvent(featuredEventS);
+    }
+
+    useEffect(() => {
+        getEvent();
+    }, []);
+
     return <div className="bg-deep-gray h-[100vh]">
         <BlurCircle />
+        {
+            event ? (
+                <SingleEventIntro event={event} />
+            ) : <LoadingCircle />
+        }
     </div>
 }
 
