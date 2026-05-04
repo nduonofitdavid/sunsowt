@@ -15,8 +15,25 @@ export interface EventCardPayload {
     location: string
     date: string
     endDate: string
-    minPrice: number
-    maxPrice: number
+    prices: TicketPrices
+}
+
+export type ticketType = "regular" | "vip" | "backstage" | "vvip" | "backstageMTG";
+
+export interface TicketPrices {
+  "regular": number
+  "vip": number
+  "backstage": number
+  "vvip": number
+  "backstageMTG": number
+}
+
+export interface ticketPayload {
+    name: string
+    email: string
+    count: number
+    type: ticketType
+    price: number
 }
 
 export interface EventCardProps {

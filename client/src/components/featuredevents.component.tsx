@@ -6,6 +6,7 @@ import type { EventCardPayload } from "../types/interface";
 import { featuredEventS } from "../assets/assets";
 import { getDate, getTime } from "../lib/dateTime";
 import LoadingCircle from "./loadingcircle.component";
+import { maxVal, minVal } from "../lib/utils";
 
 const FeaturedEvent = () => {
   const [featuredEvent, setFeaturedEvent] = useState<EventCardPayload | null>(
@@ -143,7 +144,7 @@ const FeaturedEvent = () => {
                 <div className="min-w-0">
                   <p className="text-xs">tickets</p>
                   <p className="text-white text-xs sm:text-sm truncate">
-                    ₦{featuredEvent.minPrice} - ₦{featuredEvent.maxPrice}
+                    ₦{minVal(Object.values(featuredEvent.prices))} - ₦{maxVal(Object.values(featuredEvent.prices))}
                   </p>
                 </div>
               </div>

@@ -24,7 +24,7 @@ import glassesG from "./images/djxspecs.jpeg";
 import blackRedCap from "./images/blackredcap.jpeg";
 import crazyGlasses from "./images/crazyglasses.jpeg";
 import djxspecs from "./images/djxspecs.jpeg";
-import ladydj from "./images/ladydj.jpeg"
+import ladydj from "./images/ladydj.jpeg";
 
 export const assets = {
   sunblack,
@@ -47,7 +47,7 @@ export const assets = {
   blackRedCap,
   crazyGlasses,
   djxspecs,
-  ladydj
+  ladydj,
 };
 
 interface footerSocialT {
@@ -84,6 +84,10 @@ export const footerSocials: footerSocialT[] = [
   },
 ];
 
+// "regular" | "vip" | "backstage" | "vvip" | "backstage meet & greet";
+
+// [50000, 70000, 90000, 100000, 150000]
+
 export const dummyEventData: EventCardPayload[] = [
   {
     id: 1,
@@ -94,8 +98,13 @@ export const dummyEventData: EventCardPayload[] = [
     location: "craven cottage",
     date: "2026-04-27T21:04:16.410Z",
     endDate: "2026-05-27T05:04:16.410Z",
-    minPrice: 50000,
-    maxPrice: 150000,
+    prices: {
+      "regular": 50000,
+      "vip": 70000,
+      "backstage": 90000,
+      "vvip": 100000,
+      "backstageMTG": 150000,
+    },
   },
   {
     id: 2,
@@ -106,8 +115,13 @@ export const dummyEventData: EventCardPayload[] = [
     location: "craven cottage",
     date: "2026-04-27T21:04:16.410Z",
     endDate: "2026-05-27T05:04:16.410Z",
-    minPrice: 50000,
-    maxPrice: 150000,
+    prices: {
+      "regular": 50000,
+      "vip": 70000,
+      "backstage": 90000,
+      "vvip": 100000,
+      "backstageMTG": 150000,
+    },
   },
   {
     id: 3,
@@ -118,8 +132,13 @@ export const dummyEventData: EventCardPayload[] = [
     location: "craven cottage",
     date: "2026-04-27T21:04:16.410Z",
     endDate: "2026-05-27T05:04:16.410Z",
-    minPrice: 50000,
-    maxPrice: 150000,
+    prices: {
+      "regular": 50000,
+      "vip": 70000,
+      "backstage": 90000,
+      "vvip": 100000,
+      "backstageMTG": 150000,
+    },
   },
 ];
 
@@ -132,11 +151,15 @@ export const featuredEventS: EventCardPayload = {
   location: "craven cottage",
   date: "2026-04-27T21:04:16.410Z",
   endDate: "2026-05-27T05:04:16.410Z",
-  minPrice: 50000,
-  maxPrice: 150000,
+  prices: {
+    "regular": 50000,
+    "vip": 70000,
+    "backstage": 90000,
+    "vvip": 100000,
+    "backstageMTG": 150000,
+  },
 };
 
-
 export interface eventProp {
-    event: EventCardPayload
+  event: EventCardPayload;
 }
