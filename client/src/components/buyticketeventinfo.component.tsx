@@ -4,28 +4,28 @@ import { getDate, getTime } from "../lib/dateTime";
 
 const BuyTicketEventInfo = ({ event }: EventCardPropsV) => {
   return (
-    <div>
+    <div className="flex items-center gap-2">
       <img
         src={event.imagePath}
         alt="event image"
-        className="h-[122px] w-[107px]"
+        className="h-[100px] w-[100px]"
       />
-      <div>
-        <p>{event.title}</p>
-        <p>{event.description}</p>
-        <div>
-          <div>
-            <div>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm space-grotesk-bold">{event.title}</p>
+        <p className="text-sm space-grotesk text-gray-text truncate w-[300px]">{event.description}</p>
+        <div className="text-sm space-grotesk-bold">
+          <div className="flex gap-10">
+            <div className="flex gap-1 items-center text-sm">
               <Calendar />
               <p>{getDate(event.date)}</p>
             </div>
-            <div>
+            <div className="flex gap-1 items-center text-sm">
               <Clock />
               <p>
                 {getTime(event.date)} - {getTime(event.endDate)}
               </p>
             </div>
-            <div>
+            <div className="flex gap-1 items-center text-sm">
               <MapPin />
               <p>{event.location}</p>
             </div>

@@ -8,10 +8,12 @@ import About from "./pages/about.page";
 import Contact from "./pages/contact.page";
 import Footer from "./components/footer.component";
 import ScrollToTop from "./components/scrolltotop.component";
+import { Toaster } from "react-hot-toast";
 
 const App = () => {
   return (
     <div className="min-h-screen flex flex-col bg-black">
+      <Toaster />
       <Nav />
       <ScrollToTop />
 

@@ -22,7 +22,7 @@ const EventsIntro = () => {
   return (
     <>
       <div className="relative bg-deep-gray text-white pt-[120px]">
-        <div className="px-10 md:px-20 h-[644px] space-grotesk flex flex-col lg:flex-row items-center sm:items-start lg:items-center justify-between">
+        <div className="px-10 md:px-20 xl:px-50 h-[644px] xl-h-full space-grotesk flex flex-col lg:flex-row items-center sm:items-start lg:items-center justify-between">
           <div className="">
             <p className="text-primary text-sm md:text-md lg:text-lg">Upcoming</p>
             <p className="space-grotesk-bold text-3xl lg:text-6xl mt-2">
@@ -31,7 +31,7 @@ const EventsIntro = () => {
             <p className="space-grotesk-bold text-[16px] lg:text-[30px] text-primary">
               Be in the room.
             </p>
-            <div className="text-gray-text mt-5 text-sm md:text-md w-[90%] xl:w-[50%] ">
+            <div className="text-gray-text mt-5 text-sm md:text-md text-justify xl:w-[50%] ">
               <p>
                 Every event is limited. Every edition is different. Don't scroll
                 past something you'll regret missing.
@@ -39,11 +39,11 @@ const EventsIntro = () => {
             </div>
           </div>
           <div className="text-gray-text space-grotesk-bold pb-40 sm:pl-50 md:pl-80 sm:pt-10">
-            <p className="text-sm lg:text-md 2xl:text-xl text-right">Filter by type</p>
+            <p className="text-sm lg:text-md text-right">Filter by type</p>
             <div className="mt-5 grid grid-cols-3 gap-2 justify-end">
               {filterNames.map((category, index) => (
                 <button
-                  className={`2xl:w-[155px] h-[47px] text-sm lg:text-md 2xl:text-lg border-2 ${filter === category ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
+                  className={` h-[47px] text-sm lg:text-md border-2 ${filter === category ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
                   key={index}
                   onClick={() => setFilter(category)}
                 >
@@ -65,7 +65,7 @@ const EventsIntro = () => {
             </div>
           </div>
         </div>
-        <BlackGradient dir="t" />
+        <BlackGradient />
       </div>
     </>
   );

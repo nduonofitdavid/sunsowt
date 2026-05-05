@@ -21,7 +21,7 @@ const Hero = () => {
             <div className="text-sm md:text-md h-[50px] w-[130px] sm:w-[150px] md:w-[237px] transparent hover:bg-black/50 duration-300 border border-[2px] border-white flex items-center justify-center garet-heavy"><NavLink to={'/events'}>watch reels</NavLink></div>
         </div>
       </div>
-      <BlackGradient dir="t"/>
+      <BlackGradient />
     </div>
   );
 };

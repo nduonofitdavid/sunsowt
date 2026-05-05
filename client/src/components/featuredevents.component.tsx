@@ -36,7 +36,7 @@ const FeaturedEvent = () => {
   };
 
   return (
-    <div className="bg-black text-white min-h-screen">
+    <div className="bg-black text-white ">
       <div className="px-5 py-10 sm:px-9 md:px-20 pt-16 sm:pt-24 md:pt-32 lg:pt-40 relative">
         <BlurCircle className="right-0" />
         <p className="font-bold text-base sm:text-lg">featured events</p>
@@ -107,7 +107,7 @@ const FeaturedEvent = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 space-grotesk-bold">
+            <div className="grid grid-cols-2 mt-5 xl:mt-0 gap-2 sm:gap-3 space-grotesk-bold">
               <div className="flex items-center px-2 sm:px-3 gap-2 min-h-[60px] sm:min-h-[70px] md:min-h-[74px] bg-gray-relaxed text-gray-text text-xs sm:text-sm">
                 <Calendar size={18} className="sm:w-5 sm:h-5 flex-shrink-0" />
                 <div className="min-w-0">
@@ -150,7 +150,7 @@ const FeaturedEvent = () => {
               </div>
             </div>
 
-            <button className="md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-10 lg:mt-0 sm:py-2.5 md:py-3 text-sm sm:text-base text-left pl-10 tracking-wide">
+            <button className="md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-10 xl:mt-0 sm:py-2.5 md:py-3 text-sm sm:text-base text-left pl-10 tracking-wide">
               secure your spot
             </button>
 

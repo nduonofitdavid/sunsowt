@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { assets } from "../assets/assets";
-import type { EventCardPropsV, ticketPayload } from "../types/interface";
+import type {
+  EventCardPropsV,
+  PositiveInteger,
+  ticketPayload,
+} from "../types/interface";
 import { minVal } from "../lib/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ticketType } from "../types/interface";
 import toast from "react-hot-toast";
+import BuyTicketEventInfo from "./buyticketeventinfo.component";
 
 const BuyTicketForm = ({ event }: EventCardPropsV) => {
   const [ticketCount, setTicketCount] = useState<number>(1);
@@ -22,14 +27,17 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
     "backstageMTG",
   ];
 
-  const incrementTicketCount = () => {
-    const newCount = ticketCount + 1;
-    setTicketCount(newCount);
+  const buttonTitles = {
+    regular: "A regular ticket for a concert",
+    vip: "A ticket with elevated privileges",
+    backstage: "A ticket that grants access to backstage",
+    vvip: "A ticket that grants access to backstage plus elevated priviledges",
+    backstageMTG:
+      "A ticket that grants access to backstage where you can meet crew",
   };
 
-  const decrementTicketCount = () => {
-    const newCount = ticketCount - 1;
-    setTicketCount(newCount);
+  const isPositiveInteger = (val: number): val is PositiveInteger => {
+    return Number.isInteger(val) && val > 0;
   };
 
   const setBookingTotal = () => {
@@ -37,100 +45,141 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
     setTotal(pricePerTicket * ticketCount);
   };
 
+  const handleSetTicketCount = (value: number) => {
+    
+    if (isPositiveInteger(value)) {
+      setTicketCount(value);
+    } else {
+      return toast.error("The number of tickets you entered is invalid", {className: "text-sm", style: {backgroundColor: "black", color: "white", border: "1px",}});
+    }
+  };
+
+  const incrementTicketCount = () => {
+    const newCount = ticketCount + 1;
+    handleSetTicketCount(newCount);
+  };
+
+  const decrementTicketCount = () => {
+    const newCount = ticketCount - 1;
+    if (newCount <= 1) {
+      handleSetTicketCount(newCount);
+      return;
+    }
+    handleSetTicketCount(newCount);
+  };
+
   const handleSubmit = () => {
     const payloadType: ticketPayload = {
-        name: name,
-        email: email,
-        count: ticketCount,
-        type: ticketType,
-        price: total
-    }
+      name: name,
+      email: email,
+      count: ticketCount,
+      type: ticketType,
+      price: total,
+    };
     toast.loading("initiating payment");
-  }
+  };
 
-  useEffect(() => {}, []);
+  useEffect(() => {
+    setBookingTotal();
+  }, [ticketCount, ticketType]);
 
   return (
     <div className="bg-black text-white space-grotesk">
       <div>
-        <img src={assets.sunWhiteScale} alt="sunsowt logo" />
+        <img
+          src={assets.sunWhiteScale}
+          alt="sunsowt logo"
+          className="h-[15px]"
+        />
       </div>
+      <BuyTicketEventInfo event={event} />
       <div>
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="name" className="text-sm space-grotesk-bold">
-            name
-          </label>
-          <input
-            type="text"
-            maxLength={256}
-            required
-            id="name"
-            value={name}
-            className="outline-none border-primary border-2px text-black"
-            onChange={(e) => setName(e.target.value)}
-          />
-          <label htmlFor="email" className="text-sm space-grotesk-bold">
-            email
-          </label>
-          <input
-            type="email"
-            maxLength={256}
-            required
-            id="email"
-            value={email}
-            className="outline-none border-primary border-2px text-black"
-            onChange={(e) => setEmail(e.target.value)}
-          />
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 ">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="name" className="text-sm space-grotesk-bold">
+              name
+            </label>
+            <input
+              type="text"
+              maxLength={256}
+              required
+              id="name"
+              value={name}
+              className="lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
+              onChange={(e) => setName(e.target.value)}
+              placeholder="enter your name..."
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="email" className="text-sm space-grotesk-bold">
+              email
+            </label>
+
+            <input
+              type="email"
+              maxLength={256}
+              required
+              id="email"
+              value={email}
+              className="lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="enter your email"
+            />
+          </div>
+
           <div>
-            <div>
-              <label
-                htmlFor="ticket-count"
-                className="text-sm space-grotesk-bold"
-              >
-                number of ticket
-              </label>
+            <label
+              htmlFor="ticket-count"
+              className="text-sm space-grotesk-bold"
+            >
+              number of ticket
+            </label>
+            <div className="flex gap-2 items-center">
               <input
                 type="number"
                 id="ticket-count"
                 required
                 value={ticketCount}
-                onChange={(e) => setTicketCount(Number(e.target.value))}
-                className="outline-none text-black border-primary border-2px text-black w-[76px] h-[63px]"
+                onChange={(e) => handleSetTicketCount(Number(e.target.value))}
+                className="bg-white border-2 border-primary rounded [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none outline-none text-black border-primary text-center space-grotesk-bold border-2px text-black w-[56px] h-[49px]"
               />
-            </div>
-            <div className="flex flex-col gap-2">
-              <button
-                className="text-primary bg-transparent border-none"
-                onClick={() => {
-                  incrementTicketCount();
-                  setBookingTotal();
-                }}
-              >
-                <ChevronUp className="" />
-              </button>
-              <button
-                className="text-primary bg-transparent border-none"
-                onClick={() => {
-                  decrementTicketCount();
-                  setBookingTotal();
-                }}
-              >
-                <ChevronDown className="" />
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  className="text-primary bg-transparent border-none"
+                  onClick={incrementTicketCount}
+                  type="button"
+                >
+                  <ChevronUp className="" />
+                </button>
+                <button
+                  className="text-primary bg-transparent border-none"
+                  onClick={decrementTicketCount}
+                  type="button"
+                >
+                  <ChevronDown className="" />
+                </button>
+              </div>
             </div>
           </div>
-          <div>
-            <label htmlFor="ticket-class">ticket class</label>
-            <div>
+          <div className="flex flex-col gap-3">
+            <label
+              htmlFor="ticket-class"
+              className="text-sm space-grotesk-bold"
+            >
+              ticket class
+            </label>
+            <div className="grid grid-cols-3 w-[450px] gap-2">
               {ticketTypes.map((ticket, index) => {
                 let ticketName = ticket.toString();
                 if (ticket == "backstageMTG") {
-                  ticketName = "backstage meet & greet";
+                  ticketName = "backstage M & G";
                 }
                 return (
                   <button
-                    className={`2xl:w-[155px] h-[47px] text-sm lg:text-md 2xl:text-lg border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
+                    className={`h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
                     type="button"
+                    title={`${buttonTitles[ticket]}`}
                     key={index}
                     onClick={() => setTicketType(ticket)}
                   >
@@ -141,8 +190,13 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
             </div>
           </div>
           <div>
-            <p>Total: ₦{total}</p>
-            <button type="submit" className="md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-10 lg:mt-0 sm:py-2.5 md:py-3 text-sm sm:text-base text-left pl-10 tracking-wide">
+            <p className="text-lg space-grotesk-bold">
+              Total: ₦{total.toLocaleString("en-GB")}
+            </p>
+            <button
+              type="submit"
+              className="text-sm md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-5 sm:py-2.5 md:py-3 text-left pl-10 tracking-wide"
+            >
               buy ticket
             </button>
           </div>

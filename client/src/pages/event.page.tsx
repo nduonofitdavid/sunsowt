@@ -4,6 +4,7 @@ import SingleEventIntro from "../components/singleeventintro.component";
 import type { EventCardPayload } from "../types/interface";
 import { featuredEventS } from "../assets/assets";
 import LoadingCircle from "../components/loadingcircle.component";
+import BuyTicket from "../components/buyticket.component";
 
 const Event = () => {
     const [event, setEvent] = useState<EventCardPayload | null>(null);
@@ -19,7 +20,11 @@ const Event = () => {
         <BlurCircle />
         {
             event ? (
+                <>
                 <SingleEventIntro event={event} />
+                <BuyTicket event={event} />
+                
+                </>
             ) : <LoadingCircle />
         }
     </div>

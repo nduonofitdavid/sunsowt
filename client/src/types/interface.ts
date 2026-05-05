@@ -36,6 +36,8 @@ export interface ticketPayload {
     price: number
 }
 
+export type PositiveInteger = number & { __brand: "PositiveInteger" };
+
 export interface EventCardProps {
     event: EventCardPayload
     index: number
