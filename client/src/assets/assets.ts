@@ -25,6 +25,7 @@ import blackRedCap from "./images/blackredcap.jpeg";
 import crazyGlasses from "./images/crazyglasses.jpeg";
 import djxspecs from "./images/djxspecs.jpeg";
 import ladydj from "./images/ladydj.jpeg";
+import rednightdance from "./images/rednightdance.jpeg"
 
 export const assets = {
   sunblack,
@@ -48,6 +49,7 @@ export const assets = {
   crazyGlasses,
   djxspecs,
   ladydj,
+  rednightdance
 };
 
 interface footerSocialT {

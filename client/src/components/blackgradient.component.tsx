@@ -1,6 +1,3 @@
-import type { dirF } from "../types/interface";
-
-
 const BlackGradient = () => {
     return <div className={`h-32 absolute bottom-0 w-full bg-gradient-to-t from-black from-50% to-transparent`}></div>
 }

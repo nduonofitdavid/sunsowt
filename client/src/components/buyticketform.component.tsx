@@ -3,7 +3,6 @@ import { assets } from "../assets/assets";
 import type {
   EventCardPropsV,
   PositiveInteger,
-  ticketPayload,
 } from "../types/interface";
 import { minVal } from "../lib/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -79,13 +78,13 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   };
 
   const handleSubmit = () => {
-    const payloadType: ticketPayload = {
-      name: name,
-      email: email,
-      count: ticketCount,
-      type: ticketType,
-      price: total,
-    };
+    // const payloadType: ticketPayload = {
+    //   name: name,
+    //   email: email,
+    //   count: ticketCount,
+    //   type: ticketType,
+    //   price: total,
+    // };
     toast.loading("initiating payment");
   };
 
@@ -179,7 +178,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
             >
               ticket class
             </label>
-            <div className="grid grid-cols-2 lg:grid-cols-3 lg:w-[450px] gap-2">
+            <div className="grid grid-cols-2  lg:grid-cols-3 lg:w-[450px] gap-2">
               {ticketTypes.map((ticket, index) => {
                 let ticketName = ticket.toString();
                 if (ticket == "backstageMTG") {
@@ -187,7 +186,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
                 }
                 return (
                   <button
-                    className={`w-[100px] sm:w-auto h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
+                    className={`w-[130px] sm:w-auto h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
                     type="button"
                     title={`${buttonTitles[ticket]}`}
                     key={index}

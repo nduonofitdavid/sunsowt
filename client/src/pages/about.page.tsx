@@ -1,5 +1,13 @@
+import AboutIntro from "../components/aboutintro.component";
+import AboutOurApproach from "../components/aboutourapproach.compnent";
+
 const About = () => {
-    return <div className="bg-deep-gray h-[100vh]">about</div>
-}
+  return (
+    <div className="pt-25 md:pt-50 bg-deep-gray">
+      <AboutIntro />
+      <AboutOurApproach />
+    </div>
+  );
+};
 
 export default About;
