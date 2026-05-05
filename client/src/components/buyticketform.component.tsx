@@ -46,11 +46,21 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   };
 
   const handleSetTicketCount = (value: number) => {
-    
     if (isPositiveInteger(value)) {
       setTicketCount(value);
     } else {
-      return toast.error("The number of tickets you entered is invalid", {className: "text-sm", style: {backgroundColor: "black", color: "white", border: "1px",}});
+      return toast.error("The number of tickets you entered is invalid", {
+        className: "text-sm",
+        style: {
+          backgroundColor: "rgba(255, 255, 255, 0.1)", // Semi-transparent white
+          backdropFilter: "blur(12px)", // The glass blur effect
+          WebkitBackdropFilter: "blur(12px)", // Safari support
+          border: "1px solid rgba(255, 255, 255, 0.2)", // Subtle glass edge
+          boxShadow: "0 8px 32px 0 rgba(0, 0, 0, 0.37)", // Depth shadow
+          color: "white",
+          borderRadius: "12px", // Smooth corners for the glass look
+        },
+      });
     }
   };
 
@@ -84,12 +94,12 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   }, [ticketCount, ticketType]);
 
   return (
-    <div className="bg-black text-white space-grotesk">
-      <div>
+    <div className="bg-black text-white space-grotesk bg-deep-gray lg:w-[570px] p-5 rounded rounded-md mx-6">
+      <div className="w-full flex justify-center">
         <img
           src={assets.sunWhiteScale}
           alt="sunsowt logo"
-          className="h-[15px]"
+          className="h-[20px]"
         />
       </div>
       <BuyTicketEventInfo event={event} />
@@ -105,7 +115,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
               required
               id="name"
               value={name}
-              className="lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
+              className="w-[70%] lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
               onChange={(e) => setName(e.target.value)}
               placeholder="enter your name..."
             />
@@ -122,7 +132,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
               required
               id="email"
               value={email}
-              className="lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
+              className="w-[70%] lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
               onChange={(e) => setEmail(e.target.value)}
               placeholder="enter your email"
             />
@@ -169,7 +179,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
             >
               ticket class
             </label>
-            <div className="grid grid-cols-3 w-[450px] gap-2">
+            <div className="grid grid-cols-2 lg:grid-cols-3 lg:w-[450px] gap-2">
               {ticketTypes.map((ticket, index) => {
                 let ticketName = ticket.toString();
                 if (ticket == "backstageMTG") {
@@ -177,7 +187,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
                 }
                 return (
                   <button
-                    className={`h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
+                    className={`w-[100px] sm:w-auto h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
                     type="button"
                     title={`${buttonTitles[ticket]}`}
                     key={index}
@@ -195,7 +205,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
             </p>
             <button
               type="submit"
-              className="text-sm md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-5 sm:py-2.5 md:py-3 text-left pl-10 tracking-wide"
+              className="text-sm w-[250px] md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-5 sm:py-2.5 md:py-3 text-left pl-10 tracking-wide"
             >
               buy ticket
             </button>
