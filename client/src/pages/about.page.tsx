@@ -5,7 +5,7 @@ import PartnerWithUs from "../components/partnerwithus.component";
 
 const About = () => {
   return (
-    <div className="pt-25 md:pt-50 bg-deep-gray">
+    <div className="pt-25 md:pt-50 bg-dark-gray">
       <AboutIntro />
       <AboutOurApproach />
       <AboutWhatWeDo />

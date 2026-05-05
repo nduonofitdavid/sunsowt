@@ -49,7 +49,7 @@ const AboutOurApproach = () => {
           className="
       w-full z-60 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-[545px]
       
-      bg-[#070707] p-4 sm:p-5 md:p-6 relative flex flex-col justify-center gap-7
+      bg-[#070707] p-4 sm:p-5 md:p-6 relative flex flex-col justify-center gap-7 bg-dark-gray
     " 
         >
           <div>

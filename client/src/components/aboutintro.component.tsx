@@ -2,8 +2,8 @@ import BlackGradient from "./blackgradient.component";
 
 const AboutIntro = () => {
   return (
-    <div className="relative bg-deep-gray text-white pt-[50px] pb-40">
-      <div className=" pl-7 md:pl-20 bg-deep-gray flex flex-col gap-3">
+    <div className="relative bg-dark-gray text-white pt-[50px] pb-40">
+      <div className=" pl-7 md:pl-20 bg-dark-gray flex flex-col gap-3">
         <p className="text-primary space-grotesk text-sm lg:text-lg">
           who we are
         </p>

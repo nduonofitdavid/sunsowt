@@ -43,6 +43,10 @@
   --color-gray-text: #bcbcbc;
   --color-gray-relaxed: #1e1e1e;
   --color-gray-soft: #484646;
+  --color-midnight-gray: #1a1a2e;
+  --color-gunmetal-gray: #1c1c1c;
+  --color-charcoal-gray: #181818;
+  --color-dark-gray: #121212;
 }
 
 @layer base {
