@@ -165,3 +165,5 @@ export const featuredEventS: EventCardPayload = {
 export interface eventProp {
   event: EventCardPayload;
 }
+
+

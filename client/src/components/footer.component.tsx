@@ -28,7 +28,7 @@ const Footer = () => {
         </div>
       </div>
       <div className="flex flex-col gap-2 md:gap-0 md:flex-row justify-between mt-6 mb-6 ml-6 mr-6 md:ml-17 md:mr-17">
-        <div className="flex gap-7">
+        <div className="flex gap-7 text-sm md:text-base">
           {footerSocials.map((social, index) => {
             console.log(social.link);
             return (

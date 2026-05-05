@@ -93,7 +93,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   }, [ticketCount, ticketType]);
 
   return (
-    <div className="bg-black text-white space-grotesk bg-deep-gray lg:w-[570px] p-5 rounded rounded-md mx-6">
+    <div className="bg-gray-relaxed text-white space-grotesk lg:w-[570px] p-5 rounded rounded-md mx-6">
       <div className="w-full flex justify-center">
         <img
           src={assets.sunWhiteScale}

@@ -12,7 +12,7 @@ const AboutOurApproach = () => {
 
   return (
     <div className="bg-black w-full text-white">
-      <div className="relative z-50 flex flex-col lg:flex-row items-center justify-center lg:items-stretch px-5 sm:px-9 md:px-20 py-8 lg:py-12">
+      <div className="relative z-60 flex flex-col lg:flex-row items-center justify-center lg:items-stretch px-5 sm:px-9 md:px-20 py-8 lg:py-12">
         {/* IMAGE */}
         <div
           className="relative flex flex-col overflow-hidden group 
@@ -47,10 +47,10 @@ const AboutOurApproach = () => {
         {/* WRITEUP */}
         <div
           className="
-      w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-[545px]
+      w-full z-60 max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-[545px]
       
       bg-[#070707] p-4 sm:p-5 md:p-6 relative flex flex-col justify-center gap-7
-    "
+    " 
         >
           <div>
             <div className="flex items-center gap-2 text-primary pb-4 sm:mb-3">
@@ -60,7 +60,9 @@ const AboutOurApproach = () => {
             </div>
 
             <div className="space-grotesk-bold pb-5 md:pb-0">
-              <p className="space-grotesk-bold text-3xl">Build around the <br /> room's energy.</p>
+              <p className="space-grotesk-bold text-xl lg:text-3xl">
+                Build around the <br /> room's energy.
+              </p>
             </div>
           </div>
 
@@ -73,8 +75,8 @@ const AboutOurApproach = () => {
             </p>
           </div>
         </div>
+        <BlurCircle className="right-0 bottom-0" />
       </div>
-      <BlurCircle className="right-0" />
     </div>
   );
 };
