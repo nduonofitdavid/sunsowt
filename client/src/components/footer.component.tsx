@@ -1,12 +1,23 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { assets, footerSocials } from "../assets/assets";
+import { useEffect, useState } from "react";
 
 const Footer = () => {
   const date = new Date();
-  
+  const location = useLocation();
+  const [showGradient, setShowGradient] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (location.pathname === "/about" || location.pathname === "/collaborate") {
+      setShowGradient(false);
+    } else {
+      setShowGradient(true);
+    }
+  }, [location]);
+
   return (
-    <footer className="w-full bg-deep-gray text-white">
-      <div className="h-32 w-full bg-gradient-to-b from-black to-transparent from-30% to-70%"></div>
+    <footer className="w-full bg-dark-gray text-white">
+      {showGradient ? <div className="h-32 w-full bg-gradient-to-b from-black to-transparent from-30% to-70%"></div> : <div className="pt-10"></div>}
       <div className="ml-6 md:ml-17">
         <img
           src={assets.sunWhiteScale}
@@ -28,7 +39,7 @@ const Footer = () => {
         </div>
       </div>
       <div className="flex flex-col gap-2 md:gap-0 md:flex-row justify-between mt-6 mb-6 ml-6 mr-6 md:ml-17 md:mr-17">
-        <div className="flex gap-7 text-sm md:text-base">
+        <div className="flex gap-7 text-sm">
           {footerSocials.map((social, index) => {
             console.log(social.link);
             return (

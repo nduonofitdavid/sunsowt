@@ -186,7 +186,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
                 }
                 return (
                   <button
-                    className={`w-[130px] sm:w-auto h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-relaxed bg-transparent text-gray-text"}`}
+                    className={`w-[130px] sm:w-auto h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-text bg-transparent text-gray-text"}`}
                     type="button"
                     title={`${buttonTitles[ticket]}`}
                     key={index}

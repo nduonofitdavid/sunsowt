@@ -16,7 +16,7 @@ const Event = () => {
         getEvent();
     }, []);
 
-    return <div className="bg-deep-gray h-full pt-20 md:pt-40">
+    return <div className="bg-dark-gray h-full pt-20 md:pt-40">
         <BlurCircle />
         {
             event ? (
