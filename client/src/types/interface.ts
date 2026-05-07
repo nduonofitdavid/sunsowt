@@ -65,3 +65,21 @@ export type dirt = "t" | "b" | "l"
 export interface dirF {
     dir: dirt
 }
+
+export interface orangeMessageBar {
+    question: string
+    path: string
+    btnMessage: string
+}
+
+export interface PartnershipCard {
+    id: number
+    type: string
+    title: string
+    description: string
+    featurelist: string[]
+}
+
+export interface PartnershipCardProps {
+    partnership: PartnershipCard
+}

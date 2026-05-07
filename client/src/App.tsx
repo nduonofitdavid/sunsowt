@@ -25,7 +25,7 @@ const App = () => {
           <Route path="/events/:id" element={<Event />} />
           <Route path="/about" element={<About />} />
           <Route path="/collaborate" element={<Collaborate />} />
-          <Route path="contact" element={<Contact />} />
+          <Route path="/contact-us" element={<Contact />} />
         </Routes>
       </main>
 

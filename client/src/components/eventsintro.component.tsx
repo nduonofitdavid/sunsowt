@@ -21,7 +21,7 @@ const EventsIntro = () => {
 
   return (
     <>
-      <div className="relative bg-deep-gray text-white pt-[120px]">
+      <div className="relative bg-dark-gray text-white pt-[120px]">
         <div className="px-10 md:px-20 xl:px-50 h-[644px] xl-h-full space-grotesk flex flex-col lg:flex-row items-center sm:items-start lg:items-center justify-between">
           <div className="">
             <p className="text-primary text-sm md:text-md lg:text-lg">Upcoming</p>

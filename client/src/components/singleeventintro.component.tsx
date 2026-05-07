@@ -139,9 +139,9 @@ const SingleEventIntro = ({ event }: EventCardPropsV) => {
               </div>
             </div>
 
-            <button className="md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-10 lg:mt-0 sm:py-2.5 md:py-3 text-sm sm:text-base text-left pl-10 tracking-wide">
-              secure your spot
-            </button>
+            <a href="#buy-ticket-form"><div className="flex items-center md:w-[280px] h-[67px] bg-primary hover:bg-deep-primary duration-300 transition-colors text-white font-bold mt-10 lg:mt-0 sm:py-2.5 md:py-3 text-sm sm:text-base text-left pl-10 tracking-wide">
+              <p>secure your spot</p>
+            </div></a>
 
             {/* Bottom-right corner border */}
             <motion.div

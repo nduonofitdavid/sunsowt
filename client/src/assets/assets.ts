@@ -10,7 +10,7 @@ import instagram from "./icons/instagram.svg";
 import x from "./icons/x.svg";
 import sunWhiteScale from "./icons/sunscale1.svg";
 
-import type { EventCardPayload } from "../types/interface";
+import type { EventCardPayload, PartnershipCard } from "../types/interface";
 
 // images
 import heroBgPath from "./images/hero1.jpg";
@@ -167,3 +167,39 @@ export interface eventProp {
 }
 
 
+export const partnershipTiers: PartnershipCard[] = [
+  {
+    id: 0,
+    type:"sponsor",
+    title:"Brand Visibility",
+    description: "Logo placement, social features, and on-ground presence at our events.",
+    featurelist: [
+      "Event logo placement",
+      "Social media features",
+      "On-ground banner/sampling",
+    ]
+  },
+  {
+    id: 1,
+    type:"co-host",
+    title:"Co-Producer",
+    description: "Your brand is woven into the event concept, creative, and execution from the start.",
+    featurelist: [
+      "Creative integration",
+      "Shared event naming rights",
+      "Dedicated activation zone",
+      "Full content package",
+    ]
+  },
+  {
+    id: 2,
+    type:"custom",
+    title:"Bespoke Event",
+    description: "We produce an event entirely for your brand concept, execution, and delivery.",
+    featurelist: [
+      "Full brand ownership",
+      "Custom concept development",
+      "End-to-end production",
+    ]
+  },
+]

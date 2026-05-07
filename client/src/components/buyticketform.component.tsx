@@ -93,7 +93,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   }, [ticketCount, ticketType]);
 
   return (
-    <div className="bg-gray-relaxed text-white space-grotesk lg:w-[570px] p-5 rounded rounded-md mx-6">
+    <div id="buy-ticket-form" className="bg-gray-relaxed text-white space-grotesk lg:w-[570px] p-5 rounded rounded-md mx-6">
       <div className="w-full flex justify-center">
         <img
           src={assets.sunWhiteScale}
@@ -186,7 +186,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
                 }
                 return (
                   <button
-                    className={`w-[130px] sm:w-auto h-[47px] text-sm border-2 ${ticketType === ticket ? "border-primary bg-black text-white" : "border-gray-text bg-transparent text-gray-text"}`}
+                    className={`w-[130px] sm:w-auto h-[47px] text-sm ${ticketType === ticket ? "border-2 border-primary bg-black text-white" : "border border-gray-text bg-transparent text-gray-text"}`}
                     type="button"
                     title={`${buttonTitles[ticket]}`}
                     key={index}

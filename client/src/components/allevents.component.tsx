@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { dummyEventData } from "../assets/assets";
 import EventCard from "./eventcard.component";
+import { NavLink } from "react-router-dom";
 
 const AllEvents = () => {
   return (
@@ -9,7 +10,9 @@ const AllEvents = () => {
         <div className="mt-10 mb-20 md:mt-10 grid max-xs:grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-x-4.5 justify-items-center">
           {dummyEventData.map((event, index) => (
             <>
-              <EventCard key={index} index={index} event={event} />
+              <NavLink to={`/events/${event.id}`}>
+                <EventCard key={index} index={index} event={event} />
+              </NavLink>
             </>
           ))}
         </div>

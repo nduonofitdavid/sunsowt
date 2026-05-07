@@ -9,7 +9,7 @@ const About = () => {
       <AboutIntro />
       <AboutOurApproach />
       <AboutWhatWeDo />
-      <PartnerWithUs />
+      <PartnerWithUs question="Want to be part of what we build?" path="/collaborate" btnMessage="PARTNER WITH US" />
     </div>
   );
 };
