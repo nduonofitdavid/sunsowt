@@ -9,7 +9,7 @@ const Nav = () => {
   const [showNavColor, setShowNavColor] = useState<boolean>(false);
   const { isMenuOpen, setIsMenuOpen } = useGeneral();
   const navigate = useNavigate();
-  useEffect(() => { 
+  useEffect(() => {
     const handleScroll = () => {
       setShowNavColor(window.scrollY > 10);
     };
@@ -40,18 +40,27 @@ const Nav = () => {
       className={`${navBgClass} fixed top-0 left-0 w-full h-[62px] px-8 md:px-20 z-70 text-white flex items-center justify-between lg:justify-evenly transition-all duration-300`}
     >
       <div className="logo-sec">
-        <div onClick={() => {
-          navigate('/');
-          window.scrollTo(0, 0);
-        }}>
+        <div
+          onClick={() => {
+            navigate("/");
+            window.scrollTo(0, 0);
+          }}
+        >
           <img src={assets.sunWhiteScale} alt="" className="h-[30px]" />
         </div>
       </div>
       <div className="hidden lg:flex nav-links text-white font-bold gap-10">
-        {["/", "/events", "/about", "/collaborate", "/contact"].map(
+        {["/", "/events", "/about", "/collaborate", "/contact-us"].map(
           (link, index) => {
             let label = link.replace("/", "");
-            label === "" ? (label = "home") : label;
+            if (label === "") {
+              label = "home";
+            } else if (label === "contact-us") {
+              label = "contact us";
+            } else {
+              label = label;
+            }
+
             return (
               <NavLink to={link} key={index}>
                 {({ isActive }) => (
@@ -100,10 +109,17 @@ const Nav = () => {
               : "opacity-0 -translate-y-4 pointer-events-none"
           }`}
         >
-          {["/", "/events", "/about", "/collaborate", "/contact"].map(
+          {["/", "/events", "/about", "/collaborate", "/contact-us"].map(
             (path, index) => {
               let label = path.replace("/", "");
               label === "" ? (label = "home") : label;
+              if (label === "") {
+                label = "home";
+              } else if (label === "contact-us") {
+                label = "contact us";
+              } else {
+                label = label;
+              }
               return (
                 <NavLink
                   key={index}

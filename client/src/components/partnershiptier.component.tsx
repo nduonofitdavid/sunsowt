@@ -17,13 +17,24 @@ const PartnershipTiers = () => {
                 />
                 <p className="pt-1 font-bold text-sm sm:text-lg space-grotesk-bold">How we work together.</p>
             </div>
-            <div className="flex items-center justify-center pt-20 pb-30">
+            <motion.div
+                initial={{
+                    marginTop: "100px"
+                }}
+                animate={{
+                    marginTop: "0px"
+                }}
+                transition={{
+                    duration: 1.5,
+                    ease: "easeInOut"
+                }}
+                className="flex items-center justify-center pt-20 pb-30">
                 <div className="grid gap-x-10 gap-y-10 xl:gap-y-0 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                     {partnershipTiers.map((tier) => (
                         <PartnershipCardComponent partnership={tier} key={tier.id} />
                     ))}
                 </div>
-            </div>
+            </motion.div>
         </div>
     );
 };
