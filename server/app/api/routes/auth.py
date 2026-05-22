@@ -7,12 +7,13 @@ from fastapi import APIRouter, Depends, status
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlmodel import select
 
 from ..deps import SessionDep, get_current_user
 import crud
 from core import security
 
-from model import Token, UserOut
+from model import Token, User, UserIn, UserOut
 
 router = APIRouter(
     prefix='/auth',
@@ -26,8 +27,16 @@ async def login(
     user = await crud.authenticate(
         session=session, email=form_data.username, password=form_data.password
     )
+
     if not user:
-        raise HTTPException(status_code=400, detail='Incorrect username or password')
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Incorrect username or password')
+    
+    if user.is_disabled:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Sorry you cannot login, you have been disabled."
+        )
+    
     data = {
         "sub": str(user.id)
     }
@@ -35,6 +44,47 @@ async def login(
         access_token=security.create_access_token(data=data)
     )
 
+
 @router.post('/login/test-token', response_model=UserOut)
 async def read_me(current_user: Annotated[UserOut, Depends(get_current_user)]):
     return current_user
+
+@router.post('/sign-up')
+async def sign_up(
+    session: SessionDep, 
+    user: UserIn
+):
+
+    hashed_password = security.get_hashed_password(user.password)
+    user_in_db = session.exec(select(User).where(User.email == user.email)).first()
+
+    if user_in_db:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This email has already been taken"
+        )
+    
+    del user_in_db
+    default_image = 'https://placehold.co/100x100'
+
+    if user.image_path:
+        default_image = user.image_path
+
+    user_to_commit = User(
+        firstname=user.firstname, 
+        lastname=user.lastname, 
+        username=user.username, 
+        email=user.email, 
+        hashed_password=hashed_password, 
+        image_path=default_image
+    )
+
+    session.add(user_to_commit)
+    session.commit()
+
+    message = {"message": "Successful"}
+
+    return JSONResponse(content=message, status_code=status.HTTP_201_CREATED)
+
+
+

@@ -7,8 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlmodel import select
 
 from api.deps import SessionDep, get_admin_user
-from api.lib.helpers import to_uuid4
-from model import EventInPayload, Event, EventType, TicketPrice, TicketType
+from model import EventInPayload, Event, EventType, Ticket, TicketPrice, TicketType, Transaction, TransactionStatus, User
 
 
 
@@ -16,6 +15,9 @@ router = APIRouter(
     prefix='/admin',
     tags=['admin']
 )
+
+
+# events
 
 @router.get('/events', dependencies=[Depends(get_admin_user)])
 async def get_events_admin(session: SessionDep, name: str | None = None, event_type: str | None = None):
@@ -52,10 +54,10 @@ async def get_ticket_types(session: SessionDep):
     return ticket_types
 
 @router.get('/events/{id}', dependencies=[Depends(get_admin_user)])
-async def get_single_event(session: SessionDep, id: str):
+async def get_single_event(session: SessionDep, id: uuid.UUID):
     event = session.exec(
         select(Event)
-        .where(Event.id == to_uuid4(id))
+        .where(Event.id == id)
     ).one()
     return event
 
@@ -69,7 +71,21 @@ async def create_event_admin(session: SessionDep, event: EventInPayload):
             detail='event type does not exist',
             status_code=status.HTTP_404_NOT_FOUND
         )
-    
+
+    existing_event = session.exec(
+        select(Event).where(
+            Event.title == event.title,
+            Event.location == event.location,
+            Event.start_date == event.start_date
+        )
+    ).first()
+
+    if existing_event:
+        raise HTTPException(
+            detail="event already exists",
+            status_code=status.HTTP_409_CONFLICT
+        )
+
     new_event = Event(
         title=event.title,
         event_type=event_type_id,
@@ -87,8 +103,8 @@ async def create_event_admin(session: SessionDep, event: EventInPayload):
     session.refresh(new_event)
 
     for t_price in event.prices:
-        ticket_id = session.exec(select(TicketType.id).where(TicketType.id == t_price.ticket_type_id)).first()
-        if not ticket_id:
+        ticket_s = session.exec(select(TicketType).where(TicketType.id == t_price.ticket_type_id)).first()
+        if not ticket_s:
             raise HTTPException(
                 detail=f'Invalid ticket id {t_price.ticket_type_id}',
                 status_code=status.HTTP_404_NOT_FOUND
@@ -96,8 +112,9 @@ async def create_event_admin(session: SessionDep, event: EventInPayload):
         
         ticket_p = TicketPrice(
             event_id=new_event.id,
-            ticket_type_id=ticket_id,
+            ticket_type_id=ticket_s.id,
             price=t_price.price,
+            ticket_type_name=ticket_s.name,
             date_created=datetime.now(),
         )
         session.add(ticket_p)
@@ -157,35 +174,46 @@ async def edit_event(
     incoming_ticket_ids = set()
 
     for t_price in edited_event.prices:
-        ticket_id = session.exec(
-            select(TicketType.id)
+        ticket_s = session.exec(
+            select(TicketType)
             .where(TicketType.id == t_price.ticket_type_id)
         ).first()
 
-        if not ticket_id:
+        if not ticket_s:
             raise HTTPException(
                 detail=f'Invalid ticket id {t_price.ticket_type_id}',
                 status_code=status.HTTP_404_NOT_FOUND
             )
 
-        incoming_ticket_ids.add(ticket_id)
+        incoming_ticket_ids.add(ticket_s.id)
 
-        ticketp_s = existing_prices.get(ticket_id)
+        ticketp_s = existing_prices.get(ticket_s.id)
 
         if ticketp_s:
             ticketp_s.price = t_price.price
         else:
             ticket_p = TicketPrice(
                 event_id=event_s.id,
-                ticket_type_id=ticket_id,
+                ticket_type_id=ticket_s.id,
                 price=t_price.price,
+                ticket_type_name=ticket_s.name,
                 date_created=datetime.now(),
             )
             session.add(ticket_p)
 
     for ticket_type_id, ticket_price in existing_prices.items():
         if ticket_type_id not in incoming_ticket_ids:
-            session.delete(ticket_price)
+
+            already_purchased = session.exec(
+                select(Ticket)
+                .where(
+                    Ticket.event_id == event_s.id,
+                    Ticket.ticket_type_id == ticket_type_id
+                )
+            ).first()
+
+            if not already_purchased:
+                session.delete(ticket_price)
 
     session.commit()
 
@@ -195,7 +223,40 @@ async def edit_event(
     )
 
 
-@router.post('/events/create/event-type', dependencies=[Depends(get_admin_user)])
+@router.delete('/events/delete/{id}', dependencies=[Depends(get_admin_user)])
+async def delete_event(session: SessionDep, id: uuid.UUID):
+
+    event_s = session.exec(
+        select(Event)
+        .where(Event.id == id)
+    ).first()
+
+    if not event_s:
+        raise HTTPException(
+            detail="the event you tried to delete was not found",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+    
+    tickets = session.exec(
+        select(Ticket)
+        .where(Ticket.event_id == event_s.id)
+    ).all()
+
+    if tickets:
+        raise HTTPException(
+            detail="You cannot delete an event where tickets have already been purchased, you can only make it inactive",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+    session.delete(event_s)
+    session.commit()
+
+    return JSONResponse(
+        content=None,
+        status_code=status.HTTP_204_NO_CONTENT
+    )
+
+@router.post('/events/create/event-type/{event_type}', dependencies=[Depends(get_admin_user)])
 async def create_event_type(session: SessionDep, event_type: str):
     event_s = session.exec(
         select(EventType)
@@ -220,7 +281,7 @@ async def create_event_type(session: SessionDep, event_type: str):
     )
 
 
-@router.post('/events/create/ticket-type', dependencies=[Depends(get_admin_user)])
+@router.post('/events/create/ticket-type/{ticket_type}', dependencies=[Depends(get_admin_user)])
 async def create_ticket_type(session: SessionDep, ticket_type: str):
     ticket_s = session.exec(
         select(TicketType)
@@ -244,3 +305,197 @@ async def create_ticket_type(session: SessionDep, ticket_type: str):
         status_code=status.HTTP_201_CREATED
     )
 
+
+# users
+
+@router.get('/users', dependencies=[Depends(get_admin_user)])
+async def get_users(
+    session: SessionDep,
+    id: uuid.UUID | None = None,
+    username: str | None = None,
+    email: str | None = None,
+    date_created: datetime | None = None
+):
+    
+    query = select(User)
+
+    if id:
+        query = query.where(User.id == id)
+    if username:
+        query = query.where(User.username == username)
+    if email:
+        query = query.where(User.email == email)
+    if date_created:
+        query = query.where(User.date_created == date_created)
+
+    users = session.exec(query)
+    return users
+
+@router.post('/users/disable-user/{id}', dependencies=[Depends(get_admin_user)])
+async def disable_user(
+    session: SessionDep,
+    id: uuid.UUID
+):
+    user = session.exec(select(User).where(User.id == id)).first()
+    if not user:
+        raise HTTPException(
+            detail="the user you tried to disable does not exist",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+    
+    user.is_disabled = True
+    session.commit()
+
+    return JSONResponse(
+        content={"message": "user disabled successfully"},
+        status_code=status.HTTP_200_OK
+    )
+
+# tickets
+
+@router.get('/tickets', dependencies=[Depends(get_admin_user)])
+async def get_tickets(
+    session: SessionDep, 
+    id: uuid.UUID | None = None, 
+    event_title: str | None = None,
+    username: str | None = None,
+    date_created: datetime | None = None,
+):
+        
+    query = select(Ticket)
+
+    if id:
+        query = query.where(Ticket.id == id)
+    if event_title:
+        event_id = session.exec(
+            select(Event.id)
+            .where(Event.title == event_title)
+        ).first()
+        if event_id:
+            query = query.where(
+                Ticket.event_id == event_id
+            )
+    if username:
+        user_id = session.exec(
+            select(User.id)
+            .where(User.username == username)
+        ).first()
+
+        if user_id:
+            query = query.where(
+                Ticket.user_id == user_id
+            )
+    if date_created:
+        query = query.where(
+            Ticket.date_created == date_created
+        )
+
+    tickets = session.exec(query)
+
+    return tickets  
+
+
+# transactions
+
+@router.get('/transactions', dependencies=[Depends(get_admin_user)])
+async def get_transactions(
+    session: SessionDep,
+    created_at: datetime | None = None,
+    completed_at: datetime | None = None,
+    is_pending: bool | None = None,
+    transaction_reference: str | None = None,
+    transaction_status: str | None = None,
+    email: str | None = None,
+    username: str | None = None,
+):
+
+    statement = (
+        select(
+            Transaction,
+            User.username,
+            User.email,
+            Event.title,
+            TransactionStatus.name
+        )
+        .join(User, User.id == Transaction.user_id)
+        .join(Event, Event.id == Transaction.event_id)
+        .join(
+            TransactionStatus,
+            TransactionStatus.id == Transaction.transaction_status
+        )
+    )
+
+    if created_at:
+        statement = statement.where(
+            Transaction.created_at >= created_at
+        )
+
+    if completed_at:
+        statement = statement.where(
+            Transaction.completed_at >= completed_at
+        )
+
+    if is_pending is not None:
+        statement = statement.where(
+            Transaction.is_pending == is_pending
+        )
+
+    if transaction_reference:
+        statement = statement.where(
+            Transaction.transaction_reference.ilike(
+                f"%{transaction_reference}%"
+            )
+        )
+
+    if transaction_status:
+        statement = statement.where(
+            TransactionStatus.name.ilike(
+                f"%{transaction_status}%"
+            )
+        )
+
+    if email:
+        statement = statement.where(
+            User.email.ilike(
+                f"%{email}%"
+            )
+        )
+
+    if username:
+        statement = statement.where(
+            User.username.ilike(
+                f"%{username}%"
+            )
+        )
+
+    transactions = session.exec(statement).all()
+
+    results = []
+
+    for transaction, username, email, event_title, status_name in transactions:
+
+        results.append({
+            "id": str(transaction.id),
+            "user_id": str(transaction.user_id),
+            "event_id": str(transaction.event_id),
+            "ticket_id": str(transaction.ticket_id),
+            "event_title": event_title,
+            "username": username,
+            "email": email,
+            "transaction_reference": transaction.transaction_reference,
+            "transaction_status": status_name,
+            "created_at": transaction.created_at.isoformat(),
+            "completed_at": (
+                transaction.completed_at.isoformat()
+                if transaction.completed_at else None
+            ),
+            "is_pending": transaction.is_pending,
+        })
+
+    return JSONResponse(
+        content={
+            "count": len(results),
+            "transactions": results
+        },
+        status_code=status.HTTP_200_OK
+    )
