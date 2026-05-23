@@ -8,20 +8,82 @@ from api.deps import SessionDep, get_current_user
 from api.lib.helpers import upload_image_to_cloudinary
 from app.core.security import get_hashed_password
 from app.crud import authenticate
-from model import User
+from model import Event, Ticket, User
 
 router = APIRouter(
     prefix='/users',
     tags=['users']
 )
 
-@router.get('/my-tickets')
-async def get_user_ticket(session: SessionDep, user: Annotated[User, Depends(get_current_user)]):
-    ...
 
-@router.get('/events-booked')
-async def get_user_events(session: SessionDep, user: Annotated[User, Depends(get_current_user)]):
-    ...
+
+@router.get('/my-tickets')
+async def get_user_ticket(
+    session: SessionDep, 
+    user: Annotated[User, Depends(get_current_user)],
+    event_title: str | None = None,
+    ticket_type: str | None = None
+):
+    
+    query = (
+        select(
+            Ticket,
+            Event.title,
+            Event.image_path,
+            Event.location,
+            Event.start_date,
+            Event.end_date,
+        )
+        .join(Event, Event.id == Ticket.event_id)
+        .where(Ticket.user_id == user.id)
+    )
+
+    if event_title:
+        query = query.where(
+            Event.title.ilike(f"%{event_title}%")
+        )
+
+    if ticket_type:
+        query = query.where(
+            Ticket.ticket_type.ilike(f"%{ticket_type}%")
+        )
+    
+    tickets = session.exec(query).all()
+
+    results = []
+
+    for (
+        ticket,
+        event_title,
+        image_path,
+        location,
+        start_date,
+        end_date,
+    ) in tickets:
+        
+        results.append({
+            "ticket_id": str(ticket.id),
+            "event_id": str(ticket.event_id),
+            "event_title": event_title,
+            "event_image": image_path,
+            "location": location,
+            "ticket_type": ticket.ticket_type,
+            "ticket_count": ticket.ticket_count,
+            "total_price": ticket.total_price,
+            "is_paid": ticket.is_paid,
+            "date_created": ticket.date_created.isoformat(),
+            "start_date": start_date.isoformat(),
+            "end_date": end_date.isoformat(),
+        })
+
+    return JSONResponse(
+        content={
+            "count": len(results),
+            "tickets": results
+        },
+        status_code=status.HTTP_200_OK
+    )
+
 
 
 @router.put('/edit-profile')

@@ -19,25 +19,47 @@ router = APIRouter(
 async def get_all_events(session: SessionDep, name: str | None = None, event_type: str | None = None):
     today = datetime.today()
     query = (
-        select(Event)
+        select(
+            Event, 
+            EventType.name,
+        )
+        .join(
+            EventType, 
+            EventType.id == Event.event_type
+        )
         .where(Event.end_date > today)
         .where(Event.is_active == True)
     )
 
     if name:
-        query = query.where(Event.title == name)
+        query = query.where(
+            Event.title.ilike(f"%{name}%")
+        )
     if event_type:
-        event_t = session.exec(
-            select(EventType)
-            .where(EventType.name == event_type)
-        ).first()
-
-        if event_t:
-            query = query.where(Event.event_type == event_t.id)
+        query = query.where(
+            EventType.name.ilike(f"%{event_type}%")
+        )
 
     events = session.exec(query).all()
+
+    results = []
+
+    for event, event_type_name in events:
+        results.append({
+            "id": str(event.id),
+            "event_type": event_type_name,
+            "image_path": event.image_path,
+            "title": event.title,
+            "description": event.description,
+            "location": event.location,
+            "start_date": event.start_date,
+            "end_date": event.end_date,
+            "created_at": event.created_at,
+            "is_featured_event": event.is_featured_event,
+            "is_active": event.is_active
+        })
     
-    return events   
+    return results   
 
 @router.get('/{id}', response_model=EventResponse)
 async def get_single_event(session: SessionDep, id: uuid.UUID):

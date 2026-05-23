@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { assets } from "../assets/assets";
-import type {
-  EventCardPropsV,
-  PositiveInteger,
-} from "../types/interface";
+import type { EventCardPropsV, PositiveInteger, ticketPayload } from "../types/interface";
 import { minVal } from "../lib/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ticketType } from "../types/interface";
@@ -12,11 +9,24 @@ import BuyTicketEventInfo from "./buyticketeventinfo.component";
 
 const BuyTicketForm = ({ event }: EventCardPropsV) => {
   const [ticketCount, setTicketCount] = useState<number>(1);
-  const [name, setName] = useState<string>("");
+  const [firstname, setFirstName] = useState<string>("");
+  const [lastname, setLastName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
+
+  const buttonTitles_ = {
+    regular: "A regular ticket for a concert",
+    vip: "A ticket with elevated privileges",
+    backstage: "A ticket that grants access to backstage",
+    vvip: "A ticket that grants access to backstage plus elevated priviledges",
+    backstageMTG:
+      "A ticket that grants access to backstage where you can meet crew",
+  };
+
+  const [buttonTitles, setButtonTitles] = useState(buttonTitles_);
   const [total, setTotal] = useState<number>(
     minVal(Object.values(event.prices)),
   );
+
   const [ticketType, setTicketType] = useState<ticketType>("regular");
   const ticketTypes: ticketType[] = [
     "regular",
@@ -25,15 +35,6 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
     "vvip",
     "backstageMTG",
   ];
-
-  const buttonTitles = {
-    regular: "A regular ticket for a concert",
-    vip: "A ticket with elevated privileges",
-    backstage: "A ticket that grants access to backstage",
-    vvip: "A ticket that grants access to backstage plus elevated priviledges",
-    backstageMTG:
-      "A ticket that grants access to backstage where you can meet crew",
-  };
 
   const isPositiveInteger = (val: number): val is PositiveInteger => {
     return Number.isInteger(val) && val > 0;
@@ -78,13 +79,17 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   };
 
   const handleSubmit = () => {
-    // const payloadType: ticketPayload = {
-    //   name: name,
-    //   email: email,
-    //   count: ticketCount,
-    //   type: ticketType,
-    //   price: total,
-    // };
+    const payloadType: ticketPayload = {
+      event_id: event.id,
+      firstname: firstname,
+      lastname: lastname,
+      email: email,
+      count: ticketCount,
+      type: ticketType,
+    };
+
+    
+
     toast.loading("initiating payment");
   };
 
@@ -93,7 +98,10 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   }, [ticketCount, ticketType]);
 
   return (
-    <div id="buy-ticket-form" className="bg-gray-relaxed text-white space-grotesk lg:w-[570px] p-5 rounded rounded-md mx-6">
+    <div
+      id="buy-ticket-form"
+      className="bg-gray-relaxed text-white space-grotesk lg:w-[570px] p-5 rounded rounded-md mx-6"
+    >
       <div className="w-full flex justify-center">
         <img
           src={assets.sunWhiteScale}
@@ -106,16 +114,32 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 ">
           <div className="flex flex-col gap-2">
             <label htmlFor="name" className="text-sm space-grotesk-bold">
-              name
+              firstname
             </label>
             <input
               type="text"
               maxLength={256}
               required
               id="name"
-              value={name}
+              value={firstname}
               className="w-[70%] lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="enter your name..."
+            />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="name" className="text-sm space-grotesk-bold">
+              lastname
+            </label>
+            <input
+              type="text"
+              maxLength={256}
+              required
+              id="name"
+              value={lastname}
+              className="w-[70%] lg:w-[300px] h-[49px] outline-none text-sm border-1 p-3 border-primary rounded bg-white outline-none border-primary border-2px text-black"
+              onChange={(e) => setLastName(e.target.value)}
               placeholder="enter your name..."
             />
           </div>

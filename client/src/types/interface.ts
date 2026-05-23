@@ -8,7 +8,7 @@ export interface Children {
 }
 
 export interface EventCardPayload {
-    id: number
+    id: string
     imagePath: string
     title: string
     description: string
@@ -29,11 +29,12 @@ export interface TicketPrices {
 }
 
 export interface ticketPayload {
-    name: string
+    event_id: string
+    firstname: string
+    lastname: string
     email: string
     count: number
     type: ticketType
-    price: number
 }
 
 export type PositiveInteger = number & { __brand: "PositiveInteger" };

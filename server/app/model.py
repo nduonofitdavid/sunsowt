@@ -10,7 +10,7 @@ class TicketPrice(SQLModel, table=True):
     event_id: uuid.UUID =  Field(foreign_key="event.id", primary_key=True)
     ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", primary_key=True)
     ticket_type_name: str
-    price: float
+    price: int
     date_created: datetime = Field(default_factory=datetime.now)
 
     event: Optional["Event"] = Relationship(back_populates="prices")
@@ -19,15 +19,16 @@ class TicketPrice(SQLModel, table=True):
 class TicketPriceOut(SQLModel):
     ticket_type_id: uuid.UUID
     ticket_type_name: str
-    price: float
+    price: int
 
 class TicketType(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     name: str = Field(max_length=256, index=True, unique=True)
+    title: str = Field(max_length=256, index=True, unique=True)
 
 class TicketPriceIn(SQLModel):
     ticket_type_id: uuid.UUID
-    price: float
+    price: int
 
 class EventType(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -37,7 +38,7 @@ class Event(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
     event_type: uuid.UUID = Field(foreign_key="eventtype.id")
-    image_path: str = Field(max_length=256)
+    image_path: str | None = Field(max_length=500)
     title: str = Field(max_length=256, index=True)
     description: str = Field(max_length=2000)
     location: str = Field(max_length=256)
@@ -60,6 +61,14 @@ class Event(SQLModel, table=True):
         ),
     )
 
+class BuyEventTicketIn(SQLModel):
+    event_id: uuid.UUID
+    firstname: str
+    lastname: str
+    email: EmailStr
+    count: int
+    type: str
+
 
 class EventInPayload(SQLModel):
     event_type: str
@@ -78,12 +87,14 @@ class EventInPayload(SQLModel):
 class EventResponse(SQLModel):
     id: uuid.UUID
 
+    event_type: str
     image_path: str
     title: str
     description: str
     location: str
     start_date: datetime 
     end_date: datetime
+    is_featured_event: bool
 
     prices: List['TicketPriceOut']
 
@@ -97,7 +108,7 @@ class Transaction(SQLModel, table=True):
     event_id: uuid.UUID = Field(default_factory=uuid.uuid4, foreign_key="event.id")
     ticket_id: uuid.UUID = Field(default_factory=uuid.uuid4, foreign_key="ticket.id")
     transaction_reference: str = Field(unique=True, max_length=500)
-    transaction_status: int = Field(foreign_key="transactionstatus.id")
+    transaction_status: str # we can then agree on 3 transaction status for my end, successful, failed, ongoing
     created_at: datetime = Field(default_factory=datetime.now)
     completed_at: datetime | None = None
     is_pending: bool = True
@@ -109,7 +120,7 @@ class Ticket(SQLModel, table=True):
     ticket_type: str = Field(max_length=400)
     user_id: uuid.UUID = Field(foreign_key="user.id")
     ticket_count: int = Field(gt=0)
-    total_price: float
+    total_price: int
     date_created: datetime = Field(default_factory=datetime.now)
     is_paid: bool | None = False
 
