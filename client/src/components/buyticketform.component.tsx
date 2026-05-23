@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { assets } from "../assets/assets";
-import type { EventCardPropsV, PositiveInteger, ticketPayload } from "../types/interface";
+import type { EventCardPropsV, PositiveInteger } from "../types/interface";
 import { minVal } from "../lib/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ticketType } from "../types/interface";
@@ -22,7 +22,7 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
       "A ticket that grants access to backstage where you can meet crew",
   };
 
-  const [buttonTitles, setButtonTitles] = useState(buttonTitles_);
+  const [buttonTitles, _setButtonTitles] = useState(buttonTitles_);
   const [total, setTotal] = useState<number>(
     minVal(Object.values(event.prices)),
   );
@@ -79,16 +79,16 @@ const BuyTicketForm = ({ event }: EventCardPropsV) => {
   };
 
   const handleSubmit = () => {
-    const payloadType: ticketPayload = {
-      event_id: event.id,
-      firstname: firstname,
-      lastname: lastname,
-      email: email,
-      count: ticketCount,
-      type: ticketType,
-    };
+    // const payloadType: ticketPayload = {
+    //   event_id: event.id,
+    //   firstname: firstname,
+    //   lastname: lastname,
+    //   email: email,
+    //   count: ticketCount,
+    //   type: ticketType,
+    // };
 
-    
+
 
     toast.loading("initiating payment");
   };

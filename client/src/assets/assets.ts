@@ -126,7 +126,7 @@ export const contactSocials: contactSocialsT[] = [
 
 export const dummyEventData: EventCardPayload[] = [
   {
-    id: 1,
+    id: "watermelon-sugar",
     imagePath: rbTwoGuys,
     title: "Ventricle",
     description:
@@ -143,7 +143,7 @@ export const dummyEventData: EventCardPayload[] = [
     },
   },
   {
-    id: 2,
+    id: "watermelon-sugar",
     imagePath: micNController,
     title: "Ventricle",
     description:
@@ -160,7 +160,7 @@ export const dummyEventData: EventCardPayload[] = [
     },
   },
   {
-    id: 3,
+    id: "watermelon-sugar",
     imagePath: rbTwoGuysFar,
     title: "Ventricle",
     description:
@@ -179,7 +179,7 @@ export const dummyEventData: EventCardPayload[] = [
 ];
 
 export const featuredEventS: EventCardPayload = {
-  id: 1,
+  id: "watermelon-sugar",
   imagePath: waleTurnTable,
   title: "WALEONLy University Tour",
   description:
