@@ -6,8 +6,8 @@ from sqlmodel import select
 
 from api.deps import SessionDep, get_current_user
 from api.lib.helpers import upload_image_to_cloudinary
-from app.core.security import get_hashed_password
-from app.crud import authenticate
+from core.security import get_hashed_password
+from crud import authenticate
 from model import Event, Ticket, User
 
 router = APIRouter(

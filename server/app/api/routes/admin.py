@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlmodel import select
 
 from api.deps import SessionDep, get_admin_user
-from model import EventInPayload, Event, EventType, Ticket, TicketPrice, TicketType, Transaction, TransactionStatus, User
+from model import EventInPayload, Event, EventType, EventTypeIn, Ticket, TicketPrice, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
 
 
 
@@ -256,52 +256,53 @@ async def delete_event(session: SessionDep, id: uuid.UUID):
         status_code=status.HTTP_204_NO_CONTENT
     )
 
-@router.post('/events/create/event-type/{event_type}', dependencies=[Depends(get_admin_user)])
-async def create_event_type(session: SessionDep, event_type: str):
+@router.post('/events/create/event-type', dependencies=[Depends(get_admin_user)])
+async def create_event_type(session: SessionDep, event_type_payload: EventTypeIn):
     event_s = session.exec(
         select(EventType)
-        .where(EventType.name == event_type)
+        .where(EventType.name == event_type_payload.name)
     ).first()
     if event_s:
         raise HTTPException(
-            detail=f"Event type of {event_type} already exists",
+            detail=f"Event type of {event_type_payload.name} already exists",
             status_code=status.HTTP_409_CONFLICT
         )
 
     event_t = EventType(
-        name=event_type
+        name=event_type_payload.name
     )
 
     session.add(event_t)
     session.commit()
 
     return JSONResponse(
-        content={"message": f"event type {event_type} created successfully"},
+        content={"message": f"event type {event_type_payload.name} created successfully"},
         status_code=status.HTTP_201_CREATED
     )
 
 
-@router.post('/events/create/ticket-type/{ticket_type}', dependencies=[Depends(get_admin_user)])
-async def create_ticket_type(session: SessionDep, ticket_type: str):
+@router.post('/events/create/ticket-type', dependencies=[Depends(get_admin_user)])
+async def create_ticket_type(session: SessionDep, ticket_type_payload: TicketTypeIn):
     ticket_s = session.exec(
         select(TicketType)
-        .where(TicketType.name == ticket_type)
+        .where(TicketType.name == ticket_type_payload.name)
     ).first()
     if ticket_s:
         raise HTTPException(
-            detail=f"Ticket type of {ticket_type} already exists",
+            detail=f"Ticket type of {ticket_type_payload.name} already exists",
             status_code=status.HTTP_409_CONFLICT
         )
 
     ticket_t = TicketType(
-        name=ticket_type
+        name=ticket_type_payload.name,
+        title=ticket_type_payload.title
     )
 
     session.add(ticket_t)
     session.commit()
 
     return JSONResponse(
-        content={"message": f"ticket type {ticket_type} created successfully"},
+        content={"message": f"ticket type {ticket_type_payload.name} created successfully"},
         status_code=status.HTTP_201_CREATED
     )
 
@@ -404,7 +405,7 @@ async def get_transactions(
     completed_at: datetime | None = None,
     is_pending: bool | None = None,
     transaction_reference: str | None = None,
-    transaction_status: str | None = None,
+    transaction_status: int | None = None,
     email: str | None = None,
     username: str | None = None,
 ):
@@ -415,15 +416,20 @@ async def get_transactions(
             User.username,
             User.email,
             Event.title,
-            TransactionStatus.name
         )
         .join(User, User.id == Transaction.user_id)
         .join(Event, Event.id == Transaction.event_id)
-        .join(
-            TransactionStatus,
-            TransactionStatus.id == Transaction.transaction_status
-        )
     )
+
+    if transaction_status:
+        try:
+            transaction_status_enum = TransactionStatusEnum(transaction_status)
+
+            statement = statement.where(
+                Transaction.transaction_status == transaction_status_enum
+            )
+        except ValueError as e:
+            print(e)
 
     if created_at:
         statement = statement.where(
@@ -447,13 +453,6 @@ async def get_transactions(
             )
         )
 
-    if transaction_status:
-        statement = statement.where(
-            TransactionStatus.name.ilike(
-                f"%{transaction_status}%"
-            )
-        )
-
     if email:
         statement = statement.where(
             User.email.ilike(
@@ -472,7 +471,7 @@ async def get_transactions(
 
     results = []
 
-    for transaction, username, email, event_title, status_name in transactions:
+    for transaction, username, email, event_title in transactions:
 
         results.append({
             "id": str(transaction.id),
@@ -483,7 +482,7 @@ async def get_transactions(
             "username": username,
             "email": email,
             "transaction_reference": transaction.transaction_reference,
-            "transaction_status": status_name,
+            "transaction_status": transaction.transaction_status,
             "created_at": transaction.created_at.isoformat(),
             "completed_at": (
                 transaction.completed_at.isoformat()
@@ -499,3 +498,8 @@ async def get_transactions(
         },
         status_code=status.HTTP_200_OK
     )
+
+
+
+# edit event such that the price creation is seperate from the event creation itself, we create event first,
+# then we add the prices for each event.
