@@ -28,6 +28,8 @@ def get_session() -> Generator[Session, None, None]:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
+OptionalTokenDep = Annotated[str | None, Depends(reusable_oauth2)]
+
 
 def get_current_user(
         session: SessionDep, token: TokenDep
@@ -47,6 +49,31 @@ def get_current_user(
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
+def get_current_user_or_none(
+    session: SessionDep,
+    token: OptionalTokenDep
+) -> User | None:
+
+    if token is None:
+        return None
+
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[security.ALGORITHM]
+        )
+
+        token_data = TokenPayLoad(**payload)
+
+    except (InvalidTokenError, ValidationError):
+        return None
+
+    user = session.get(User, uuid.UUID(token_data.sub, version=4))
+
+    return user
+
+
 def get_user(session: SessionDep, email: str) -> User:
     user = session.exec(select(User).where(User.email == email)).one()
     return user
@@ -61,3 +88,5 @@ def get_admin_user(user: Annotated[User, Depends(get_current_user)]):
     return user
 
 AdminDep = Annotated[User, Depends(get_admin_user)]
+OptionalUserDep = Annotated[User | None, Depends(get_current_user_or_none)]
+

@@ -1,0 +1,1 @@
+for database queries, say if you want to perform n operations on n ids, where each of them requires a call to a database to find a data, instead of calling them on by one, you can call all of them at the same time, then create a hashmap of the received data with their ids, so you can index the data with their ids, accessing then in O(1) time, while also reducing database calls.

@@ -6,7 +6,7 @@ import uuid
 
 from enum import IntEnum
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 # tickets
 
@@ -36,29 +36,37 @@ class Ticket(SQLModel, table=True):
         gt=0
     )
 
-    total_price: int
+    total_price: int = Field(gt=0)
 
-    date_created: datetime = Field(default_factory=datetime.now)
+    date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    # __table_args__ = (
+    #     UniqueConstraint(
+    #         "event_id",
+    #         "ticket_type_id",
+    #         "user_id",
+    #         name="unique_ticket_constraint"
+    #     ),
+    # )
+
+class TicketPrice(SQLModel, table=True):
+    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+    event_id: uuid.UUID =  Field(foreign_key="event.id", index=True)
+    ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", index=True)
+    ticket_type_name: str
+    price: int = Field(gt=0)
+    date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    event: Optional["Event"] = Relationship(back_populates="prices")
+    ticket_type: Optional["TicketType"] = Relationship()
 
     __table_args__ = (
         UniqueConstraint(
             "event_id",
             "ticket_type_id",
-            "user_id",
-            "ticket_count",
-            name="unique_ticket_constraint"
+            name="unique ticket price constraint"
         ),
     )
-
-class TicketPrice(SQLModel, table=True):
-    event_id: uuid.UUID =  Field(foreign_key="event.id", primary_key=True)
-    ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", primary_key=True)
-    ticket_type_name: str
-    price: int
-    date_created: datetime = Field(default_factory=datetime.now)
-
-    event: Optional["Event"] = Relationship(back_populates="prices")
-    ticket_type: Optional["TicketType"] = Relationship()
 
 class TicketPriceOut(SQLModel):
     ticket_type_id: uuid.UUID
@@ -96,15 +104,16 @@ class Event(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
 
     event_type: uuid.UUID = Field(foreign_key="eventtype.id")
-    image_path: str | None = Field(max_length=500)
+    image_path: str  = Field(max_length=500)
     title: str = Field(max_length=256, index=True)
     description: str = Field(max_length=2000)
     location: str = Field(max_length=256)
 
     start_date: datetime 
     end_date: datetime
+    ticket_count: int = Field(gt=0)
 
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     is_featured_event: bool = False
     is_active: bool = False
@@ -129,6 +138,8 @@ class EventInPayload(SQLModel):
     start_date: datetime
     end_date: datetime
 
+    ticket_count: int
+
     is_active: bool
     is_featured_event: bool
     prices: List[TicketPriceIn]
@@ -145,7 +156,25 @@ class EventResponse(SQLModel):
     end_date: datetime
     is_featured_event: bool
 
-    prices: List['TicketPriceOut'] | None
+    prices: List['TicketPriceOut']
+
+class EventResponseAdmin(SQLModel):
+    id: uuid.UUID 
+
+    event_type: str
+    image_path: str
+    title: str 
+    description: str 
+    location: str 
+
+    start_date: datetime 
+    end_date: datetime
+
+    created_at: datetime 
+
+    is_featured_event: bool
+    is_active: bool
+    prices: List['TicketPrice']
 
 class EventTypeIn(SQLModel):
     name: str
@@ -159,14 +188,16 @@ class TransactionStatusEnum(IntEnum):
 
 class Transaction(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    user_id: uuid.UUID = Field(foreign_key="user.id")
-    event_id: uuid.UUID = Field(foreign_key="event.id")
-    ticket_id: uuid.UUID | None = Field(default=None, foreign_key="ticket.id")
+    user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    event_id: uuid.UUID = Field(foreign_key="event.id", index=True)
+    ticket_id: uuid.UUID | None = Field(default=None, foreign_key="ticket.id", index=True)
+    ticket_type_id: uuid.UUID = Field(foreign_key='tickettype.id', index=True)
+    price: int = Field(gt=0)
+    ticket_count: int = Field(gt=0)
     transaction_reference: str = Field(unique=True, max_length=500,index=True)
     transaction_status: int = Field(default=TransactionStatusEnum.ONGOING)
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     completed_at: datetime | None = None
-
 
 # user
 
@@ -178,9 +209,12 @@ class User(SQLModel, table=True):
     email: EmailStr = Field(max_length=256, index=True, unique=True)
     image_path: str | None = None
     hashed_password: str
+    password_setup_token: str | None = Field(default=None)
+    password_setup_token_expires_at: datetime | None = Field(default=None, gt=0)
+    password_is_set: bool = False
     is_admin: bool = False
     is_disabled: bool = False
-    date_created: datetime = Field(default_factory=datetime.now)
+    date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserIn(SQLModel):
     firstname: str
@@ -207,6 +241,9 @@ class Token(SQLModel):
 class TokenPayLoad(SQLModel):
     sub: str | None = None
 
+class SetPasswordIn(SQLModel):
+    token: str
+    password: str
 
 # paystack
 

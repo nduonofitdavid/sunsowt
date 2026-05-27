@@ -1,5 +1,6 @@
+import hashlib
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -13,7 +14,7 @@ from ..deps import SessionDep, get_current_user
 import crud
 from core import security
 
-from model import Token, User, UserIn, UserOut
+from model import SetPasswordIn, Token, User, UserIn, UserOut
 
 router = APIRouter(
     prefix='/auth',
@@ -35,6 +36,11 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Sorry you cannot login, you have been disabled."
+        )
+    if not user.password_is_set:
+        raise HTTPException(
+            detail="password setup required",
+            status_code=status.HTTP_403_FORBIDDEN
         )
     
     data = {
@@ -76,7 +82,8 @@ async def sign_up(
         username=user.username, 
         email=user.email, 
         hashed_password=hashed_password, 
-        image_path=default_image
+        image_path=default_image,
+        password_is_set=True
     )
 
     session.add(user_to_commit)
@@ -87,4 +94,48 @@ async def sign_up(
     return JSONResponse(content=message, status_code=status.HTTP_201_CREATED)
 
 
+@router.post("/set-password")
+async def set_user_password(
+    session: SessionDep,
+    payload: SetPasswordIn
+): 
+    
+    hashed_token = hashlib.sha256(
+        payload.token.encode()
+    ).hexdigest()
 
+    user = session.exec(
+        select(User)
+        .where(User.password_setup_token == hashed_token)
+    ).first()
+
+    if not user:
+        raise HTTPException(
+            detail="invalid token",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )   
+    
+    if not user.password_setup_token_expires_at:
+        raise HTTPException(
+            detail="invalid token",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+    
+    if datetime.now(UTC) > user.password_setup_token_expires_at:
+        raise HTTPException(
+            detail="token expired",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+    
+    user.hashed_password = security.get_hashed_password(payload.password)
+
+    user.password_setup_token = None
+    user.password_setup_token_expires_at = None 
+    user.password_is_set = True
+
+    session.add(user)
+    session.commit()
+
+    return {
+        "message": "password set successfully"
+    }

@@ -4,7 +4,7 @@ import uuid
 from fastapi import APIRouter
 from sqlmodel import select
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from model import Event, EventResponse, EventType
 
@@ -16,8 +16,9 @@ router = APIRouter(
 )
 
 @router.get('/', response_model=List[EventResponse])
-async def get_all_events(session: SessionDep, name: str | None = None, event_type: str | None = None):
-    today = datetime.today()
+async def get_all_events(session: SessionDep, title: str | None = None, event_type: str | None = None):
+    today = datetime.now(timezone.utc)
+
     query = (
         select(
             Event, 
@@ -29,20 +30,24 @@ async def get_all_events(session: SessionDep, name: str | None = None, event_typ
         )
         .where(Event.end_date > today)
         .where(Event.is_active == True)
+        .where(Event.prices.any())
+        .order_by(Event.start_date.asc())
     )
 
-    if name:
+    if title:
         query = query.where(
-            Event.title.ilike(f"%{name}%")
+            Event.title.ilike(f"%{title}%")
         )
+
     if event_type:
         query = query.where(
-            EventType.name.ilike(f"%{event_type}%")
+            EventType.name.ilike(f"%{event_type.strip()}%")
         )
 
     events = session.exec(query).all()
 
     results = []
+    
 
     for event, event_type_name in events:
         results.append({
@@ -56,7 +61,8 @@ async def get_all_events(session: SessionDep, name: str | None = None, event_typ
             "end_date": event.end_date,
             "created_at": event.created_at,
             "is_featured_event": event.is_featured_event,
-            "is_active": event.is_active
+            "is_active": event.is_active,
+            "prices": event.prices
         })
     
     return results   

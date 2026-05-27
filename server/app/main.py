@@ -30,7 +30,8 @@ def initialiseDB():
             username=admin_user['username'],
             email=admin_user['email'],
             hashed_password=password,
-            is_admin=True
+            is_admin=True,
+            password_is_set=True
         )
 
         user_id_db = session.exec(select(User).where(User.email == user.email)).first()
