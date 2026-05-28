@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
@@ -15,6 +15,7 @@ import crud
 from core import security
 
 from model import SetPasswordIn, Token, User, UserIn, UserOut
+from services.emails.tasks import send_email_task
 
 router = APIRouter(
     prefix='/auth',
@@ -23,7 +24,9 @@ router = APIRouter(
 
 @router.post('/login/access-token')
 async def login(
-        session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
+        request: Request,
+        session: SessionDep, 
+        form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
     ) -> Token:
     user = await crud.authenticate(
         session=session, email=form_data.username, password=form_data.password
@@ -46,6 +49,18 @@ async def login(
     data = {
         "sub": str(user.id)
     }
+
+    await request.app.state.redis.enqueue_job(
+        "send_email_task",
+        to_email=user.email,
+        subject="Login detected",
+        template_name="login.html",
+        context={
+            "firstname": user.firstname
+        },
+        _queue_name="high_priority"
+    )
+
     return Token(
         access_token=security.create_access_token(data=data)
     )

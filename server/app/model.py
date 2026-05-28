@@ -254,3 +254,21 @@ class PaystackMetadataIn(SQLModel):
     ticket_count: int
     total_price: int
     user_id: uuid.UUID
+
+
+# email services
+
+# class EmailMessageStatusEnum(IntEnum):
+#     QUEUED=1
+#     FAILED=2
+#     SUCCESS=3
+
+# class EmailMessage(SQLModel, table=True):
+#     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+#     recepient: str = Field(max_length=500)
+#     subject: str = Field(max_length=500)
+#     status: EmailMessageStatusEnum = Field(default=EmailMessageStatusEnum.QUEUED)
+#     retries: int | None = Field(default=0)
+#     provider_response: str | None
+#     created_at: datetime = Field(lambda x : datetime.now(timezone.utc))
+#     sent_at: datetime | None = Field(default=None)

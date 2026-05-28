@@ -5,7 +5,9 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "aiosmtplib>=5.1.0",
     "alembic>=1.18.4",
+    "arq>=0.28.0",
     "bcrypt==4.0.1",
     "cloudinary>=1.44.2",
     "fastapi-mail>=1.6.4",
@@ -15,6 +17,7 @@ dependencies = [
     "paystack-sdk>=1.0.1",
     "pydantic-settings>=2.14.1",
     "python-dotenv>=1.2.2",
+    "redis>=5.3.1",
     "sqlmodel>=0.0.38",
     "supabase>=2.30.0",
 ]

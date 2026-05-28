@@ -282,6 +282,8 @@ async def verify_payment_with_paystack(
 ):
 
     raw_body = await request.body()
+    # print(raw_body)
+    # print(x_paystack_signature)
 
     computed_signature = hmac.new(
         PAYSTACK_SECRET_KEY.encode(),
@@ -527,7 +529,7 @@ async def verify_payment_with_paystack(
             ).first()
 
             if existing_user:
-
+                
                 user_obj = existing_user
 
             else:
@@ -582,9 +584,23 @@ async def verify_payment_with_paystack(
                         F"/auth/set-password"
                         f"?token={password_setup_token}"
                     )
+                    email_context = {
+                        "firstname": user_obj.firstname,
+                        "lastname": user_obj.lastname,
+                        "password_setup_link": setup_link
+                    }
 
-                    # send email here
-                    # email will contain setup link
+                    # set email with token for user to setup password
+                    
+                    await request.app.state.redis.enqueue_job(
+                        "send_email_task",
+                        to_email=user_obj.email,
+                        subject="User password setup",
+                        template_name="password_setup.html",
+                        context=email_context,
+                        _queue_name="high_priority"
+                    )
+                    
 
                 except IntegrityError:
 
@@ -705,8 +721,14 @@ async def verify_payment_user(
                 status.HTTP_404_NOT_FOUND
             )
         )
-    
-    transaction_age = datetime.now(UTC) - transaction.created_at
+    created_at = transaction.created_at
+
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(
+            tzinfo=UTC
+        )
+
+    transaction_age = datetime.now(UTC) - created_at
 
     if transaction_age > timedelta(hours=24):
         raise HTTPException(

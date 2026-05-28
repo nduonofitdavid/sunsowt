@@ -22,13 +22,18 @@ reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f'{settings.API_V1_STR}/auth/login/access-token'
 )
 
+oauth2_scheme_optional = OAuth2PasswordBearer(
+    tokenUrl=f'{settings.API_V1_STR}/auth/login/access-token',
+    auto_error=False
+)
+
 def get_session() -> Generator[Session, None, None]:
     with Session(engine) as session:
         yield session
 
 SessionDep = Annotated[Session, Depends(get_session)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
-OptionalTokenDep = Annotated[str | None, Depends(reusable_oauth2)]
+OptionalTokenDep = Annotated[str | None, Depends(oauth2_scheme_optional)]
 
 
 def get_current_user(

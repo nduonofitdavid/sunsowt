@@ -8,6 +8,9 @@ from core.db import engine
 from core.security import get_hashed_password
 from dotenv import load_dotenv
 
+from arq import create_pool
+from core.arq import redis_settings
+
 import os
 import json
 
@@ -44,7 +47,9 @@ def initialiseDB():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialiseDB()
+    app.state.redis = await create_pool(redis_settings)
     yield
+    await app.state.redis.close()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
