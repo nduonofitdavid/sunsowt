@@ -16,29 +16,21 @@ class Ticket(SQLModel, table=True):
         primary_key=True
     )
 
-    event_id: uuid.UUID = Field(
-        foreign_key="event.id"
-    )
+    event_id: uuid.UUID = Field(foreign_key="event.id")
+    ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id")
+    ticket_type: str = Field(max_length=400)
 
-    ticket_type_id: uuid.UUID = Field(
-        foreign_key="tickettype.id"
-    )
+    user_id: uuid.UUID = Field(foreign_key="user.id")
 
-    ticket_type: str = Field(
-        max_length=400
-    )
-    
-    user_id: uuid.UUID = Field(
-        foreign_key="user.id"
-    )
-
-    ticket_count: int = Field(
-        gt=0
-    )
-
+    ticket_count: int = Field(gt=0)
     total_price: int = Field(gt=0)
 
     date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    alread_used: bool | None = Field(default=False)
+    revoked: bool | None = Field(default=False)
+    
+    checked_in_at: datetime | None = Field(default=None)
 
     # __table_args__ = (
     #     UniqueConstraint(
@@ -48,6 +40,13 @@ class Ticket(SQLModel, table=True):
     #         name="unique_ticket_constraint"
     #     ),
     # )
+
+class TicketScan(SQLModel, table=True):
+    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", unique=True, index=True)
+    scanned_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
+    scanned_by: uuid.UUID = Field(foreign_key='user.id')
+
 
 class TicketPrice(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)

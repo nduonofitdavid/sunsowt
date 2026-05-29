@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ticket Purchase Confirmed</title>
+  </head>
+
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background-color: #111111;
+      font-family: Arial, Helvetica, sans-serif;
+    "
+  >
+    <table
+      width="100%"
+      border="0"
+      cellpadding="0"
+      cellspacing="0"
+      style="background-color: #111111; padding: 20px 10px"
+    >
+      <tr>
+        <td align="center">
+          <!-- MAIN CONTAINER -->
+          <table
+            width="100%"
+            border="0"
+            cellpadding="0"
+            cellspacing="0"
+            style="
+              max-width: 650px;
+              background-color: #18181b;
+              border-radius: 20px;
+              padding: 40px 24px;
+            "
+          >
+            <!-- LOGO -->
+            <tr>
+              <td align="center">
+                <img
+                  src="https://res.cloudinary.com/ddiclazus/image/upload/v1780008553/sunscale2_chtnsa.svg"
+                  alt="Sunsowt"
+                  width="220"
+                  style="
+                    display: block;
+                    border: 0;
+                    max-width: 220px;
+                    width: 100%;
+                    height: auto;
+                  "
+                />
+              </td>
+            </tr>
+
+            <!-- SUCCESS ICON -->
+            <tr>
+              <td align="center" style="padding-top: 30px">
+                <table
+                  border="0"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    width: 80px;
+                    height: 80px;
+                    border: 4px solid #EB7225;
+                    border-radius: 50%;
+                  "
+                >
+                  <tr>
+                    <td
+                      align="center"
+                      valign="middle"
+                      style="font-size: 42px; font-weight: bold; color: #EB7225"
+                    >
+                      ✓
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- HEADER -->
+            <tr>
+              <td align="center" style="padding-top: 30px">
+                <h1
+                  style="
+                    margin: 0;
+                    font-size: 38px;
+                    line-height: 48px;
+                    font-weight: bold;
+                    color: #ffffff;
+                  "
+                >
+                  Ticket Purchase Confirmed!
+                </h1>
+
+                <p
+                  style="
+                    margin: 18px 0 0 0;
+                    font-size: 18px;
+                    line-height: 30px;
+                    color: #b3b3b3;
+                    max-width: 500px;
+                  "
+                >
+                  Your tickets have been successfully purchased. We can’t wait
+                  to see you at the event.
+                </p>
+              </td>
+            </tr>
+
+            <!-- DIVIDER -->
+            <tr>
+              <td style="padding-top: 35px">
+                <hr style="border: none; border-top: 1px solid #333333" />
+              </td>
+            </tr>
+
+            <!-- EVENT CARD -->
+            <tr>
+              <td style="padding-top: 30px">
+                <table
+                  width="100%"
+                  border="0"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    background-color: #202024;
+                    border-radius: 18px;
+                    padding: 20px;
+                  "
+                >
+                  <tr>
+                    <!-- IMAGE -->
+                    <td width="180" valign="top" style="padding-bottom: 20px">
+                      <img
+                        src="{{ event_image }}"
+                        alt="{{ event_title }}"
+                        width="160"
+                        style="
+                          display: block;
+                          border-radius: 12px;
+                          width: 100%;
+                          max-width: 160px;
+                          height: auto;
+                        "
+                      />
+                    </td>
+
+                    <!-- CONTENT -->
+                    <td valign="top" style="padding-left: 20px">
+                      <h2
+                        style="
+                          margin: 0;
+                          font-size: 30px;
+                          line-height: 38px;
+                          color: #ffffff;
+                        "
+                      >
+                        {{ event_title }}
+                      </h2>
+
+                      <p
+                        style="
+                          margin: 14px 0 0 0;
+                          font-size: 15px;
+                          line-height: 26px;
+                          color: #b3b3b3;
+                        "
+                      >
+                        {{ event_description }}
+                      </p>
+
+                      <p
+                        style="
+                          margin: 20px 0 0 0;
+                          font-size: 15px;
+                          line-height: 28px;
+                          color: #dddddd;
+                        "
+                      >
+                        📅 {{ event_date }}
+                        <br />
+                        ⏰ {{ event_time }}
+                        <br />
+                        📍 {{ event_location }}
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- ORDER SUMMARY -->
+            <tr>
+              <td style="padding-top: 35px">
+                <h2 style="margin: 0; font-size: 28px; color: #ffffff">
+                  Order Summary
+                </h2>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding-top: 18px">
+                <table
+                  width="100%"
+                  border="0"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    background-color: #202024;
+                    border-radius: 18px;
+                    padding: 25px;
+                  "
+                >
+                  <tr>
+                    <td valign="top" width="50%" style="padding-right: 15px">
+                      <p
+                        style="
+                          margin: 0 0 18px 0;
+                          color: #ffffff;
+                          font-size: 16px;
+                          line-height: 28px;
+                        "
+                      >
+                        <strong>Name:</strong>
+                        {{ first_name }} {{ last_name }}
+                      </p>
+
+                      <p
+                        style="
+                          margin: 0 0 18px 0;
+                          color: #ffffff;
+                          font-size: 16px;
+                          line-height: 28px;
+                        "
+                      >
+                        <strong>Tickets:</strong>
+                        {{ ticket_count }}
+                      </p>
+
+                      <p
+                        style="
+                          margin: 0;
+                          color: #ffffff;
+                          font-size: 16px;
+                          line-height: 28px;
+                        "
+                      >
+                        <strong>Ticket Class:</strong>
+                        {{ ticket_class }}
+                      </p>
+                    </td>
+
+                    <td valign="top" width="50%">
+                      <!-- <p
+                        style="
+                          margin: 0 0 18px 0;
+                          color: #ffffff;
+                          font-size: 16px;
+                          line-height: 28px;
+                        "
+                      >
+                        <strong>Order ID:</strong>
+                        {{ order_id }}
+                      </p> -->
+
+                      <p
+                        style="
+                          margin: 0 0 18px 0;
+                          color: #ffffff;
+                          font-size: 16px;
+                          line-height: 28px;
+                        "
+                      >
+                        <strong>Purchase Date:</strong>
+                        {{ purchase_date }}
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- QR SECTION -->
+            <tr>
+              <td style="padding-top: 35px">
+                <table
+                  width="100%"
+                  border="0"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    background-color: #202024;
+                    border-radius: 18px;
+                    padding: 24px;
+                  "
+                >
+                  <tr>
+                    <td
+                      width="150"
+                      valign="middle"
+                      style="padding-bottom: 20px"
+                    >
+                      <img
+                        src="{{ qr_code_url }}"
+                        alt="QR Code"
+                        width="120"
+                        style="
+                          display: block;
+                          background: #ffffff;
+                          padding: 8px;
+                          border-radius: 10px;
+                        "
+                      />
+                    </td>
+
+                    <td valign="middle" style="padding-left: 20px">
+                      <h3
+                        style="
+                          margin: 0;
+                          font-size: 28px;
+                          line-height: 34px;
+                          color: #ffffff;
+                        "
+                      >
+                        Your Ticket
+                      </h3>
+
+                      <p
+                        style="
+                          margin: 14px 0 24px 0;
+                          font-size: 16px;
+                          line-height: 28px;
+                          color: #b3b3b3;
+                        "
+                      >
+                        Show this QR code at the event entrance or click the
+                        button below to view your ticket.
+                      </p>
+
+                      <a
+                        href="{{ ticket_url }}"
+                        style="
+                          background-color: #EB7225;
+                          color: #ffffff;
+                          text-decoration: none;
+                          padding: 16px 28px;
+                          border-radius: 12px;
+                          font-size: 16px;
+                          font-weight: bold;
+                          display: inline-block;
+                        "
+                      >
+                        View Ticket
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- SUPPORT -->
+            <tr>
+              <td style="padding-top: 35px">
+                <table
+                  width="100%"
+                  border="0"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    background-color: #202024;
+                    border-radius: 18px;
+                    padding: 24px;
+                  "
+                >
+                  <tr>
+                    <td valign="middle">
+                      <p
+                        style="
+                          margin: 0;
+                          font-size: 16px;
+                          line-height: 28px;
+                          color: #b3b3b3;
+                        "
+                      >
+                        For any questions or changes to your order, please
+                        contact our support team.
+                      </p>
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding-top: 18px">
+                      <a
+                        href="mailto:support@sunsowt.com"
+                        style="
+                          font-size: 18px;
+                          font-weight: bold;
+                          color: #EB7225;
+                          text-decoration: none;
+                        "
+                      >
+                        support@sunsowt.com
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- FOOTER -->
+            <tr>
+              <td style="padding-top: 40px">
+                <hr style="border: none; border-top: 1px solid #333333" />
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding-top: 25px">
+                <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td valign="top">
+                      <p
+                        style="
+                          margin: 0;
+                          font-size: 18px;
+                          font-weight: bold;
+                          color: #ffffff;
+                        "
+                      >
+                        Follow us
+                      </p>
+
+                      <div
+                        style="
+                          margin: 14px 0 0 0;
+                          font-size: 24px;
+                          letter-spacing: 8px;
+                          color: #ffffff;
+                          display: flex;
+                          align-items: center;
+                          gap: 20px;
+                        "
+                      >
+                        <img src="https://res.cloudinary.com/ddiclazus/image/upload/v1780008553/x_hccewh.svg" alt="x-icon">
+                        <img src="https://res.cloudinary.com/ddiclazus/image/upload/v1780008553/instagram_kusog2.svg" alt="instagram-icon">
+                        <img src="https://res.cloudinary.com/ddiclazus/image/upload/v1780008554/youtube_e52ca8.svg" alt="youtube-icon">
+                      </div>
+                    </td>
+
+                    <td align="right" valign="top">
+                      <p
+                        style="
+                          margin: 0;
+                          font-size: 18px;
+                          font-weight: bold;
+                          color: #ffffff;
+                        "
+                      >
+                        Need help?
+                      </p>
+
+                      <p
+                        style="
+                          margin: 14px 0 0 0;
+                          font-size: 15px;
+                          line-height: 28px;
+                          color: #b3b3b3;
+                        "
+                      >
+                        support@sunsowt.com
+                        <br />
+                        +234 901 238 9843
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- COPYRIGHT -->
+            <tr>
+              <td align="center" style="padding-top: 35px">
+                <p style="margin: 0; font-size: 14px; color: #777777">
+                  © {{ current_year }} Sunsowt. All rights reserved.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
+

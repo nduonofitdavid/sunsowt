@@ -1,6 +1,6 @@
 import hashlib
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
@@ -15,12 +15,26 @@ import crud
 from core import security
 
 from model import SetPasswordIn, Token, User, UserIn, UserOut
-from services.emails.tasks import send_email_task
+
+from sqlalchemy.exc import IntegrityError
+
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+FRONTEND_URL = os.getenv('FRONTEND_URL')
+if not all([
+    FRONTEND_URL
+]):
+    raise Exception("Incomplete environment variables")
 
 router = APIRouter(
     prefix='/auth',
     tags=['auth']
 )
+
 
 @router.post('/login/access-token')
 async def login(
@@ -50,13 +64,23 @@ async def login(
         "sub": str(user.id)
     }
 
+    device = request.headers.get("user-agent")
+    if not device:
+        device = "Could not be determined"
+
+    DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
+
+    time = datetime.now(timezone.utc)
+    time_format = time.strftime(DATETIME_FORMATER)
+
     await request.app.state.redis.enqueue_job(
         "send_email_task",
         to_email=user.email,
         subject="Login detected",
         template_name="login.html",
         context={
-            "firstname": user.firstname
+            "device": device,
+            "date": time_format
         },
         _queue_name="high_priority"
     )
@@ -72,6 +96,7 @@ async def read_me(current_user: Annotated[UserOut, Depends(get_current_user)]):
 
 @router.post('/sign-up')
 async def sign_up(
+    request: Request,
     session: SessionDep, 
     user: UserIn
 ):
@@ -100,9 +125,37 @@ async def sign_up(
         image_path=default_image,
         password_is_set=True
     )
+    try:
+        session.add(user_to_commit)
+        session.commit()
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This email has already been taken"
+        )
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            detail="sorry an error occured try again later",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+    
+    login_url = FRONTEND_URL + '/auth/login' # type: ignore
 
-    session.add(user_to_commit)
-    session.commit()
+    context = {
+        "first_name": user.firstname,
+        "last_name": user.lastname,
+        "login_url": login_url
+    }
+
+    await request.app.state.redis.enqueue_job(
+        "send_email_task",
+        to_email=user.email,
+        subject="Account Creation",
+        template_name="account_creation.html",
+        context=context,
+        _queue_name="high_priority"
+    )
 
     message = {"message": "Successful"}
 
@@ -111,6 +164,7 @@ async def sign_up(
 
 @router.post("/set-password")
 async def set_user_password(
+    request: Request,
     session: SessionDep,
     payload: SetPasswordIn
 ): 
@@ -148,8 +202,42 @@ async def set_user_password(
     user.password_setup_token_expires_at = None 
     user.password_is_set = True
 
-    session.add(user)
-    session.commit()
+    try:
+        session.add(user)
+        session.commit()
+
+        device = request.headers.get("user-agent")
+        if not device:
+            device = "Could not be determined"
+
+        DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
+
+        time = datetime.now(timezone.utc)
+        time_format = time.strftime(DATETIME_FORMATER)
+        login_url = FRONTEND_URL + '/auth/login' # type: ignore
+
+        context = {
+            "firstname": user.firstname,
+            "device": device,
+            "setup_time": time_format,
+            "login_url": login_url,
+        }
+
+        await request.app.state.redis.enqueue_job(
+            "send_email_task",
+            to_email=user.email,
+            subject="Password Setup Successful",
+            template_name="password_setup_successful.html",
+            context=context,
+            _queue_name="high_priority"
+        )
+
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            detail="sorry an error occured, try again later",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
     return {
         "message": "password set successfully"

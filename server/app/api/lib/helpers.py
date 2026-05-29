@@ -22,11 +22,6 @@ config = cloudinary.config(
     secure=True,
     )
 
-
-# def to_uuid4(id: str) -> uuid.UUID:
-#     return uuid.UUID(id, version=4)
-
-
 async def upload_image_to_cloudinary(file: bytes, user_firstname, user_lastname) -> str | None:
     user_name = user_firstname + user_lastname
     try:

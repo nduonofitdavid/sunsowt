@@ -17,6 +17,7 @@ dependencies = [
     "paystack-sdk>=1.0.1",
     "pydantic-settings>=2.14.1",
     "python-dotenv>=1.2.2",
+    "qrcode[pil,pill]>=8.2",
     "redis>=5.3.1",
     "sqlmodel>=0.0.38",
     "supabase>=2.30.0",

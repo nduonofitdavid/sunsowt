@@ -349,6 +349,19 @@ async def verify_payment_with_paystack(
             status_code=status.HTTP_404_NOT_FOUND
         )
 
+    event_s = session.exec(
+        select(Event)
+        .where(Event.id == transaction.event_id)
+    ).first()
+
+    if not event_s:
+        raise HTTPException(
+            detail="sorry event not found",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+        
+        
+
     # idempotency protection
     if (
         transaction.transaction_status
@@ -664,6 +677,29 @@ async def verify_payment_with_paystack(
         session.commit()
 
         # generate ticket and send ticket now
+        ticket_context = {
+            "event_image": event_s.image_path,
+            "event_title": event_s.title,
+            "event_description": event_s.description,
+            "event_date": event_s.start_date,
+            "event_time": event_s.start_date.strftime("%H:%M:%S"),
+            "event_location": event_s.location,
+            "firstname": user_obj.firstname,
+            "lastname": user_obj.lastname,
+            "ticket_count": ticket.ticket_count,
+            "ticket_class": ticket.ticket_type,
+            "purchase_date": transaction.completed_at.strftime("%d/%m/%Y"),
+        }
+
+        await request.app.state.redis.enqueue_job(
+            "send_email_task",
+            to_email=user_obj.email,
+            subject="Ticket Purchase",
+            template_name="ticket_purchase.html",
+            context=ticket_context,
+            ticket_id=str(ticket.id),
+            _queue_name="high_priority",
+        )
 
         return {
             "message": "payment verified"
@@ -685,7 +721,8 @@ async def verify_payment_with_paystack(
     except Exception as e:
 
         session.rollback()
-
+        print(e)
+        
         raise HTTPException(
             detail=(
                 f"payment verification "
