@@ -107,7 +107,7 @@ async def sign_up(
     if user_in_db:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This email has already been taken"
+            detail="This email has already been taken. If you previously bought a ticket without registering for an account, check your email for login details or click on reset password"
         )
     
     del user_in_db

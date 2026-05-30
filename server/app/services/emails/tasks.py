@@ -7,14 +7,16 @@ async def send_email_task(
     to_email: str,
     subject: str,
     template_name: str,
-    context: dict
+    context: dict,
+    ticket_id: str | None=None
 ): 
     try: 
         await send_email(
             to_email=to_email,
             subject=subject,
             template_name=template_name,
-            context=context
+            context=context,
+            ticket_id=ticket_id
         )
 
     except Exception as e:

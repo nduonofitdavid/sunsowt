@@ -47,6 +47,12 @@ class TicketScan(SQLModel, table=True):
     scanned_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
     scanned_by: uuid.UUID = Field(foreign_key='user.id')
 
+class RevokedTickets(SQLModel, table=True):
+    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", unique=True, index=True)
+    revoked_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
+    revoked_by: uuid.UUID = Field(foreign_key="user.id")
+
 
 class TicketPrice(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)

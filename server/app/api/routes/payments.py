@@ -420,9 +420,7 @@ async def verify_payment_with_paystack(
         session.commit()
 
         return {
-            "message": (
-                "payment failed"
-            )
+            "message": "payment failed"
         }
 
     else:
@@ -486,6 +484,9 @@ async def verify_payment_with_paystack(
             status_code=status.HTTP_400_BAD_REQUEST
         )
 
+    ticket_firstname: str | None = None
+    ticket_lastname: str | None = None
+
     try:
 
         user_obj = None
@@ -542,9 +543,8 @@ async def verify_payment_with_paystack(
             ).first()
 
             if existing_user:
-                
                 user_obj = existing_user
-
+                
             else:
 
                 temporary_password = secrets.token_urlsafe(32)
@@ -584,6 +584,8 @@ async def verify_payment_with_paystack(
                     ),
                     password_is_set=False
                 )
+                ticket_firstname = guest_data['firstname']
+                ticket_lastname = guest_data['lastname']
 
                 session.add(user_obj)
 
@@ -656,25 +658,22 @@ async def verify_payment_with_paystack(
         session.add(ticket)
         session.flush()
 
-        transaction.ticket_id = (
-            ticket.id
-        )
+        transaction.ticket_id = ticket.id
 
-        transaction.user_id = (
-            user_obj.id
-        )
+        transaction.user_id = user_obj.id
 
-        transaction.transaction_status = (
-            TransactionStatusEnum.SUCCESSFUL
-        )
+        transaction.transaction_status = TransactionStatusEnum.SUCCESSFUL
 
-        transaction.completed_at = (
-            datetime.now(UTC)
-        )
+        transaction.completed_at = datetime.now(UTC)
 
         session.add(transaction)
 
         session.commit()
+
+        if not ticket_firstname:
+            ticket_firstname = user_obj.firstname
+        if not ticket_lastname:
+            ticket_lastname = user_obj.lastname
 
         # generate ticket and send ticket now
         ticket_context = {
@@ -684,12 +683,14 @@ async def verify_payment_with_paystack(
             "event_date": event_s.start_date,
             "event_time": event_s.start_date.strftime("%H:%M:%S"),
             "event_location": event_s.location,
-            "firstname": user_obj.firstname,
-            "lastname": user_obj.lastname,
+            "firstname": ticket_firstname,
+            "lastname": ticket_lastname,
             "ticket_count": ticket.ticket_count,
             "ticket_class": ticket.ticket_type,
             "purchase_date": transaction.completed_at.strftime("%d/%m/%Y"),
         }
+
+        print(ticket_context)
 
         await request.app.state.redis.enqueue_job(
             "send_email_task",

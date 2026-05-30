@@ -1,6 +1,7 @@
+from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse
 from sqlmodel import select
 
@@ -8,7 +9,7 @@ from api.deps import SessionDep, get_current_user
 from api.lib.helpers import upload_image_to_cloudinary
 from core.security import get_hashed_password
 from crud import authenticate
-from model import Event, Ticket, User
+from model import Event, Ticket, TicketType, Transaction, TransactionStatusEnum, User
 
 router = APIRouter(
     prefix='/users',
@@ -22,7 +23,9 @@ async def get_user_ticket(
     session: SessionDep, 
     user: Annotated[User, Depends(get_current_user)],
     event_title: str | None = None,
-    ticket_type: str | None = None
+    ticket_type: str | None = None,
+    offset: int = 0,
+    limit: int = Query(default=100, le=100)
 ):
     
     query = (
@@ -48,7 +51,11 @@ async def get_user_ticket(
             Ticket.ticket_type.ilike(f"%{ticket_type}%")
         )
     
-    tickets = session.exec(query).all()
+    tickets = session.exec(
+        query
+        .offset(offset)
+        .limit(limit)
+    ).all()
 
     results = []
 
@@ -70,7 +77,6 @@ async def get_user_ticket(
             "ticket_type": ticket.ticket_type,
             "ticket_count": ticket.ticket_count,
             "total_price": ticket.total_price,
-            "is_paid": ticket.is_paid,
             "date_created": ticket.date_created.isoformat(),
             "start_date": start_date.isoformat(),
             "end_date": end_date.isoformat(),
@@ -82,6 +88,84 @@ async def get_user_ticket(
             "tickets": results
         },
         status_code=status.HTTP_200_OK
+    )
+
+async def get_user_transactions(
+    session: SessionDep,
+    user: Annotated[User, Depends(get_current_user)],
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    transaction_reference: str | None = None,
+    transaction_status: int | None = None,
+    offset: int=0,
+    limit: int = Query(default=100, le=100),
+):
+    query = (
+        select(
+            Transaction,
+            Event.title,
+            TicketType.name,
+        )
+        .join(Event, Event.id == Transaction.event_id)
+        .join(TicketType, TicketType.id == Transaction.ticket_type_id)
+        .where(Transaction.user_id == user.id)
+    )
+
+    if start_date:
+        start_date_utc = start_date.astimezone(timezone.utc)
+        query = query.where(
+            Transaction.created_at >= start_date_utc
+        )
+    
+    if end_date:
+        end_date_utc = end_date.astimezone(timezone.utc)
+        query = query.where(
+            Transaction.created_at <= end_date_utc
+        )
+    
+    if transaction_reference:
+        query = query.where(
+            Transaction.transaction_reference == transaction_reference
+        )
+    
+    if transaction_status:
+        try:
+            transaction_status_enum = TransactionStatusEnum(transaction_status)
+            query = query.where(
+                Transaction.transaction_status == transaction_status_enum
+            )
+        except ValueError:
+            raise HTTPException(
+                detail=f"invalid transaction status {transaction_status}",
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+    transactions = session.exec(
+        query
+        .offset(offset)
+        .limit(limit)
+    ).all()
+
+    results = [
+        {
+            "transaction_id": str(transaction.id),
+            "event_title": event_title,
+            "ticket_type": ticket_type_name,
+            "ticket_count": transaction.ticket_count,
+            "price": transaction.price,
+            "transaction_reference": transaction.transaction_reference,
+            "transaction_status": transaction.transaction_status
+            
+        }
+        for transaction, event_title, ticket_type_name in transactions
+    ]
+
+
+    return JSONResponse(
+        content={
+            "count": len(results),
+            "transactions": results
+        }
     )
 
 

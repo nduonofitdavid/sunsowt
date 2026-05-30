@@ -45,7 +45,7 @@ async def send_email(
     if ticket_id:
         secure_url = make_ticket_qrcode(ticket_id)
         context['qr_code_url'] = secure_url
-        context['ticket_url'] = FRONTEND_URL + "/tickets/verify/" + id # type: ignore
+        context['ticket_url'] = FRONTEND_URL + "/tickets/verify/" + ticket_id # type: ignore
 
     html_context = template.render(**context)
 

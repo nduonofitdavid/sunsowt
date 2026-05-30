@@ -20,7 +20,7 @@ config = cloudinary.config(
     secure=True,
     )
 
-async def upload_image_to_cloudinary(file: bytes, cloud_context: dict, tags: list[str]) -> str | None:
+def upload_image_to_cloudinary(file: bytes, cloud_context: dict, tags: list[str]) -> str | None:
     try:
         response = cloudinary.uploader.upload(
             file,

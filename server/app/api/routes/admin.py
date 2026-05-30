@@ -1,14 +1,14 @@
-from typing import List
+from typing import Annotated, List
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from datetime import datetime, timezone
 
 from fastapi.responses import JSONResponse
 from sqlmodel import select
 
 from api.deps import SessionDep, get_admin_user
-from model import EventInPayload, Event, EventResponseAdmin, EventType, EventTypeIn, Ticket, TicketPrice, TicketPriceIn, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
+from model import EventInPayload, Event, EventResponseAdmin, EventType, EventTypeIn, RevokedTickets, Ticket, TicketPrice, TicketPriceIn, TicketScan, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
 
 
 
@@ -21,7 +21,13 @@ router = APIRouter(
 # events
 
 @router.get('/events', dependencies=[Depends(get_admin_user)], response_model=List[EventResponseAdmin])
-async def get_events_admin(session: SessionDep, title: str | None = None, event_type: str | None = None):
+async def get_events_admin(
+    session: SessionDep, 
+    title: str | None = None, 
+    event_type: str | None = None,
+    offset: int = 0,
+    limit: int = Query(default=100, le=100)
+):
     query = (
         select(
             Event,
@@ -43,7 +49,11 @@ async def get_events_admin(session: SessionDep, title: str | None = None, event_
             EventType.name.ilike(f"%{event_type.strip()}%")
         )
 
-    events = session.exec(query).all()
+    events = session.exec(
+        query
+        .offset(offset)
+        .limit(limit)
+    ).all()
     
     results = []
 
@@ -545,7 +555,11 @@ async def get_users(
     id: uuid.UUID | None = None,
     username: str | None = None,
     email: str | None = None,
-    date_created: datetime | None = None
+    date_created: datetime | None = None,
+    is_admin: bool | None = None,
+    is_disabled: bool | None = None,
+    offset: int = 0,
+    limit: int = Query(default=100, le=100)
 ):
     
     query = select(User)
@@ -557,9 +571,19 @@ async def get_users(
     if email:
         query = query.where(User.email == email)
     if date_created:
-        query = query.where(User.date_created == date_created)
+        date_created_utc = date_created.astimezone(timezone.utc)
+        query = query.where(User.date_created == date_created_utc)
+    if is_admin:
+        query = query.where(User.is_admin == True)
+    if is_disabled:
+        query = query.where(User.is_disabled == True)
 
-    users = session.exec(query)
+    users = session.exec(
+        query
+        .offset(offset)
+        .limit(limit)
+    ).all()
+
     return users
 
 @router.post('/users/disable-user/{id}', dependencies=[Depends(get_admin_user)])
@@ -591,6 +615,8 @@ async def get_tickets(
     event_title: str | None = None,
     username: str | None = None,
     date_created: datetime | None = None,
+    offset: int = 0,
+    limit: int = Query(default=100, le=100)
 ):
         
     query = select(Ticket)
@@ -637,6 +663,8 @@ async def get_transactions(
     transaction_status: int | None = None,
     email: str | None = None,
     username: str | None = None,
+    offset: int = 0,
+    limit: int = Query(default=100, le=100)
 ):
 
     statement = (
@@ -722,6 +750,57 @@ async def get_transactions(
         status_code=status.HTTP_200_OK
     )
 
+
+@router.post('/verify-ticket/{ticket_id}')
+async def verify_ticket_admin(
+    session: SessionDep, 
+    ticket_id: uuid.UUID,
+    admin_user: Annotated[User, Depends(get_admin_user)]
+):
+    ticket = session.exec(
+        select(Ticket)
+        .where(Ticket.id == ticket_id)
+    ).first()
+
+    if not ticket:
+        raise HTTPException(
+            detail="ticket not found",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+    
+    already_scanned = session.exec(
+        select(
+            TicketScan,
+            User.firstname,
+            User.lastname
+        )
+        .join(User, User.id == TicketScan.scanned_by)
+        .where(TicketScan.ticket_id == ticket_id)
+    ).first()
+
+    if already_scanned:
+        ticket_scan, admin_fname, admin_lname = already_scanned
+        raise HTTPException(
+            detail=f"ticket already scanned by {admin_fname} {admin_lname} at {ticket_scan.scanned_at}",
+            status_code=status.HTTP_409_CONFLICT
+        )
+
+    # single_query = session.exec(
+    #     select(
+    #         Ticket,
+    #         TicketScan,
+    #         User.firstname,
+    #         User.lastname,
+    #         RevokedTickets,
+    #         User.firstname,
+    #         User.lastname
+    #     )
+    #     .join(User, User.id == TicketScan.scanned_by)
+    #     .where(TicketScan.ticket_id == ticket_id)
+    #     .join(User, User.id == RevokedTickets.revoked_by)
+    #     .where(RevokedTickets.ticket_id == ticket_id)
+
+    # )
 
 
 # edit event such that the price creation is seperate from the event creation itself, we create event first,
