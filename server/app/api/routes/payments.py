@@ -20,6 +20,7 @@ from fastapi import (
     status,
 )
 
+from pydantic import EmailStr
 from sqlalchemy.exc import IntegrityError
 
 from sqlmodel import select
@@ -32,6 +33,7 @@ from api.deps import (
 
 from api.lib.helpers import (
     generate_password,
+    generate_ticket_context,
     generate_username,
 )
 
@@ -152,9 +154,7 @@ async def purchase_ticket(
         total_price * 100
     )
 
-    transaction_reference = (
-        f"event-{event.id}-{uuid.uuid4()}"
-    )
+    transaction_reference = f"event-{event.id}-{uuid.uuid4()}"
 
     transaction = Transaction(
         user_id=(
@@ -162,9 +162,18 @@ async def purchase_ticket(
             if user_s else None
         ),
         event_id=event.id,
+
+        buyer_firstname=buy_ticket_payload.firstname,
+        buyer_lastname=buy_ticket_payload.lastname,
+        buyer_email=buy_ticket_payload.email[0] if isinstance(buy_ticket_payload.email, list) else buy_ticket_payload.email,
+
         ticket_type_id=ticket_type.id,
-        price=ticket_price.price,
+        ticket_type=ticket_type.name,
+
+        unit_price = ticket_price.price,
+        total_price=total_price,
         ticket_count=buy_ticket_payload.count,
+
         transaction_reference=(
             transaction_reference
         ),
@@ -184,30 +193,43 @@ async def purchase_ticket(
     )
 
     metadata = {}
+    
 
     if not user_s:
 
-        metadata["guest"] = {
-            "firstname": (
-                buy_ticket_payload.firstname
-            ),
-            "lastname": (
-                buy_ticket_payload.lastname
-            ),
-            "email": (
-                buy_ticket_payload.email
-            ),
+        customer_email = buy_ticket_payload.email[0] if isinstance(buy_ticket_payload, list) else buy_ticket_payload.email
+        attendee_email = buy_ticket_payload.email
+
+        metadata["buyer"] = {
+            "firstname": buy_ticket_payload.firstname,
+            "lastname": buy_ticket_payload.lastname,
+            "email": customer_email,
+            "type": "guest"
         }
 
-        customer_email = (
-            buy_ticket_payload.email
-        )
+        metadata["attendee"] = {
+            "firstname": buy_ticket_payload.firstname,
+            "lastname": buy_ticket_payload.lastname,
+            "email": attendee_email
+        }
 
     else:
 
-        customer_email = (
-            user_s.email
-        )
+        customer_email = user_s.email
+        attendee_email = buy_ticket_payload.email
+
+        metadata["buyer"] = {
+            "firstname": getattr(user_s, "firstname", None),
+            "lastname": getattr(user_s, "lastname", None),
+            "email": customer_email,
+            "type": "authenticated"
+        }
+
+        metadata["attendee"] = {
+            "firstname": buy_ticket_payload.firstname,
+            "lastname": buy_ticket_payload.lastname,
+            "email": attendee_email
+        }
 
     try:
 
@@ -373,28 +395,21 @@ async def verify_payment_with_paystack(
             )
         }
 
-    verification = (
-        paystack.Transaction.verify(
+    verification = paystack.Transaction.verify(
             reference=reference
         )
-    )
+    
 
     if not verification.status:
 
-        transaction.transaction_status = (
-            TransactionStatusEnum.FAILED
-        )
+        transaction.transaction_status = TransactionStatusEnum.FAILED
 
         session.add(transaction)
         session.commit()
 
         raise HTTPException(
-            detail=(
-                "payment verification failed"
-            ),
-            status_code=(
-                status.HTTP_400_BAD_REQUEST
-            )
+            detail="payment verification failed",
+            status_code=status.HTTP_400_BAD_REQUEST
         )
 
     verified_data = verification.data
@@ -454,10 +469,7 @@ async def verify_payment_with_paystack(
         )
 
 
-    expected_total_price = (
-        transaction.price
-        * transaction.ticket_count
-    )
+    expected_total_price = transaction.unit_price * transaction.ticket_count
 
     expected_amount_in_kobo = int(
         expected_total_price * 100
@@ -484,183 +496,76 @@ async def verify_payment_with_paystack(
             status_code=status.HTTP_400_BAD_REQUEST
         )
 
-    ticket_firstname: str | None = None
-    ticket_lastname: str | None = None
+    metadata = verified_data.get('metadata')
+
+    if not metadata:
+        raise HTTPException(
+            detail="Metadata missing",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+    
+    buyer = metadata.get('buyer')
+    attendee = metadata.get('attendee')
+
+    if not all([buyer, attendee]):
+        raise HTTPException(
+            detail="Incomplete metadata",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+    
+
+    ticket_type = session.get(
+        TicketType,
+        transaction.ticket_type_id
+    )
+
+    if not ticket_type:
+        raise HTTPException(
+            detail="ticket type not found",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+
+    
+
 
     try:
-
-        user_obj = None
-
-        if transaction.user_id:
-
-            user_obj = session.get(
-                User,
-                transaction.user_id
-            )
-
-            if not user_obj:
-                raise HTTPException(
-                    detail="user not found",
-                    status_code=(
-                        status.HTTP_404_NOT_FOUND
-                    )
-                )
-
-        else:
-
-            metadata = verified_data.get(
-                "metadata"
-            )
-
-            if not metadata:
-                raise HTTPException(
-                    detail="metadata missing",
-                    status_code=(
-                        status.HTTP_400_BAD_REQUEST
-                    )
-                )
-
-            guest_data = metadata.get(
-                "guest"
-            )
-
-            if not guest_data:
-                raise HTTPException(
-                    detail=(
-                        "guest data missing"
-                    ),
-                    status_code=(
-                        status.HTTP_400_BAD_REQUEST
-                    )
-                )
-
-            existing_user = session.exec(
-                select(User)
-                .where(
-                    User.email
-                    == guest_data["email"]
-                )
-            ).first()
-
-            if existing_user:
-                user_obj = existing_user
+        tickets_arr: list[Ticket] = []
+        single_tkt: Ticket | None = None
+        if isinstance(attendee['email'], list):
+            for email in attendee['email']:
                 
-            else:
-
-                temporary_password = secrets.token_urlsafe(32)
-
-                hashed_password = security.get_hashed_password(temporary_password)
-
-                password_setup_token = secrets.token_urlsafe(64)
-
-                hashed_setup_token = (
-                    hashlib.sha256(
-                        password_setup_token.encode()
-                    ).hexdigest()
-                )
-
-                default_username = generate_username()
-
-                user_obj = User(
-                    firstname=(
-                        guest_data["firstname"]
+                tickets_arr.append(Ticket(
+                    event_id=transaction.event_id,
+                    transaction_id=transaction.id,
+                    ticket_type_id=(
+                        transaction.ticket_type_id
                     ),
-                    lastname=(
-                        guest_data["lastname"]
-                    ),
-                    username=(
-                        default_username
-                    ),
-                    email=(
-                        guest_data["email"]
-                    ),
-                    image_path=(
-                        DEFAULT_IMAGE
-                    ),
-                    hashed_password=hashed_password,
-                    password_setup_token=hashed_setup_token,
-                    password_setup_token_expires_at=(
-                        datetime.now(UTC) + timedelta(hours=1)
-                    ),
-                    password_is_set=False
-                )
-                ticket_firstname = guest_data['firstname']
-                ticket_lastname = guest_data['lastname']
-
-                session.add(user_obj)
-
-                try:
-
-                    session.commit()
-                    session.refresh(user_obj)
-
-                    setup_link = (
-                        f"{FRONTEND_CALLBACK_URL}"
-                        F"/auth/set-password"
-                        f"?token={password_setup_token}"
-                    )
-                    email_context = {
-                        "firstname": user_obj.firstname,
-                        "lastname": user_obj.lastname,
-                        "password_setup_link": setup_link
-                    }
-
-                    # set email with token for user to setup password
-                    
-                    await request.app.state.redis.enqueue_job(
-                        "send_email_task",
-                        to_email=user_obj.email,
-                        subject="User password setup",
-                        template_name="password_setup.html",
-                        context=email_context,
-                        _queue_name="high_priority"
-                    )
-                    
-
-                except IntegrityError:
-
-                    session.rollback()
-
-                    user_obj = session.exec(
-                        select(User)
-                        .where(
-                            User.email
-                            == guest_data["email"]
-                        )
-                    ).first()
-
-        ticket_type = session.get(
-            TicketType,
-            transaction.ticket_type_id
-        )
-
-        if not ticket_type:
-            raise HTTPException(
-                detail="ticket type not found",
-                status_code=status.HTTP_404_NOT_FOUND
+                    ticket_type=ticket_type.name,
+                    user_id=transaction.user_id,
+                    attendee_firstname=attendee['firstname'],
+                    attendee_lastname=attendee['lastname'],
+                    attendee_email=email
+                ))
+            for tkt in tickets_arr:
+                session.add(tkt)
+  
+        
+        else:
+            single_tkt = Ticket(
+                event_id=transaction.event_id,
+                transaction_id=transaction.id,
+                ticket_type_id=(
+                    transaction.ticket_type_id
+                ),
+                ticket_type=ticket_type.name,
+                user_id=transaction.user_id,
+                attendee_firstname=attendee['firstname'],
+                attendee_lastname=attendee['lastname'],
+                attendee_email=attendee['email']
             )
 
-        ticket = Ticket(
-            event_id=transaction.event_id,
-            ticket_type_id=(
-                transaction.ticket_type_id
-            ),
-            ticket_type=ticket_type.name,
-            user_id=user_obj.id,
-            ticket_count=(
-                transaction.ticket_count
-            ),
-            total_price=(
-                expected_total_price
-            ),
-        )
-
-        session.add(ticket)
-        session.flush()
-
-        transaction.ticket_id = ticket.id
-
-        transaction.user_id = user_obj.id
+            session.add(single_tkt)
 
         transaction.transaction_status = TransactionStatusEnum.SUCCESSFUL
 
@@ -669,38 +574,57 @@ async def verify_payment_with_paystack(
         session.add(transaction)
 
         session.commit()
+        session.flush()
 
-        if not ticket_firstname:
-            ticket_firstname = user_obj.firstname
-        if not ticket_lastname:
-            ticket_lastname = user_obj.lastname
+        if tickets_arr:
+            for tkt in tickets_arr:
+                ticket_context = generate_ticket_context(
+                    event_s.image_path,
+                    event_s.title,
+                    event_s.description,
+                    event_s.start_date,
+                    event_s.start_date,
+                    event_s.location,
+                    tkt.attendee_firstname,
+                    tkt.attendee_lastname,
+                    tkt.ticket_type,
+                    transaction.completed_at
+                )
 
-        # generate ticket and send ticket now
-        ticket_context = {
-            "event_image": event_s.image_path,
-            "event_title": event_s.title,
-            "event_description": event_s.description,
-            "event_date": event_s.start_date,
-            "event_time": event_s.start_date.strftime("%H:%M:%S"),
-            "event_location": event_s.location,
-            "firstname": ticket_firstname,
-            "lastname": ticket_lastname,
-            "ticket_count": ticket.ticket_count,
-            "ticket_class": ticket.ticket_type,
-            "purchase_date": transaction.completed_at.strftime("%d/%m/%Y"),
-        }
+                await request.app.state.redis.enqueue_job(
+                    "send_email_task",
+                    to_email=tkt.attendee_email,
+                    subject="Ticket Purchase",
+                    template_name="ticket_purchase.html",
+                    context=ticket_context,
+                    ticket_id=str(tkt.id),
+                    _queue_name="high_priority",
+                )
+        else:
+            if single_tkt:
 
-        print(ticket_context)
+                ticket_context = generate_ticket_context(
+                    event_s.image_path,
+                    event_s.title,
+                    event_s.description,
+                    event_s.start_date,
+                    event_s.start_date,
+                    event_s.location,
+                    single_tkt.attendee_firstname,
+                    single_tkt.attendee_lastname,
+                    single_tkt.ticket_type,
+                    transaction.completed_at
+                )
 
-        await request.app.state.redis.enqueue_job(
-            "send_email_task",
-            to_email=user_obj.email,
-            subject="Ticket Purchase",
-            template_name="ticket_purchase.html",
-            context=ticket_context,
-            ticket_id=str(ticket.id),
-            _queue_name="high_priority",
-        )
+                await request.app.state.redis.enqueue_job(
+                    "send_email_task",
+                    to_email=single_tkt.attendee_email,
+                    subject="Ticket Purchase",
+                    template_name="ticket_purchase.html",
+                    context=ticket_context,
+                    ticket_id=str(single_tkt.id),
+                    _queue_name="high_priority",
+                )
 
         return {
             "message": "payment verified"

@@ -16,14 +16,28 @@ class Ticket(SQLModel, table=True):
         primary_key=True
     )
 
-    event_id: uuid.UUID = Field(foreign_key="event.id")
-    ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id")
+    event_id: uuid.UUID = Field(
+        foreign_key="event.id", 
+        index=True
+    )
+
+    transaction_id: uuid.UUID = Field(
+        foreign_key="transaction.id",
+        index=True
+    )
+
+    ticket_type_id: uuid.UUID = Field(
+        foreign_key="tickettype.id",
+        index=True
+    )
+
     ticket_type: str = Field(max_length=400)
 
-    user_id: uuid.UUID = Field(foreign_key="user.id")
+    user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
 
-    ticket_count: int = Field(gt=0)
-    total_price: int = Field(gt=0)
+    attendee_firstname: str | None = None
+    attendee_lastname: str | None = None
+    attendee_email: EmailStr | None = None
 
     date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -32,14 +46,6 @@ class Ticket(SQLModel, table=True):
     
     checked_in_at: datetime | None = Field(default=None)
 
-    # __table_args__ = (
-    #     UniqueConstraint(
-    #         "event_id",
-    #         "ticket_type_id",
-    #         "user_id",
-    #         name="unique_ticket_constraint"
-    #     ),
-    # )
 
 class TicketScan(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -52,7 +58,7 @@ class RevokedTickets(SQLModel, table=True):
     ticket_id: uuid.UUID = Field(foreign_key="ticket.id", unique=True, index=True)
     revoked_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
     revoked_by: uuid.UUID = Field(foreign_key="user.id")
-
+    reason: str | None = Field(default=None, max_length=256)
 
 class TicketPrice(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -91,7 +97,7 @@ class BuyEventTicketIn(SQLModel):
     event_id: uuid.UUID
     firstname: str
     lastname: str
-    email: EmailStr
+    email: EmailStr | List[EmailStr]
     count: int
     type: str
 
@@ -190,18 +196,29 @@ class TransactionStatusEnum(IntEnum):
     ONGOING = 1
     FAILED = 2
     SUCCESSFUL = 3
+    REFUNDED = 4
 
 class Transaction(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
     event_id: uuid.UUID = Field(foreign_key="event.id", index=True)
-    ticket_id: uuid.UUID | None = Field(default=None, foreign_key="ticket.id", index=True)
+
+    buyer_firstname: str
+    buyer_lastname: str
+    buyer_email: EmailStr
+
     ticket_type_id: uuid.UUID = Field(foreign_key='tickettype.id', index=True)
-    price: int = Field(gt=0)
+    ticket_type: str
+
+    unit_price: int = Field(gt=0)
+    total_price: int = Field(gt=0)
     ticket_count: int = Field(gt=0)
+    
     transaction_reference: str = Field(unique=True, max_length=500,index=True)
     transaction_status: int = Field(default=TransactionStatusEnum.ONGOING)
+
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
     completed_at: datetime | None = None
 
 # user
