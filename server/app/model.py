@@ -53,6 +53,7 @@ class TicketScan(SQLModel, table=True):
     scanned_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
     scanned_by: uuid.UUID = Field(foreign_key='user.id')
 
+
 class RevokedTickets(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
     ticket_id: uuid.UUID = Field(foreign_key="ticket.id", unique=True, index=True)
@@ -241,10 +242,12 @@ class User(SQLModel, table=True):
 class UserIn(SQLModel):
     firstname: str
     lastname: str
-    username: str 
     email: EmailStr
-    image_path: str | None
-    password: str
+    password: str = Field(
+        min_length=12, 
+        max_length=30, 
+        regex=r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{12,}$"
+    )
 
 class UserOut(SQLModel):
     firstname: str

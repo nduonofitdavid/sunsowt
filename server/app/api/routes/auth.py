@@ -1,6 +1,7 @@
 import hashlib
+import secrets
 import uuid
-from datetime import UTC, datetime, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
@@ -8,9 +9,11 @@ from fastapi import APIRouter, Depends, Request, status
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import EmailStr
 from sqlmodel import select
 
 from ..deps import SessionDep, get_current_user
+from ..lib.helpers import generate_username
 import crud
 from core import security
 
@@ -53,11 +56,6 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Sorry you cannot login, you have been disabled."
-        )
-    if not user.password_is_set:
-        raise HTTPException(
-            detail="password setup required",
-            status_code=status.HTTP_403_FORBIDDEN
         )
     
     data = {
@@ -107,19 +105,18 @@ async def sign_up(
     if user_in_db:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="This email has already been taken. If you previously bought a ticket without registering for an account, check your email for login details or click on reset password"
+            detail="This email has already been taken."
         )
     
     del user_in_db
     default_image = 'https://placehold.co/100x100'
 
-    if user.image_path:
-        default_image = user.image_path
+    auto_username = generate_username()
 
     user_to_commit = User(
         firstname=user.firstname, 
         lastname=user.lastname, 
-        username=user.username, 
+        username=auto_username, 
         email=user.email, 
         hashed_password=hashed_password, 
         image_path=default_image,
@@ -161,8 +158,71 @@ async def sign_up(
 
     return JSONResponse(content=message, status_code=status.HTTP_201_CREATED)
 
+@router.post("/reset-password")
+async def reset_user_password(
+    request: Request,
+    session: SessionDep,
+    email: EmailStr
+):
+    user = session.exec(
+        select(User)
+        .where(User.email == email)
+    ).first()
 
-@router.post("/set-password")
+    if not user:
+        raise HTTPException(
+            detail="No account with the provided email found",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+
+    password_setup_token = secrets.token_urlsafe(64)
+
+    hashed_setup_token = hashlib.sha256(
+        password_setup_token.encode()
+    ).hexdigest()
+
+    user.password_setup_token=hashed_setup_token
+    user.password_setup_token_expires_at=(
+        datetime.now(UTC) + timedelta(hours=1)
+    )
+
+    session.add(user)
+    session.commit()
+
+    reset_url = FRONTEND_URL + '/auth/password-reset' # type: ignore
+
+    device = request.headers.get("user-agent")
+    if not device:
+        device = "Could not be determined"
+
+    DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
+
+    time = datetime.now(timezone.utc)
+    time_format = time.strftime(DATETIME_FORMATER)
+
+    await request.app.state.redis.enqueue_job(
+        "send_email_task",
+        to_email=user.email,
+        subject="Password Reset",
+        template_name="password_reset.html",
+        context={
+            "device": device,
+            "date": time_format,
+            "firstname": user.firstname,
+            "reset_url": reset_url,
+        },
+        _queue_name="high_priority"
+    )
+
+    return {
+        "detail": "A password reset link has been sent to the provided email, check your email"
+    }
+
+
+
+
+
+@router.post("/setup-password")
 async def set_user_password(
     request: Request,
     session: SessionDep,
@@ -219,14 +279,15 @@ async def set_user_password(
         context = {
             "firstname": user.firstname,
             "device": device,
-            "setup_time": time_format,
+            "reset_time": time_format,
             "login_url": login_url,
+            "current_year": time.year
         }
 
         await request.app.state.redis.enqueue_job(
             "send_email_task",
             to_email=user.email,
-            subject="Password Setup Successful",
+            subject="Password reset Successful",
             template_name="password_setup_successful.html",
             context=context,
             _queue_name="high_priority"
@@ -240,5 +301,5 @@ async def set_user_password(
         )
 
     return {
-        "message": "password set successfully"
+        "message": "password retset successful"
     }

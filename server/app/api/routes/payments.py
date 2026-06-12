@@ -139,6 +139,12 @@ async def purchase_ticket(
             status_code=status.HTTP_400_BAD_REQUEST
         )
 
+    if isinstance(buy_ticket_payload.email, list) and buy_ticket_payload.count != len(buy_ticket_payload.email):
+        raise HTTPException(
+            detail="conflict between ticket count and number of emails provided",
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+
     total_price = (
         ticket_price.price
         * buy_ticket_payload.count
@@ -197,7 +203,7 @@ async def purchase_ticket(
 
     if not user_s:
 
-        customer_email = buy_ticket_payload.email[0] if isinstance(buy_ticket_payload, list) else buy_ticket_payload.email
+        customer_email = buy_ticket_payload.email[0] if isinstance(buy_ticket_payload.email, list) else buy_ticket_payload.email
         attendee_email = buy_ticket_payload.email
 
         metadata["buyer"] = {
@@ -230,7 +236,7 @@ async def purchase_ticket(
             "lastname": buy_ticket_payload.lastname,
             "email": attendee_email
         }
-
+    print("customer email: ", customer_email)
     try:
 
         paystack_response = (
@@ -530,6 +536,14 @@ async def verify_payment_with_paystack(
 
 
     try:
+        user_s_id = session.exec(
+            select(User.id)
+            .where(User.email == buyer['email'])
+        ).first()
+        
+        user_s_id = user_s_id if user_s_id else transaction.user_id
+
+
         tickets_arr: list[Ticket] = []
         single_tkt: Ticket | None = None
         if isinstance(attendee['email'], list):
@@ -542,7 +556,7 @@ async def verify_payment_with_paystack(
                         transaction.ticket_type_id
                     ),
                     ticket_type=ticket_type.name,
-                    user_id=transaction.user_id,
+                    user_id=user_s_id,
                     attendee_firstname=attendee['firstname'],
                     attendee_lastname=attendee['lastname'],
                     attendee_email=email
@@ -559,7 +573,7 @@ async def verify_payment_with_paystack(
                     transaction.ticket_type_id
                 ),
                 ticket_type=ticket_type.name,
-                user_id=transaction.user_id,
+                user_id=user_s_id,
                 attendee_firstname=attendee['firstname'],
                 attendee_lastname=attendee['lastname'],
                 attendee_email=attendee['email']

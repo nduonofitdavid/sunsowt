@@ -1,11 +1,12 @@
 from typing import Annotated, List
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from datetime import datetime, timezone
 
 from fastapi.responses import JSONResponse
 from sqlmodel import select
+from sqlalchemy.exc import IntegrityError
 
 from api.deps import SessionDep, get_admin_user
 from model import EventInPayload, Event, EventResponseAdmin, EventType, EventTypeIn, RevokedTickets, Ticket, TicketPrice, TicketPriceIn, TicketScan, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
@@ -17,6 +18,8 @@ router = APIRouter(
     tags=['admin']
 )
 
+
+DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
 
 # events
 
@@ -623,6 +626,7 @@ async def get_tickets(
 
     if id:
         query = query.where(Ticket.id == id)
+
     if event_title:
         event_id = session.exec(
             select(Event.id)
@@ -632,6 +636,7 @@ async def get_tickets(
             query = query.where(
                 Ticket.event_id == event_id
             )
+
     if username:
         user_id = session.exec(
             select(User.id)
@@ -642,12 +647,17 @@ async def get_tickets(
             query = query.where(
                 Ticket.user_id == user_id
             )
+
     if date_created:
         query = query.where(
             Ticket.date_created == date_created
         )
 
-    tickets = session.exec(query)
+    tickets = session.exec(
+        query
+        .offset(offset)
+        .limit(limit)
+    ).all()
 
     return tickets  
 
@@ -719,7 +729,11 @@ async def get_transactions(
             )
         )
 
-    transactions = session.exec(statement).all()
+    transactions = session.exec(
+        statement
+        .offset(offset)
+        .limit(limit)
+    ).all()
 
     results = []
 
@@ -729,7 +743,6 @@ async def get_transactions(
             "id": str(transaction.id),
             "user_id": str(transaction.user_id),
             "event_id": str(transaction.event_id),
-            "ticket_id": str(transaction.ticket_id),
             "event_title": event_title,
             "username": username,
             "email": email,
@@ -770,38 +783,148 @@ async def verify_ticket_admin(
     
     already_scanned = session.exec(
         select(
-            TicketScan,
+            TicketScan.scanned_at,
             User.firstname,
-            User.lastname
         )
         .join(User, User.id == TicketScan.scanned_by)
         .where(TicketScan.ticket_id == ticket_id)
     ).first()
 
     if already_scanned:
-        ticket_scan, admin_fname, admin_lname = already_scanned
+        tkt_scn_at, admin_n = already_scanned
         raise HTTPException(
-            detail=f"ticket already scanned by {admin_fname} {admin_lname} at {ticket_scan.scanned_at}",
+            detail=f"This ticket was already scanned by Admin: {admin_n} at: {datetime.strftime(tkt_scn_at, DATETIME_FORMATER)}",
             status_code=status.HTTP_409_CONFLICT
         )
 
-    # single_query = session.exec(
-    #     select(
-    #         Ticket,
-    #         TicketScan,
-    #         User.firstname,
-    #         User.lastname,
-    #         RevokedTickets,
-    #         User.firstname,
-    #         User.lastname
-    #     )
-    #     .join(User, User.id == TicketScan.scanned_by)
-    #     .where(TicketScan.ticket_id == ticket_id)
-    #     .join(User, User.id == RevokedTickets.revoked_by)
-    #     .where(RevokedTickets.ticket_id == ticket_id)
+    revoked_s = session.exec(
+        select(
+            RevokedTickets,
+            User.name
+        )
+        .join(User, User.id == RevokedTickets.revoked_by)
+        .where(RevokedTickets.id == ticket_id)
+    ).first()
 
-    # )
+    if revoked_s:
+        _, admin_name = revoked_s
+        raise HTTPException(
+            detail=f"The ticket has been revoked by Admin: {admin_name}",
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+    
+    ticket_scan_n = TicketScan(
+        ticket_id=ticket_id,
+        scanned_at=datetime.now(timezone.utc),
+        scanned_by=admin_user.id
+    )
 
+    session.add(ticket_scan_n)
 
-# edit event such that the price creation is seperate from the event creation itself, we create event first,
-# then we add the prices for each event.
+    try:
+        session.commit()
+
+        return {
+            "detail": "Ticket scanned successfully",
+        }
+
+    except IntegrityError:
+        raise HTTPException(
+            detail="ticket has been scanned already by a different admin",
+            status_code=status.HTTP_409_CONFLICT
+        )
+
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            detail="sorry an error occured and your ticket could not be scanned, try again later",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+    
+
+@router.post('/revoke-ticket/{ticket_id}')
+async def revoke_ticket_admin(
+    request: Request,
+    session: SessionDep,
+    ticket_id: uuid.UUID,
+    admin_user: Annotated[User, Depends(get_admin_user)]
+):
+    
+    already_revoked = session.exec(
+        select(
+            RevokedTickets,
+            User.firstname,
+        )
+        .join(User, User.id == RevokedTickets.revoked_by)
+        .where(RevokedTickets.ticket_id == ticket_id)
+    ).first()
+
+    if already_revoked:
+        _, admin_name = already_revoked
+        raise HTTPException(
+            detail=f"the ticket has already been revoked by admin: {admin_name}",
+            status_code=status.HTTP_409_CONFLICT
+        )
+    
+    revoked_ticket = RevokedTickets(
+        ticket_id=ticket_id,
+        revoked_at=datetime.now(timezone.utc),
+        revoked_by=admin_user.id
+    )
+
+    session.add(revoked_ticket)
+
+    try:
+        session.commit()
+        session.refresh(revoked_ticket)
+
+        revoked_stuff = session.exec(
+            select(
+                Ticket,
+                Event.title,
+                Event.start_date,
+            )
+            .join(Event, Event.id == Ticket.event_id)
+            .where(Ticket.id == revoked_ticket.ticket_id)
+        ).first()
+
+        if not revoked_stuff:
+            raise HTTPException(
+                detail="",
+                status_code=status.http
+            )
+
+        ticket, event_tle, event_st_dt = revoked_stuff
+
+        await request.app.state.redis.enqueue_job(
+            "send_email_task",
+            to_email=ticket.attendee_email,
+            subject="Ticket Revoked",
+            template_name="revoked_ticket.html",
+            context={
+                "firstname": ticket.attendee_firstname,
+                "event_name": event_tle,
+                "event_date": datetime.strptime(event_st_dt, DATETIME_FORMATER)
+            },
+            _queue_name="high_priority"
+        )
+
+        return {
+            "detail": "ticket revoked successfully"
+        }
+    
+    except IntegrityError:
+
+        raise HTTPException(
+            detail="this ticket has been revoked by another admin",
+            status_code=status.HTTP_409_CONFLICT
+        )
+    
+    except Exception as e:
+        print(e)
+
+        raise HTTPException(
+            detail="sorry, could not process your request rightnow, try again later",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+    
