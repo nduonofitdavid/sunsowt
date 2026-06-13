@@ -808,7 +808,7 @@ async def verify_ticket_admin(
             status_code=status.HTTP_403_FORBIDDEN
         )
 
-    tkt.already_used = True
+    tkt.alread_used = True
 
     ticket_history = TicketHistory(
         ticket_id=tkt.id,
@@ -823,7 +823,7 @@ async def verify_ticket_admin(
         session.commit()
 
         return {
-            "detail": "email verified successfully"
+            "detail": "ticket verified successfully"
         }
 
     except Exception as e:
@@ -850,7 +850,7 @@ async def revoke_ticket_admin(
             Event.title,
             Event.start_date,
         )
-        .join(TicketHistory, TicketHistory.id == Ticket.id).order_by(TicketHistory.performed_at.desc())
+        .join(TicketHistory, TicketHistory.ticket_id == Ticket.id).order_by(TicketHistory.performed_at.desc())
         .join(Event, Event.id == Ticket.event_id)
         .where(Ticket.id == rev_payload.ticket_id)
     ).first()
@@ -870,6 +870,8 @@ async def revoke_ticket_admin(
             status_code=status.HTTP_409_CONFLICT
         )
     
+    # can you revoke a used ticket? that is something to look into.
+
     tkt.revoked=True
 
     tkt_history_n = TicketHistory(
@@ -912,11 +914,81 @@ async def revoke_ticket_admin(
         )
     
 
-
+@router.post('/tickets/reissue-ticket')
 async def reissue_ticket(
     request: Request,
     session: SessionDep,
     reissue_in: RevokeXReissueTicketIn,
     admin_user: Annotated[User, Depends(get_admin_user)]
 ):
-    ...
+    all_data = session.exec(
+        select(
+            Ticket,
+            Event.title,
+            Event.start_date,
+            Event.end_date,
+        )
+        .join(Event, Event.id == Ticket.event_id)
+        .where(Ticket.id == reissue_in.ticket_id)
+    ).first()
+
+    if not all_data:
+        raise HTTPException(
+            detail="This ticket does not exist",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+
+    tkt, event_title, event_start_date, event_end_date = all_data
+
+    if tkt.alread_used:
+        raise HTTPException(
+            detail="This ticket has already been used",
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+    
+    if datetime.now(timezone.utc) > event_end_date.astimezone(timezone.utc):
+        raise HTTPException(
+            detail="Cannot reissue ticket, event date has passed",
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+    
+    tkt.revoked = False
+
+    tkt_history = TicketHistory(
+        ticket_id=tkt.id,
+        ticket_state=TicketStateEnum.REISSUED,
+        performed_by=admin_user.id,
+        reason=reissue_in.reason
+    )
+
+    session.add(tkt)
+    session.add(tkt_history)
+
+    try:
+        session.commit()
+
+        await request.app.state.redis.enqueue_job(
+            "send_email_task",
+            to_email=tkt.attendee_email,
+            subject="Ticket Reissued",
+            template_name="reissued_ticket.html",
+            context={
+                "firstname": tkt.attendee_firstname,
+                "event_name": event_title,
+                "event_date": datetime.strftime(event_start_date, DATETIME_FORMATER)
+            },
+            _queue_name="high_priority"
+        )
+
+        return {
+            "detail": "Ticket reissued successfully."
+        }
+
+    except Exception as e:
+        print(e)
+
+        raise HTTPException(
+            detail="Sorry, your request could not be processed right now",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+        

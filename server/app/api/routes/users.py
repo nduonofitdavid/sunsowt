@@ -1,12 +1,13 @@
 from datetime import datetime, timezone
 from typing import Annotated
+import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import JSONResponse
 from sqlmodel import select
 
 from api.deps import SessionDep, get_current_user
-from api.lib.helpers import upload_image_to_cloudinary
+from api.lib.helpers import upload_image_to_cloudinary, generate_ticket_context
 from core.security import get_hashed_password
 from crud import authenticate
 from model import Event, Ticket, TicketType, Transaction, TransactionStatusEnum, User
@@ -152,7 +153,8 @@ async def get_user_transactions(
             "event_title": event_title,
             "ticket_type": ticket_type_name,
             "ticket_count": transaction.ticket_count,
-            "price": transaction.price,
+            "unit_price": transaction.unit_price,
+            "total_price": transaction.total_price,
             "transaction_reference": transaction.transaction_reference,
             "transaction_status": transaction.transaction_status
             
@@ -168,6 +170,75 @@ async def get_user_transactions(
         }
     )
 
+
+@router.post('/resend-ticket')
+async def resend_ticket_user(
+    request: Request,
+    session: SessionDep,
+    user: Annotated[User, Depends(get_current_user)],
+    ticket_id: uuid.UUID
+):
+    all_data = session.exec(
+        select(
+            Ticket, 
+            Event,
+            Transaction.completed_at,
+        )
+        .join(Event, Event.id == Ticket.event_id)
+        .join(Transaction, Transaction.id == Ticket.transaction_id)
+        .where(Ticket.id == ticket_id)
+        .where(Ticket.user_id == user.id)
+    ).first()
+
+    if not all_data:
+        raise HTTPException(
+            detail="The ticket was not found",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+
+    tkt, event, tran_completed_at = all_data
+
+    if tkt.revoked:
+        raise HTTPException(
+            detail="This ticket has been revoked",
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+    
+    if tkt.alread_used:
+        raise HTTPException(
+            detail="This ticket has already been used, and cannot be sent again",
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+
+    tkt_ctx = generate_ticket_context(
+        event.image_path,
+        event.title,
+        event.description,
+        event.start_date,
+        event.start_date,
+        event.location,
+        tkt.attendee_firstname,
+        tkt.attendee_lastname,
+        tkt.ticket_type,
+        tran_completed_at
+    )
+
+    await request.app.state.redis.enqueue_job(
+        "send_email_task",
+        to_email=tkt.attendee_email,
+        subject="Ticket Email Resend",
+        template_name="ticket_purchase.html",
+        context=tkt_ctx,
+        ticket_id=str(tkt.id),
+        _queue_name="high_priority",
+    )
+
+    return {
+        "detail": "Ticket resent successfully, check your email."
+    }
+
+
+# profile
 
 
 @router.put('/edit-profile')
