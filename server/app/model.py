@@ -56,10 +56,56 @@ class TicketScan(SQLModel, table=True):
 
 class RevokedTickets(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
-    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", unique=True, index=True)
+    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", index=True)
     revoked_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
-    revoked_by: uuid.UUID = Field(foreign_key="user.id")
+    revoked_by: uuid.UUID = Field(foreign_key="user.id", index=True)
     reason: str | None = Field(default=None, max_length=256)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "ticket_id",
+            "revoked_at",
+            "revoked_by",
+            name="revoked ticket constraint"
+        )
+    )
+
+class ReIssuedTicket(SQLModel, table=True):
+    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", index=True)
+    revoked_at: datetime
+    revoked_by: uuid.UUID = Field(foreign_key="user.id", index=True)
+    reissued_at: datetime | None = Field(default_factory=lambda : datetime.now(timezone.utc))
+    reissued_by: uuid.UUID = Field(foreign_key="user.id")
+    reason: str | None = Field(default=None, max_length=256)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "ticket_id",
+            "reissued_at",
+            "reissued_by",
+            name="unique reissued ticket at"
+        )
+    )
+
+class RevokeXReissueTicketIn(SQLModel):
+    ticket_id: uuid.UUID
+    reason: str | None = Field(max_length=256)
+
+class TicketStateEnum(IntEnum):
+    ISSUED = 1
+    REVOKED = 2
+    REISSUED = 3
+    USED = 4
+
+class TicketHistory(SQLModel, table=True):
+    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", index=True)
+    ticket_state: int = Field(default=TicketStateEnum.ISSUED)
+    performed_by: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    performed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    reason: str | None = Field(default=None, max_length=256)
+
 
 class TicketPrice(SQLModel, table=True):
     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)

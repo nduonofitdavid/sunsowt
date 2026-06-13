@@ -9,7 +9,7 @@ from sqlmodel import select
 from sqlalchemy.exc import IntegrityError
 
 from api.deps import SessionDep, get_admin_user
-from model import EventInPayload, Event, EventResponseAdmin, EventType, EventTypeIn, RevokedTickets, Ticket, TicketPrice, TicketPriceIn, TicketScan, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
+from model import EventInPayload, Event, EventResponseAdmin, EventType, EventTypeIn, RevokeXReissueTicketIn, Ticket, TicketHistory, TicketPrice, TicketPriceIn, TicketStateEnum, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
 
 
 
@@ -770,141 +770,131 @@ async def verify_ticket_admin(
     ticket_id: uuid.UUID,
     admin_user: Annotated[User, Depends(get_admin_user)]
 ):
-    ticket = session.exec(
-        select(Ticket)
+    all_data = session.exec(
+        select(
+            Ticket,
+            Event,
+        )
+        .join(Event, Event.id == Ticket.event_id)
         .where(Ticket.id == ticket_id)
     ).first()
 
-    if not ticket:
+    if not all_data:
         raise HTTPException(
             detail="ticket not found",
             status_code=status.HTTP_404_NOT_FOUND
         )
     
-    already_scanned = session.exec(
-        select(
-            TicketScan.scanned_at,
-            User.firstname,
-        )
-        .join(User, User.id == TicketScan.scanned_by)
-        .where(TicketScan.ticket_id == ticket_id)
-    ).first()
+    tkt, event = all_data
 
-    if already_scanned:
-        tkt_scn_at, admin_n = already_scanned
+    if datetime.now(timezone.utc) > event.end_date.astimezone(timezone.utc):
         raise HTTPException(
-            detail=f"This ticket was already scanned by Admin: {admin_n} at: {datetime.strftime(tkt_scn_at, DATETIME_FORMATER)}",
-            status_code=status.HTTP_409_CONFLICT
-        )
-
-    revoked_s = session.exec(
-        select(
-            RevokedTickets,
-            User.name
-        )
-        .join(User, User.id == RevokedTickets.revoked_by)
-        .where(RevokedTickets.id == ticket_id)
-    ).first()
-
-    if revoked_s:
-        _, admin_name = revoked_s
-        raise HTTPException(
-            detail=f"The ticket has been revoked by Admin: {admin_name}",
+            detail="The ticket has expired, date has passed",
             status_code=status.HTTP_403_FORBIDDEN
         )
     
-    ticket_scan_n = TicketScan(
-        ticket_id=ticket_id,
-        scanned_at=datetime.now(timezone.utc),
-        scanned_by=admin_user.id
+    if tkt.alread_used:
+        tkt_used_date = session.exec(
+            select(
+                TicketHistory.performed_at,
+            )
+            .where(TicketHistory.ticket_id == tkt.id)
+            .where(TicketHistory.ticket_state == TicketStateEnum.USED)
+            .order_by(TicketHistory.performed_at.desc())
+        )
+
+        raise HTTPException(
+            detail=f"This ticket has been used already at {tkt_used_date}",
+            status_code=status.HTTP_403_FORBIDDEN
+        )
+
+    tkt.already_used = True
+
+    ticket_history = TicketHistory(
+        ticket_id=tkt.id,
+        ticket_state=TicketStateEnum.USED,
+        performed_by=admin_user.id,
+        performed_at=datetime.now(timezone.utc),
     )
 
-    session.add(ticket_scan_n)
-
     try:
+        session.add(tkt)
+        session.add(ticket_history)
         session.commit()
 
         return {
-            "detail": "Ticket scanned successfully",
+            "detail": "email verified successfully"
         }
-
-    except IntegrityError:
-        raise HTTPException(
-            detail="ticket has been scanned already by a different admin",
-            status_code=status.HTTP_409_CONFLICT
-        )
 
     except Exception as e:
         print(e)
+        
         raise HTTPException(
-            detail="sorry an error occured and your ticket could not be scanned, try again later",
+            detail="Sorry, your request could not be processed right now, try again later",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
     
 
-@router.post('/revoke-ticket/{ticket_id}')
+@router.post('/revoke-ticket')
 async def revoke_ticket_admin(
     request: Request,
     session: SessionDep,
-    ticket_id: uuid.UUID,
+    rev_payload: RevokeXReissueTicketIn,
     admin_user: Annotated[User, Depends(get_admin_user)]
 ):
     
-    already_revoked = session.exec(
+    ticket_data = session.exec(
         select(
-            RevokedTickets,
-            User.firstname,
+            Ticket,
+            TicketHistory,
+            Event.title,
+            Event.start_date,
         )
-        .join(User, User.id == RevokedTickets.revoked_by)
-        .where(RevokedTickets.ticket_id == ticket_id)
+        .join(TicketHistory, TicketHistory.id == Ticket.id).order_by(TicketHistory.performed_at.desc())
+        .join(Event, Event.id == Ticket.event_id)
+        .where(Ticket.id == rev_payload.ticket_id)
     ).first()
 
-    if already_revoked:
-        _, admin_name = already_revoked
+    if not ticket_data:
         raise HTTPException(
-            detail=f"the ticket has already been revoked by admin: {admin_name}",
+            detail="This ticket does not exist",
+            status_code=status.HTTP_404_NOT_FOUND
+        )
+
+    tkt, tkt_history, event_title, event_strt_dt = ticket_data
+
+    if tkt.revoked:
+
+        raise HTTPException(
+            detail=f"This ticket has already been revoked by an Admin at {datetime.strftime(tkt_history.performed_at, DATETIME_FORMATER)}",
             status_code=status.HTTP_409_CONFLICT
         )
     
-    revoked_ticket = RevokedTickets(
-        ticket_id=ticket_id,
-        revoked_at=datetime.now(timezone.utc),
-        revoked_by=admin_user.id
+    tkt.revoked=True
+
+    tkt_history_n = TicketHistory(
+        ticket_id=tkt.id,
+        ticket_state=TicketStateEnum.REVOKED,
+        performed_by=admin_user.id,
+        performed_at=datetime.now(timezone.utc),
+        reason=rev_payload.reason
     )
 
-    session.add(revoked_ticket)
+    session.add(tkt)
+    session.add(tkt_history_n)
 
     try:
         session.commit()
-        session.refresh(revoked_ticket)
-
-        revoked_stuff = session.exec(
-            select(
-                Ticket,
-                Event.title,
-                Event.start_date,
-            )
-            .join(Event, Event.id == Ticket.event_id)
-            .where(Ticket.id == revoked_ticket.ticket_id)
-        ).first()
-
-        if not revoked_stuff:
-            raise HTTPException(
-                detail="",
-                status_code=status.http
-            )
-
-        ticket, event_tle, event_st_dt = revoked_stuff
 
         await request.app.state.redis.enqueue_job(
             "send_email_task",
-            to_email=ticket.attendee_email,
+            to_email=tkt.attendee_email,
             subject="Ticket Revoked",
             template_name="revoked_ticket.html",
             context={
-                "firstname": ticket.attendee_firstname,
-                "event_name": event_tle,
-                "event_date": datetime.strptime(event_st_dt, DATETIME_FORMATER)
+                "firstname": tkt.attendee_firstname,
+                "event_name": event_title,
+                "event_date": datetime.strftime(event_strt_dt, DATETIME_FORMATER)
             },
             _queue_name="high_priority"
         )
@@ -913,18 +903,20 @@ async def revoke_ticket_admin(
             "detail": "ticket revoked successfully"
         }
     
-    except IntegrityError:
-
-        raise HTTPException(
-            detail="this ticket has been revoked by another admin",
-            status_code=status.HTTP_409_CONFLICT
-        )
-    
     except Exception as e:
+        session.rollback()
         print(e)
-
         raise HTTPException(
-            detail="sorry, could not process your request rightnow, try again later",
+            detail="Sorry, an error occured",
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
     
+
+
+async def reissue_ticket(
+    request: Request,
+    session: SessionDep,
+    reissue_in: RevokeXReissueTicketIn,
+    admin_user: Annotated[User, Depends(get_admin_user)]
+):
+    ...

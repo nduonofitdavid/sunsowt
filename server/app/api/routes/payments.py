@@ -4,7 +4,7 @@ import os
 import secrets
 import uuid
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Annotated
 
 import paystack
@@ -43,7 +43,9 @@ from model import (
     BuyEventTicketIn,
     Event,
     Ticket,
+    TicketHistory,
     TicketPrice,
+    TicketStateEnum,
     TicketType,
     Transaction,
     TransactionStatusEnum,
@@ -526,12 +528,12 @@ async def verify_payment_with_paystack(
         transaction.ticket_type_id
     )
 
+
     if not ticket_type:
         raise HTTPException(
             detail="ticket type not found",
             status_code=status.HTTP_404_NOT_FOUND
         )
-
     
 
 
@@ -546,6 +548,8 @@ async def verify_payment_with_paystack(
 
         tickets_arr: list[Ticket] = []
         single_tkt: Ticket | None = None
+
+
         if isinstance(attendee['email'], list):
             for email in attendee['email']:
                 
@@ -561,9 +565,11 @@ async def verify_payment_with_paystack(
                     attendee_lastname=attendee['lastname'],
                     attendee_email=email
                 ))
+
             for tkt in tickets_arr:
                 session.add(tkt)
-  
+
+
         
         else:
             single_tkt = Ticket(
@@ -587,11 +593,25 @@ async def verify_payment_with_paystack(
 
         session.add(transaction)
 
-        session.commit()
         session.flush()
 
         if tickets_arr:
             for tkt in tickets_arr:
+
+                # add transaction history
+                tkt_h_obj = (
+                    TicketHistory(
+                        ticket_id=tkt.id,
+                        ticket_state=TicketStateEnum.ISSUED,
+                        performed_at=datetime.now(timezone.utc),
+                        reason="ticket purchase successful"
+                    )
+                )
+
+                session.add(tkt_h_obj)
+
+                # send email
+
                 ticket_context = generate_ticket_context(
                     event_s.image_path,
                     event_s.title,
@@ -617,6 +637,16 @@ async def verify_payment_with_paystack(
         else:
             if single_tkt:
 
+                single_tkt_history = TicketHistory(
+                    ticket_id=single_tkt.id,
+                    ticket_state=TicketStateEnum.ISSUED,
+                    performed_at=datetime.now(timezone.utc)
+                )
+
+                session.add(single_tkt_history)
+
+                #  send ticket email
+
                 ticket_context = generate_ticket_context(
                     event_s.image_path,
                     event_s.title,
@@ -639,6 +669,8 @@ async def verify_payment_with_paystack(
                     ticket_id=str(single_tkt.id),
                     _queue_name="high_priority",
                 )
+        
+        session.commit()
 
         return {
             "message": "payment verified"
