@@ -1,5 +1,13 @@
 # Backend and account flow changes
 
+## Supabase startup connectivity (2026-11-30)
+
+- Diagnosed the supplied startup traceback as an unreachable IPv6 route to the direct Supabase endpoint, before authentication or schema inspection.
+- Added `SUPABASE_CONNECTION_STRING` as a higher-priority connection override for the API and Alembic; the existing direct-setting name remains supported. This lets IPv4-only deployments use the exact Session pooler URL from Supabase Connect.
+- Added credential-safe startup/migration diagnostics for network, DNS, authentication, timeout, and other connection failures. Startup schema inspection now shares one connection.
+- Preserved the configured `app/.env` loading behavior, documented it, and explicitly disabled environment-file loading in tests.
+- Validation: 30 tests passed, 116 database-dependent tests skipped; lint and formatting checks pass for changed Python files. No live Supabase connection or migration was performed. Updating the deployment's connection URL remains necessary.
+
 ## Supabase PostgreSQL and event lifecycle update (2026-11-30)
 
 - Replaced all runtime SQLite configuration, file initialization, PRAGMAs, and locking branches with Supabase PostgreSQL using the required `SUPABASE_DIRECT_CONNECTION_STRING`.

@@ -2,12 +2,35 @@
 
 import pytest
 from pydantic import SecretStr, ValidationError
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
-from app.core.db import build_engine, normalize_database_url
+from app.core.db import build_engine, database_connection_hint, normalize_database_url
+from app.main import initialise_db
 
 TEST_SECRET = "a-synthetic-secret-for-unit-tests-1234567890"
 SUPABASE_URL = "postgresql://postgres:synthetic-password@db.example.supabase.co:5432/postgres"
+SESSION_URL = (
+  "postgresql://postgres.example:synthetic-password@aws-0-example.pooler.supabase.com:5432/postgres"
+)
+
+
+def test_session_pooler_override_works_with_existing_direct_setting(monkeypatch):
+  monkeypatch.setenv("SUPABASE_DIRECT_CONNECTION_STRING", SUPABASE_URL)
+  monkeypatch.setenv("SUPABASE_CONNECTION_STRING", SESSION_URL)
+  settings = Settings(_env_file=None, ENVIRONMENT="test", SECRET_KEY=TEST_SECRET)
+  assert settings.database_url.host == "aws-0-example.pooler.supabase.com"
+  assert settings.database_url.username == "postgres.example"
+  assert settings.database_url.port == 5432
+  assert settings.database_url.query["sslmode"] == "require"
+  assert "synthetic-password" not in repr(settings)
+
+
+def test_legacy_direct_setting_remains_usable(monkeypatch):
+  monkeypatch.delenv("SUPABASE_CONNECTION_STRING", raising=False)
+  monkeypatch.setenv("SUPABASE_DIRECT_CONNECTION_STRING", SUPABASE_URL)
+  settings = Settings(_env_file=None, ENVIRONMENT="test", SECRET_KEY=TEST_SECRET)
+  assert settings.database_url.host == "db.example.supabase.co"
 
 
 @pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg2"])
@@ -65,6 +88,7 @@ def test_disposable_test_connection_can_explicitly_disable_tls():
 
 
 def test_application_does_not_fall_back_to_legacy_database_configuration(monkeypatch):
+  monkeypatch.delenv("SUPABASE_CONNECTION_STRING", raising=False)
   monkeypatch.delenv("SUPABASE_DIRECT_CONNECTION_STRING", raising=False)
   monkeypatch.setenv("DATABASE_URL", "sqlite:///legacy.db")
   with pytest.raises(ValidationError):
@@ -96,3 +120,40 @@ def test_engine_creation_normalizes_postgresql_without_opening_a_connection():
     assert "synthetic-password" not in str(engine.url)
   finally:
     engine.dispose()
+
+
+@pytest.mark.parametrize(
+  "reason,expected",
+  [
+    ("Network is unreachable", "Session pooler"),
+    ("No route to host", "Session pooler"),
+    ("password authentication failed", "authentication failed"),
+    ("Tenant or user not found", "project-qualified username"),
+    ("could not translate host name", "DNS"),
+    ("timeout expired", "timed out"),
+    ("connection refused", "Unable to connect"),
+  ],
+)
+def test_connection_diagnostics_are_actionable_and_hide_driver_credentials(reason, expected):
+  error = OperationalError(
+    "synthetic SQL", {}, Exception(f"{reason}; password=private-driver-secret")
+  )
+  message = database_connection_hint(error)
+  assert expected in message
+  assert "private-driver-secret" not in message
+
+
+def test_startup_reports_unreachable_network_without_exposing_raw_driver_error():
+  class UnreachableDatabase:
+    class dialect:
+      name = "postgresql"
+
+    def connect(self):
+      raise OperationalError(
+        "synthetic SQL", {}, Exception("Network is unreachable; password=private-driver-secret")
+      )
+
+  with pytest.raises(RuntimeError, match="Session pooler") as result:
+    initialise_db(UnreachableDatabase())
+  assert "private-driver-secret" not in str(result.value)
+  assert result.value.__suppress_context__ is True

@@ -1,6 +1,8 @@
 """Runtime configuration; Supabase credentials stay server-side and redacted."""
 
+import os
 import secrets
+from pathlib import Path
 from typing import Literal
 
 from pydantic import AliasChoices, Field, SecretStr, model_validator
@@ -38,9 +40,13 @@ def normalize_database_url(
   return url
 
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+ENV_FILE = os.environ.get("HHIKER_ENV_FILE", str(BASE_DIR / ".env")) or None
+
+
 class Settings(BaseSettings):
   model_config = SettingsConfigDict(
-    env_file="../.env", extra="ignore", populate_by_name=True, hide_input_in_errors=True
+    env_file=ENV_FILE, extra="ignore", populate_by_name=True, hide_input_in_errors=True
   )
 
   ENVIRONMENT: Literal["development", "test", "production"] = "development"
@@ -53,7 +59,12 @@ class Settings(BaseSettings):
     validation_alias=AliasChoices("FRONTEND_HOST", "FRONTEND_URL"),
   )
   CORS_ORIGINS: list[str] = []
-  SUPABASE_DIRECT_CONNECTION_STRING: SecretStr = Field(repr=False)
+  SUPABASE_DIRECT_CONNECTION_STRING: SecretStr = Field(
+    repr=False,
+    validation_alias=AliasChoices(
+      "SUPABASE_CONNECTION_STRING", "SUPABASE_DIRECT_CONNECTION_STRING"
+    ),
+  )
   DATABASE_POOL_SIZE: int = Field(default=5, ge=1, le=20)
   DATABASE_MAX_OVERFLOW: int = Field(default=5, ge=0, le=20)
   DATABASE_CONNECT_TIMEOUT_SECONDS: int = Field(default=10, ge=1, le=60)
