@@ -1,75 +1,49 @@
-# React + TypeScript + Vite
+# Sunsowt frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend for Sunsowt Entertainment, an entertainment company that creates and hosts its own events and plans and hosts events for individuals and brands, with music, nightlife, and culture at its heart. Built with React, TypeScript, Vite, and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 22.12+ (or a supported newer release).
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The development server proxies `/api` requests to `http://127.0.0.1:8000`.
+Run the FastAPI server there. Production should route `/api/v1` to the backend;
+for a separate API origin, set `VITE_API_BASE_URL` to its complete API prefix
+(for example, `https://api.example.com/api/v1`) at build time and configure the
+backend CORS origins accordingly. Never put API secrets in a `VITE_` variable.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Production build
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm run build
+npm run preview
 ```
+
+The build runs TypeScript checks before bundling. Configure your host to serve `index.html` for application routes such as `/events/after-dark`.
+
+## Design
+
+The shared theme, typography, buttons, and layout helpers live in `src/index.css`. Local fonts and photography are included in `src/assets`. The black navigation is shared across pages. Story sections use compact photo-and-copy rows on phones and tablets. On desktop, larger photo panels stack when they fit below the header; short screens and reduced-motion preferences use normal scrolling. The orange strip scrolls left to right only when its content overflows, with a static reduced-motion layout.
+
+The Our Story page shares the responsive photo stack, adds subtle scroll reveals, and uses expandable event-format sections.
+
+Event cards use a compact landscape image and short summaries. Shared event collections scroll horizontally on mobile with a partial next card and native scroll snapping, then become a three- or four-column grid on larger screens.
+
+## Content and integration status
+
+- Previous events and event highlights are defined in `src/lib/events.ts`, with unique URLs and working category/search filters. Upcoming events load from the API, with separate loading, empty, and unavailable states.
+- Archive details show that ticket sales are closed. No dates, prices, or live inventory are invented.
+- Live event details at `/events/live/:id` support authenticated checkout using the server's ticket types and prices. The server reserves inventory and calculates the authoritative total. Payment redirects only accept HTTPS Paystack checkout addresses; `/payment/verify` confirms the server payment status before presenting tickets.
+- `/auth/login` and `/auth/sign-up` connect to the server. `/account` provides paginated tickets and purchase history; `/account/tickets/:id` and `/tickets/:id` show an owned ticket. QR images are fetched with authorization and released from browser memory when the page closes. Used, revoked, and expired tickets do not request a usable QR code.
+- QR links open `/tickets/verify/:id`, where authenticated staff can preview the event and guest before explicitly confirming admission. The server enforces staff access and single-use check-in; loading a QR URL never checks a guest in automatically.
+- Access tokens are kept in memory and tab-scoped session storage so a payment redirect can return to the same session. They are never placed in URLs or local storage. Expired sessions return users to sign-in; sign-out revokes all account sessions on the server. Email recovery and ticket emailing remain unavailable until the email service is configured.
+- The contact form prepares and copies an enquiry. It does not send messages or store personal details in local storage. Clipboard failure exposes selectable prepared text.
+- Enquiry delivery remains deferred. Contact enquiries are not submitted to an API.
+- The Instagram link uses the `@sunsowt` handle from the existing content. Confirm it before public release.
+
+No frontend tests have been added.

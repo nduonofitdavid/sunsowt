@@ -1,994 +1,646 @@
-from typing import Annotated, List
+"""Administrative event, customer, and ticket operations."""
+
 import uuid
+from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from datetime import datetime, timezone
-
-from fastapi.responses import JSONResponse
-from sqlmodel import select
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
+from sqlmodel import Session, select
 
-from api.deps import SessionDep, get_admin_user
-from model import EventInPayload, Event, EventResponseAdmin, EventType, EventTypeIn, RevokeXReissueTicketIn, Ticket, TicketHistory, TicketPrice, TicketPriceIn, TicketStateEnum, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User
-
-
-
-router = APIRouter(
-    prefix='/admin',
-    tags=['admin']
+from app.api.deps import SessionDep, get_admin_user
+from app.api.routes.events import event_payload
+from app.core.datetime import as_utc
+from app.model import (
+  AdminAction,
+  AdminUserOut,
+  Event,
+  EventInPayload,
+  EventRecord,
+  EventResponseAdmin,
+  EventType,
+  EventTypeIn,
+  RevokeXReissueTicketIn,
+  Ticket,
+  TicketHistory,
+  TicketPrice,
+  TicketPriceIn,
+  TicketStateEnum,
+  TicketType,
+  TicketTypeIn,
+  Transaction,
+  TransactionStatusEnum,
+  User,
+  utc_now,
 )
+from app.services.notifications import queue_email
+from app.services.payments import lock_event, occupied_capacity
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(get_admin_user)])
+
+AdminUser = Annotated[User, Depends(get_admin_user)]
+DATETIME_FORMAT = "%A, %B %d, %Y at %H:%M:%S UTC"
 
 
-DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
-
-# events
-
-@router.get('/events', dependencies=[Depends(get_admin_user)], response_model=List[EventResponseAdmin])
-async def get_events_admin(
-    session: SessionDep, 
-    title: str | None = None, 
-    event_type: str | None = None,
-    offset: int = 0,
-    limit: int = Query(default=100, le=100)
-):
-    query = (
-        select(
-            Event,
-            EventType.name,
-        )
-        .join(
-            EventType, 
-            EventType.id == Event.event_type
-        )
-    )
-
-    if title:
-        query = query.where(
-            Event.title.ilike(f"%{title}%")
-        )
-    if event_type:
-
-        query = query.where(
-            EventType.name.ilike(f"%{event_type.strip()}%")
-        )
-
-    events = session.exec(
-        query
-        .offset(offset)
-        .limit(limit)
-    ).all()
-    
-    results = []
-
-    for event, event_type_name in events:
-        results.append({
-            "id": str(event.id),
-            "event_type": event_type_name,
-            "image_path": event.image_path,
-            "title": event.title,
-            "description": event.description,
-            "location": event.location,
-            "start_date": event.start_date,
-            "end_date": event.end_date,
-            "created_at": event.created_at,
-            "is_featured_event": event.is_featured_event,
-            "is_active": event.is_active,
-            "prices": event.prices
-        })
-
-    return results
-
-
-@router.get('/events/ticket-types', dependencies=[Depends(get_admin_user)])
-async def get_ticket_types(session: SessionDep):
-
-    ticket_types = session.exec(select(TicketType)).all()
-    return ticket_types
-
-@router.get('/events/{id}', dependencies=[Depends(get_admin_user)])
-async def get_single_event(session: SessionDep, id: uuid.UUID):
-
-    event = session.exec(
-        select(Event)
-        .where(Event.id == id)
-    ).first()
-
-    if not event:
-        raise HTTPException(
-            detail="event not found",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-    
-    return event
-
-
-@router.post('/events/create', dependencies=[Depends(get_admin_user)])
-async def create_event_admin(session: SessionDep, event: EventInPayload):
-    event_type_id = session.exec(select(EventType.id).where(EventType.name == event.event_type)).first()
-
-    if not event_type_id:
-        raise HTTPException(
-            detail='event type does not exist',
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-
-    existing_event = session.exec(
-        select(Event).where(
-            Event.title == event.title,
-            Event.location == event.location,
-            Event.start_date == event.start_date
-        )
-    ).first()
-
-    if existing_event:
-        raise HTTPException(
-            detail="event already exists",
-            status_code=status.HTTP_409_CONFLICT
-        )
-
-    new_event = Event(
-        title=event.title,
-        event_type=event_type_id,
-        image_path=event.image_path,
-        description=event.description,
-        location=event.location,
-        start_date=event.start_date,
-        end_date=event.end_date,
-        ticket_count=event.ticket_count,
-        is_featured_event=event.is_featured_event,
-        is_active=event.is_active,
-    )
-
-    session.add(new_event)
+def _commit(session: Session) -> None:
+  """Roll back conflicts without returning database internals to clients."""
+  try:
     session.commit()
-    session.refresh(new_event)
-    if event.prices:
-        for t_price in event.prices:
-            ticket_s = session.exec(select(TicketType).where(TicketType.id == t_price.ticket_type_id)).first()
-            if not ticket_s:
-                raise HTTPException(
-                    detail='Invalid ticket id {t_price.ticket_type_id}',
-                    status_code=status.HTTP_404_NOT_FOUND
-                )
-        
-            ticket_p = TicketPrice(
-                event_id=new_event.id,
-                ticket_type_id=ticket_s.id,
-                price=t_price.price,
-                ticket_type_name=ticket_s.name,
-                date_created=datetime.now(),
-            )
-            session.add(ticket_p)
-        session.commit()
-    
-    return JSONResponse(
-        content={"message": "event created successfully"},
-        status_code=status.HTTP_201_CREATED
+  except IntegrityError as exc:
+    session.rollback()
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="A conflicting record already exists"
+    ) from exc
+
+
+def _flush(session: Session) -> None:
+  """Persist dependent keys without committing a partial event change."""
+  try:
+    session.flush()
+  except IntegrityError as exc:
+    session.rollback()
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="A conflicting record already exists"
+    ) from exc
+
+
+def _record_event_action(
+  session: Session, event: Event, admin: User, action: AdminAction, description: str
+) -> None:
+  """Stage an audit entry in the same transaction as its event change."""
+  session.add(
+    EventRecord(
+      performed_by=admin.id,
+      action_type=action,
+      event_id=event.id,
+      description=description[:256],
+    )
+  )
+
+
+def _get_event_type(session: Session, name: str) -> EventType:
+  event_type = session.exec(select(EventType).where(EventType.name == name)).first()
+  if event_type is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event type does not exist")
+  return event_type
+
+
+def _validate_prices(session: Session, prices: list[TicketPriceIn]) -> dict[uuid.UUID, TicketType]:
+  ids = [price.ticket_type_id for price in prices]
+  if len(ids) != len(set(ids)):
+    raise HTTPException(
+      status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Duplicate ticket types in prices"
     )
 
-@router.post(
-    '/events/add-price/{event_id}',
-    dependencies=[Depends(get_admin_user)]
-)
-async def add_event_price(
-    session: SessionDep,
-    event_id: uuid.UUID,
-    prices: List[TicketPriceIn]
+  ticket_types = {
+    item.id: item for item in session.exec(select(TicketType).where(TicketType.id.in_(ids))).all()
+  }
+  if len(ticket_types) != len(ids):
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND, detail="One or more ticket types do not exist"
+    )
+  return ticket_types
+
+
+def _add_prices(
+  session: Session,
+  event_id: uuid.UUID,
+  prices: list[TicketPriceIn],
+  ticket_types: dict[uuid.UUID, TicketType],
+) -> None:
+  for price in prices:
+    session.add(
+      TicketPrice(
+        event_id=event_id,
+        ticket_type_id=price.ticket_type_id,
+        ticket_type_name=ticket_types[price.ticket_type_id].name,
+        price=price.price,
+        date_created=datetime.now(UTC),
+      )
+    )
+
+
+@router.get("/events", response_model=list[EventResponseAdmin])
+def get_events_admin(
+  session: SessionDep,
+  title: str | None = Query(default=None, max_length=256),
+  event_type: str | None = Query(default=None, max_length=20),
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
 ):
+  """Retrieve all events"""
+  query = (
+    select(Event, EventType.name)
+    .join(EventType, EventType.id == Event.event_type)
+    .options(selectinload(Event.prices))
+    .order_by(Event.start_date.desc(), Event.id)
+  )
 
-    try:
-        # if the price payload is empty
-        if not prices:
-            raise HTTPException(
-                detail="prices payload cannot be empty",
-                status_code=status.HTTP_400_BAD_REQUEST
-            )
-        
-        event_s = session.exec(
-            select(Event)
-            .where(Event.id == event_id)
-        ).first()
+  if title and title.strip():
+    query = query.where(Event.title.icontains(title.strip(), autoescape=True))
+  if event_type and event_type.strip():
+    query = query.where(EventType.name.icontains(event_type.strip(), autoescape=True))
 
-        # if the event does not exist
-        if not event_s:
-            raise HTTPException(
-                detail="Event does not exist",
-                status_code=status.HTTP_404_NOT_FOUND
-            )
-
-        ticket_type_ids = [
-            p.ticket_type_id
-            for p in prices
-        ]
-
-        if len(ticket_type_ids) != len(set(ticket_type_ids)):
-            raise HTTPException(
-                detail="Duplicate ticket_type_id detected in payload",
-                status_code=status.HTTP_400_BAD_REQUEST
-            )
-
-        ticket_type_ids_dict = {
-            tt.id: tt
-            for tt in session.exec(
-                select(TicketType)
-                .where(TicketType.id.in_(ticket_type_ids))
-            ).all()
-        }
-
-        already_created_tickets = set(
-            session.exec(
-                select(TicketPrice.ticket_type_id)
-                .where(TicketPrice.event_id == event_id)
-            ).all()
-        )
-
-        for t_price in prices:
-
-            ticket_s = ticket_type_ids_dict.get(
-                t_price.ticket_type_id
-            )
-
-            if not ticket_s:
-                raise HTTPException(
-                    detail=f"Invalid ticket id {t_price.ticket_type_id}",
-                    status_code=status.HTTP_404_NOT_FOUND
-                )
-
-            if t_price.price <= 0:
-                raise HTTPException(
-                    detail=(
-                        f"Price must be greater than 0 "
-                        f"for ticket type {ticket_s.name}"
-                    ),
-                    status_code=status.HTTP_400_BAD_REQUEST
-                )
-
-            if t_price.ticket_type_id in already_created_tickets:
-                raise HTTPException(
-                    detail=(
-                        f"ticket price "
-                        f"{ticket_s.name} already added"
-                    ),
-                    status_code=status.HTTP_409_CONFLICT
-                )
-
-            ticket_p = TicketPrice(
-                event_id=event_id,
-                ticket_type_id=ticket_s.id,
-                ticket_type_name=ticket_s.name,
-                price=t_price.price,
-                date_created=datetime.now(timezone.utc),
-            )
-
-            session.add(ticket_p)
-
-        session.commit()
-
-        return JSONResponse(
-            content={
-                "message": "prices added successfully"
-            },
-            status_code=status.HTTP_201_CREATED
-        )
-
-    except HTTPException:
-        session.rollback()
-        raise
-
-    except Exception as e:
-        session.rollback()
-
-        raise HTTPException(
-            detail=str(e),
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
+  return [event_payload(*row) for row in session.exec(query.offset(offset).limit(limit)).all()]
 
 
-@router.put('/events/edit/{id}', dependencies=[Depends(get_admin_user)])
-async def edit_event(
-    session: SessionDep,
-    id: uuid.UUID,
-    edited_event: EventInPayload
+@router.get("/events/ticket-types", response_model=list[TicketType])
+def get_ticket_types(
+  session: SessionDep,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
 ):
-    try:
+  """Retrieve all ticket types"""
+  return session.exec(
+    select(TicketType).order_by(TicketType.name).offset(offset).limit(limit)
+  ).all()
 
-        event_s = session.exec(
-            select(Event)
-            .where(Event.id == id)
-        ).first()
 
-        if not event_s:
-            raise HTTPException(
-                detail="The event you tried to edit does not exist",
-                status_code=status.HTTP_404_NOT_FOUND
-            )
+@router.get("/events/event-types", response_model=list[EventType])
+def get_event_types(
+  session: SessionDep,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
+  """Retrieve all event types"""
+  return session.exec(select(EventType).order_by(EventType.name).offset(offset).limit(limit)).all()
 
-        event_type_id = session.exec(
-            select(EventType.id)
-            .where(EventType.name == edited_event.event_type)
-        ).first()
 
-        if not event_type_id:
-            raise HTTPException(
-                detail=f'event type {edited_event.event_type} does not exist',
-                status_code=status.HTTP_404_NOT_FOUND
-            )
+@router.get("/events/{id}", response_model=EventResponseAdmin)
+def get_single_event(session: SessionDep, id: uuid.UUID):
+  """Retrieve a single event, including disabled events and their retained prices."""
+  row = session.exec(
+    select(Event, EventType.name)
+    .join(EventType, EventType.id == Event.event_type)
+    .options(selectinload(Event.prices))
+    .where(Event.id == id)
+  ).first()
 
-        if edited_event.start_date >= edited_event.end_date:
-            raise HTTPException(
-                detail="start_date must be earlier than end_date",
-                status_code=status.HTTP_400_BAD_REQUEST
-            )
+  if row is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
+  return event_payload(*row)
 
-        if edited_event.prices:
 
-            incoming_ids = [
-                p.ticket_type_id
-                for p in edited_event.prices
-            ]
+@router.post("/events/create", status_code=201)
+def create_event_admin(session: SessionDep, admin_user: AdminUser, event: EventInPayload):
+  """Create an event"""
+  event_type = _get_event_type(session, event.event_type)
+  ticket_types = _validate_prices(session, event.prices)
+  new_event = Event(
+    **event.model_dump(exclude={"prices", "event_type"}),
+    event_type=event_type.id,
+    created_by=admin_user.id,
+  )
 
-            if len(incoming_ids) != len(set(incoming_ids)):
-                raise HTTPException(
-                    detail="Duplicate ticket_type_id detected in prices payload",
-                    status_code=status.HTTP_400_BAD_REQUEST
-                )
+  session.add(new_event)
+  _flush(session)
+  _add_prices(session, new_event.id, event.prices, ticket_types)
+  _record_event_action(
+    session, new_event, admin_user, AdminAction.CREATED, f"Created event: {new_event.title}"
+  )
+  _commit(session)
 
-        event_s.title = edited_event.title
-        event_s.event_type = event_type_id
-        event_s.image_path = edited_event.image_path
-        event_s.description = edited_event.description
-        event_s.location = edited_event.location
-        event_s.start_date = edited_event.start_date
-        event_s.end_date = edited_event.end_date
-        event_s.is_featured_event = edited_event.is_featured_event
-        event_s.is_active = edited_event.is_active
-        event_s.ticket_count = edited_event.ticket_count
+  return {"message": "Event created successfully", "id": new_event.id}
 
-        existing_prices = {
-            ticket.ticket_type_id: ticket
-            for ticket in session.exec(
-                select(TicketPrice)
-                .where(TicketPrice.event_id == event_s.id)
-            ).all()
-        }
 
-        requested_ticket_type_ids = []
+@router.post("/events/add-price/{event_id}", status_code=201)
+def add_event_price(
+  session: SessionDep,
+  admin_user: AdminUser,
+  event_id: uuid.UUID,
+  prices: Annotated[list[TicketPriceIn], Body(min_length=1, max_length=100)],
+):
+  """Add prices to an already created event"""
+  ticket_types = _validate_prices(session, prices)
+  event = lock_event(session, event_id)
+  if event is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
+  existing = set(
+    session.exec(select(TicketPrice.ticket_type_id).where(TicketPrice.event_id == event_id)).all()
+  )
+  if existing.intersection(ticket_types):
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail="A price already exists for a requested ticket type",
+    )
+  _add_prices(session, event_id, prices, ticket_types)
+  _record_event_action(
+    session, event, admin_user, AdminAction.EDITED, f"Added prices to event: {event.title}"
+  )
+  _commit(session)
 
-        if edited_event.prices:
-            requested_ticket_type_ids = [
-                p.ticket_type_id
-                for p in edited_event.prices
-            ]
+  return {"message": "Prices added successfully"}
 
-        ticket_types = {
-            ticket.id: ticket
-            for ticket in session.exec(
-                select(TicketType)
-                .where(
-                    TicketType.id.in_(requested_ticket_type_ids)
-                )
-            ).all()
-        }
 
-        incoming_ticket_ids = set()
+@router.put("/events/edit/{id}")
+def edit_event(
+  session: SessionDep, id: uuid.UUID, admin_user: AdminUser, edited_event: EventInPayload
+):
+  """Edit an event and record the change in the same transaction."""
+  event_type = _get_event_type(session, edited_event.event_type)
+  ticket_types = _validate_prices(session, edited_event.prices)
+  event = lock_event(session, id)
+  if event is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
 
-        if edited_event.prices:
+  now = utc_now()
+  if edited_event.ticket_count < occupied_capacity(session, id, now):
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail="Capacity cannot be lower than sold and reserved tickets",
+    )
 
-            for t_price in edited_event.prices:
+  existing = {
+    price.ticket_type_id: price
+    for price in session.exec(select(TicketPrice).where(TicketPrice.event_id == id)).all()
+  }
 
-                ticket_s = ticket_types.get(t_price.ticket_type_id)
-
-                if not ticket_s:
-                    raise HTTPException(
-                        detail=f'Invalid ticket id {t_price.ticket_type_id}',
-                        status_code=status.HTTP_404_NOT_FOUND
-                    )
-
-                if t_price.price <= 0:
-                    raise HTTPException(
-                        detail=f'Price must be greater than 0 for ticket type {ticket_s.name}',
-                        status_code=status.HTTP_400_BAD_REQUEST
-                    )
-
-                incoming_ticket_ids.add(ticket_s.id)
-
-                ticketp_s = existing_prices.get(ticket_s.id)
-
-                if ticketp_s:
-
-                    already_purchased = session.exec(
-                        select(Ticket.id)
-                        .where(
-                            Ticket.event_id == event_s.id,
-                            Ticket.ticket_type_id == ticket_s.id
-                        )
-                    ).first()
-
-                    if (
-                        already_purchased
-                        and ticketp_s.price != t_price.price
-                    ):
-                        raise HTTPException(
-                            detail=(
-                                f"Cannot edit price for ticket type "
-                                f"'{ticket_s.name}' because tickets "
-                                f"have already been purchased"
-                            ),
-                            status_code=status.HTTP_400_BAD_REQUEST
-                        )
-
-                    ticketp_s.price = t_price.price
-
-                else:
-                    ticket_p = TicketPrice(
-                        event_id=event_s.id,
-                        ticket_type_id=ticket_s.id,
-                        price=t_price.price,
-                        ticket_type_name=ticket_s.name,
-                        date_created=datetime.now(timezone.utc),
-                    )
-
-                    session.add(ticket_p)
-
-        for ticket_type_id, ticket_price in existing_prices.items():
-
-            if ticket_type_id not in incoming_ticket_ids:
-
-                already_purchased = session.exec(
-                    select(Ticket.id)
-                    .where(
-                        Ticket.event_id == event_s.id,
-                        Ticket.ticket_type_id == ticket_type_id
-                    )
-                ).first()
-
-                if not already_purchased:
-                    session.delete(ticket_price)
-
-        session.commit()
-
-        return JSONResponse(
-            content={
-                "message": "Event edited successfully"
-            },
-            status_code=status.HTTP_200_OK
-        )
-
-    except HTTPException:
-        session.rollback()
-        raise
-
-    except Exception as e:
-        session.rollback()
-
-        raise HTTPException(
-            detail=str(e),
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-
-@router.delete('/events/delete/{id}', dependencies=[Depends(get_admin_user)])
-async def delete_event(session: SessionDep, id: uuid.UUID):
-
-    event_s = session.exec(
-        select(Event)
-        .where(Event.id == id)
-    ).first()
-
-    if not event_s:
-        raise HTTPException(
-            detail="the event you tried to delete was not found",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-    
-    tickets = session.exec(
-        select(Ticket)
-        .where(Ticket.event_id == event_s.id)
+  incoming = {price.ticket_type_id: price for price in edited_event.prices}
+  protected_types = set(
+    session.exec(
+      select(Transaction.ticket_type_id).where(
+        Transaction.event_id == id,
+        or_(
+          Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
+          (Transaction.transaction_status == TransactionStatusEnum.ONGOING)
+          & (Transaction.reservation_expires_at > now),
+        ),
+      )
     ).all()
+  )
 
-    if tickets:
-        raise HTTPException(
-            detail="You cannot delete an event where tickets have already been purchased, you can only make it inactive",
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
+  protected_types.update(
+    session.exec(select(Ticket.ticket_type_id).where(Ticket.event_id == id)).all()
+  )
+  for type_id, price in existing.items():
+    requested = incoming.get(type_id)
+    if type_id in protected_types and (requested is None or requested.price != price.price):
+      raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Prices with issued or reserved tickets cannot be changed or removed",
+      )
 
-    session.delete(event_s)
-    session.commit()
+  # Validate every invariant before modifying any row; prices and event commit together.
+  for name, value in edited_event.model_dump(exclude={"prices", "event_type"}).items():
+    setattr(event, name, value)
+  event.event_type = event_type.id
+  for type_id, price in existing.items():
+    if type_id not in incoming:
+      session.delete(price)
 
-    return JSONResponse(
-        content=None,
-        status_code=status.HTTP_204_NO_CONTENT
+  new_prices = []
+  for type_id, price in incoming.items():
+    if type_id in existing:
+      existing[type_id].price = price.price
+      existing[type_id].ticket_type_name = ticket_types[type_id].name
+    else:
+      new_prices.append(price)
+  _add_prices(session, id, new_prices, ticket_types)
+  _record_event_action(
+    session, event, admin_user, AdminAction.EDITED, f"Edited event: {event.title}"
+  )
+  _commit(session)
+
+  return {"message": "Event edited successfully"}
+
+
+@router.patch("/events/{id}/disable")
+@router.post("/events/delete/{id}", deprecated=True)
+@router.delete("/events/delete/{id}", deprecated=True)
+def disable_event(session: SessionDep, id: uuid.UUID, admin_user: AdminUser):
+  """Disable an event while preserving prices, tickets, payments, and audit history.
+
+  Legacy delete URLs perform the same non-destructive operation. Repeated
+  requests succeed without recording a second state transition.
+  """
+  event = lock_event(session, id)
+  if event is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
+  if event.is_active:
+    event.is_active = False
+    _record_event_action(
+      session, event, admin_user, AdminAction.DISABLED, f"Disabled event: {event.title}"
     )
-
-@router.post('/events/create/event-type', dependencies=[Depends(get_admin_user)])
-async def create_event_type(session: SessionDep, event_type_payload: EventTypeIn):
-    event_s = session.exec(
-        select(EventType)
-        .where(EventType.name == event_type_payload.name)
-    ).first()
-    if event_s:
-        raise HTTPException(
-            detail=f"Event type of {event_type_payload.name} already exists",
-            status_code=status.HTTP_409_CONFLICT
-        )
-
-    event_t = EventType(
-        name=event_type_payload.name
-    )
-
-    session.add(event_t)
-    session.commit()
-
-    return JSONResponse(
-        content={"message": f"event type {event_type_payload.name} created successfully"},
-        status_code=status.HTTP_201_CREATED
-    )
+  _commit(session)
+  return {"message": "Event disabled successfully", "id": event.id, "is_active": False}
 
 
-@router.post('/events/create/ticket-type', dependencies=[Depends(get_admin_user)])
-async def create_ticket_type(session: SessionDep, ticket_type_payload: TicketTypeIn):
-    ticket_s = session.exec(
-        select(TicketType)
-        .where(TicketType.name == ticket_type_payload.name)
-    ).first()
-    if ticket_s:
-        raise HTTPException(
-            detail=f"Ticket type of {ticket_type_payload.name} already exists",
-            status_code=status.HTTP_409_CONFLICT
-        )
-
-    ticket_t = TicketType(
-        name=ticket_type_payload.name,
-        title=ticket_type_payload.title
-    )
-
-    session.add(ticket_t)
-    session.commit()
-
-    return JSONResponse(
-        content={"message": f"ticket type {ticket_type_payload.name} created successfully"},
-        status_code=status.HTTP_201_CREATED
-    )
+@router.post("/events/create/event-type", status_code=201)
+def create_event_type(session: SessionDep, event_type_payload: EventTypeIn):
+  """Create an event type"""
+  session.add(EventType(name=event_type_payload.name))
+  _commit(session)
+  return {"message": "Event type created successfully"}
 
 
-# users
+@router.post("/events/create/ticket-type", status_code=201)
+def create_ticket_type(session: SessionDep, ticket_type_payload: TicketTypeIn):
+  session.add(TicketType(**ticket_type_payload.model_dump()))
+  _commit(session)
+  return {"message": "Ticket type created successfully"}
 
-@router.get('/users', dependencies=[Depends(get_admin_user)])
-async def get_users(
-    session: SessionDep,
-    id: uuid.UUID | None = None,
-    username: str | None = None,
-    email: str | None = None,
-    date_created: datetime | None = None,
-    is_admin: bool | None = None,
-    is_disabled: bool | None = None,
-    offset: int = 0,
-    limit: int = Query(default=100, le=100)
+
+@router.get("/users", response_model=list[AdminUserOut])
+def get_users(
+  session: SessionDep,
+  id: uuid.UUID | None = None,
+  username: str | None = Query(default=None, max_length=256),
+  email: str | None = Query(default=None, max_length=256),
+  date_created: datetime | None = None,
+  is_admin: bool | None = None,
+  is_disabled: bool | None = None,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
 ):
-    
-    query = select(User)
+  """Retrieve the users in the database."""
+  query = select(User).order_by(User.date_created.desc(), User.id)
+  for column, value in (
+    (User.id, id),
+    (User.username, username),
+    (User.email, email),
+    (User.is_admin, is_admin),
+    (User.is_disabled, is_disabled),
+  ):
+    if value is not None:
+      query = query.where(column == value)
 
-    if id:
-        query = query.where(User.id == id)
-    if username:
-        query = query.where(User.username == username)
-    if email:
-        query = query.where(User.email == email)
-    if date_created:
-        date_created_utc = date_created.astimezone(timezone.utc)
-        query = query.where(User.date_created == date_created_utc)
-    if is_admin:
-        query = query.where(User.is_admin == True)
-    if is_disabled:
-        query = query.where(User.is_disabled == True)
+  if date_created is not None:
+    query = query.where(User.date_created == as_utc(date_created))
+  return session.exec(query.offset(offset).limit(limit)).all()
 
-    users = session.exec(
-        query
-        .offset(offset)
-        .limit(limit)
-    ).all()
 
-    return users
+@router.post("/users/disable-user/{id}")
+def disable_user(session: SessionDep, id: uuid.UUID, admin_user: AdminUser):
+  """Disable a user"""
+  if id == admin_user.id:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail="You cannot disable your own administrator account",
+    )
+  user = session.get(User, id)
+  if user is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+  session.exec(
+    update(User)
+    .where(User.id == id, User.is_disabled.is_(False))
+    .values(is_disabled=True, auth_version=User.auth_version + 1)
+    .execution_options(synchronize_session=False)
+  )
+  _commit(session)
+  return {"message": "User disabled successfully"}
 
-@router.post('/users/disable-user/{id}', dependencies=[Depends(get_admin_user)])
-async def disable_user(
-    session: SessionDep,
-    id: uuid.UUID
+
+@router.get("/tickets", response_model=list[Ticket])
+def get_tickets(
+  session: SessionDep,
+  id: uuid.UUID | None = None,
+  event_title: str | None = Query(default=None, max_length=256),
+  username: str | None = Query(default=None, max_length=256),
+  date_created: datetime | None = None,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
 ):
-    user = session.exec(select(User).where(User.id == id)).first()
-    if not user:
-        raise HTTPException(
-            detail="the user you tried to disable does not exist",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-    
-    user.is_disabled = True
-    session.commit()
+  """Get all tickets"""
+  query = select(Ticket).order_by(Ticket.date_created.desc(), Ticket.id)
+  if id is not None:
+    query = query.where(Ticket.id == id)
+  if event_title is not None:
+    query = query.join(Event, Event.id == Ticket.event_id).where(Event.title == event_title)
+  if username is not None:
+    query = query.join(User, User.id == Ticket.user_id).where(User.username == username)
+  if date_created is not None:
+    query = query.where(Ticket.date_created == as_utc(date_created))
 
-    return JSONResponse(
-        content={"message": "user disabled successfully"},
-        status_code=status.HTTP_200_OK
+  return session.exec(query.offset(offset).limit(limit)).all()
+
+
+@router.get("/tickets/{ticket_id}")
+def preview_ticket(session: SessionDep, ticket_id: uuid.UUID):
+  """Get a particular ticket"""
+  row = session.exec(
+    select(Ticket, Event, Transaction)
+    .select_from(Ticket)
+    .join(Event, Event.id == Ticket.event_id)
+    .join(Transaction, Transaction.id == Ticket.transaction_id)
+    .where(Ticket.id == ticket_id)
+  ).first()
+
+  if row is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
+
+  ticket, event, transaction = row
+  return {
+    "id": ticket.id,
+    "event_id": event.id,
+    "event_title": event.title,
+    "event_start_date": as_utc(event.start_date),
+    "event_end_date": as_utc(event.end_date),
+    "location": event.location,
+    "ticket_type": ticket.ticket_type,
+    "attendee_firstname": ticket.attendee_firstname,
+    "attendee_lastname": ticket.attendee_lastname,
+    "attendee_email": ticket.attendee_email,
+    "already_used": bool(ticket.alread_used),
+    "revoked": bool(ticket.revoked),
+    "checked_in_at": as_utc(ticket.checked_in_at) if ticket.checked_in_at else None,
+    "is_event_active": event.is_active,
+    "is_payment_successful": transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
+  }
+
+
+@router.get("/transactions")
+def get_transactions(
+  session: SessionDep,
+  created_at: datetime | None = None,
+  completed_at: datetime | None = None,
+  transaction_reference: str | None = Query(default=None, max_length=500),
+  transaction_status: TransactionStatusEnum | None = None,
+  email: str | None = Query(default=None, max_length=256),
+  username: str | None = Query(default=None, max_length=256),
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
+  """Get all transactions"""
+  query = (
+    select(Transaction, User.username, Event.title)
+    .outerjoin(User, User.id == Transaction.user_id)
+    .join(Event, Event.id == Transaction.event_id)
+    .order_by(Transaction.created_at.desc(), Transaction.id)
+  )
+  if transaction_status is not None:
+    query = query.where(Transaction.transaction_status == transaction_status)
+  if created_at is not None:
+    query = query.where(Transaction.created_at >= as_utc(created_at))
+  if completed_at is not None:
+    query = query.where(Transaction.completed_at >= as_utc(completed_at))
+  if transaction_reference and transaction_reference.strip():
+    query = query.where(
+      Transaction.transaction_reference.icontains(transaction_reference.strip(), autoescape=True)
+    )
+  if email and email.strip():
+    query = query.where(Transaction.buyer_email.icontains(email.strip(), autoescape=True))
+  if username is not None:
+    query = query.where(User.username.icontains(username.strip(), autoescape=True))
+
+  results = []
+  for transaction, buyer_username, event_title in session.exec(
+    query.offset(offset).limit(limit)
+  ).all():
+    results.append(
+      {
+        "id": transaction.id,
+        "user_id": transaction.user_id,
+        "event_id": transaction.event_id,
+        "event_title": event_title,
+        "username": buyer_username,
+        "email": transaction.buyer_email,
+        "buyer_firstname": transaction.buyer_firstname,
+        "buyer_lastname": transaction.buyer_lastname,
+        "ticket_type": transaction.ticket_type,
+        "ticket_count": transaction.ticket_count,
+        "unit_price": transaction.unit_price,
+        "total_price": transaction.total_price,
+        "transaction_reference": transaction.transaction_reference,
+        "transaction_status": transaction.transaction_status,
+        "created_at": as_utc(transaction.created_at),
+        "completed_at": as_utc(transaction.completed_at) if transaction.completed_at else None,
+        "reservation_expires_at": (
+          as_utc(transaction.reservation_expires_at) if transaction.reservation_expires_at else None
+        ),
+        "review_reason": transaction.review_reason,
+      }
+    )
+  return {"count": len(results), "transactions": results}
+
+
+def _ticket_and_event(session: Session, ticket_id: uuid.UUID) -> tuple[Ticket, Event]:
+  """Select a ticket alongside the event it belongs to."""
+  row = session.exec(
+    select(Ticket, Event).join(Event, Event.id == Ticket.event_id).where(Ticket.id == ticket_id)
+  ).first()
+  if row is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
+  return row
+
+
+def _change_ticket_state(
+  session: Session, ticket: Ticket, admin: User, state: TicketStateEnum, reason: str | None = None
+) -> datetime:
+  """Change the state of a ticket."""
+  now = datetime.now(UTC)
+  conditions = [Ticket.id == ticket.id, Ticket.alread_used.is_not(True)]
+  values = {}
+  if state == TicketStateEnum.REVOKED:
+    conditions.append(Ticket.revoked.is_not(True))
+    values["revoked"] = True
+  else:
+    conditions.extend(
+      [
+        Ticket.event_id.in_(
+          select(Event.id).where(Event.is_active.is_(True), Event.end_date > now)
+        ),
+        Ticket.transaction_id.in_(
+          select(Transaction.id).where(
+            Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
+          )
+        ),
+      ]
+    )
+    if state == TicketStateEnum.REISSUED:
+      conditions.append(Ticket.revoked.is_(True))
+      values["revoked"] = False
+    else:
+      conditions.append(Ticket.revoked.is_not(True))
+      values.update(alread_used=True, checked_in_at=now)
+
+  result = session.exec(
+    update(Ticket).where(*conditions).values(**values).execution_options(synchronize_session=False)
+  )
+  if result.rowcount != 1:
+    session.rollback()
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail="Ticket state changed or this action is no longer allowed",
+    )
+  session.add(
+    TicketHistory(
+      ticket_id=ticket.id,
+      ticket_state=state,
+      performed_by=admin.id,
+      performed_at=now,
+      reason=reason,
+    )
+  )
+  return now
+
+
+def _require_valid_event(ticket: Ticket, event: Event) -> None:
+  """Validate ticket and event."""
+  if ticket.alread_used:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="This ticket has already been used"
+    )
+  if not event.is_active or as_utc(event.end_date) <= datetime.now(UTC):
+    raise HTTPException(status_code=403, detail="This event is inactive or has ended")
+
+
+@router.post("/verify-ticket/{ticket_id}")
+def verify_ticket_admin(session: SessionDep, ticket_id: uuid.UUID, admin_user: AdminUser):
+  ticket, event = _ticket_and_event(session, ticket_id)
+  _require_valid_event(ticket, event)
+  if ticket.revoked:
+    raise HTTPException(status_code=403, detail="This ticket has been revoked")
+  checked_in_at = _change_ticket_state(session, ticket, admin_user, TicketStateEnum.USED)
+  _commit(session)
+  return {"detail": "Ticket verified successfully", "checked_in_at": checked_in_at}
+
+
+def _notify_ticket_state(session: Session, ticket: Ticket, event: Event, reissued: bool) -> None:
+  if ticket.attendee_email:
+    queue_email(
+      session,
+      to_email=ticket.attendee_email,
+      subject="Ticket Reissued" if reissued else "Ticket Revoked",
+      template_name="reissued_ticket.html" if reissued else "revoked_ticket.html",
+      context={
+        "firstname": ticket.attendee_firstname or "there",
+        "event_name": event.title,
+        "event_date": as_utc(event.start_date).strftime(DATETIME_FORMAT),
+      },
+      ticket_id=str(ticket.id) if reissued else None,
     )
 
-# tickets
 
-@router.get('/tickets', dependencies=[Depends(get_admin_user)])
-async def get_tickets(
-    session: SessionDep, 
-    id: uuid.UUID | None = None, 
-    event_title: str | None = None,
-    username: str | None = None,
-    date_created: datetime | None = None,
-    offset: int = 0,
-    limit: int = Query(default=100, le=100)
+@router.post("/revoke-ticket")
+def revoke_ticket_admin(
+  session: SessionDep, rev_payload: RevokeXReissueTicketIn, admin_user: AdminUser
 ):
-        
-    query = select(Ticket)
-
-    if id:
-        query = query.where(Ticket.id == id)
-
-    if event_title:
-        event_id = session.exec(
-            select(Event.id)
-            .where(Event.title == event_title)
-        ).first()
-        if event_id:
-            query = query.where(
-                Ticket.event_id == event_id
-            )
-
-    if username:
-        user_id = session.exec(
-            select(User.id)
-            .where(User.username == username)
-        ).first()
-
-        if user_id:
-            query = query.where(
-                Ticket.user_id == user_id
-            )
-
-    if date_created:
-        query = query.where(
-            Ticket.date_created == date_created
-        )
-
-    tickets = session.exec(
-        query
-        .offset(offset)
-        .limit(limit)
-    ).all()
-
-    return tickets  
-
-
-# transactions
-
-@router.get('/transactions', dependencies=[Depends(get_admin_user)])
-async def get_transactions(
-    session: SessionDep,
-    created_at: datetime | None = None,
-    completed_at: datetime | None = None,
-    transaction_reference: str | None = None,
-    transaction_status: int | None = None,
-    email: str | None = None,
-    username: str | None = None,
-    offset: int = 0,
-    limit: int = Query(default=100, le=100)
-):
-
-    statement = (
-        select(
-            Transaction,
-            User.username,
-            User.email,
-            Event.title,
-        )
-        .join(User, User.id == Transaction.user_id)
-        .join(Event, Event.id == Transaction.event_id)
+  ticket, event = _ticket_and_event(session, rev_payload.ticket_id)
+  if ticket.alread_used:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="Used tickets cannot be revoked"
     )
-
-    if transaction_status:
-        try:
-            transaction_status_enum = TransactionStatusEnum(transaction_status)
-
-            statement = statement.where(
-                Transaction.transaction_status == transaction_status_enum
-            )
-        except ValueError as e:
-            print(e)
-
-    if created_at:
-        statement = statement.where(
-            Transaction.created_at >= created_at
-        )
-
-    if completed_at:
-        statement = statement.where(
-            Transaction.completed_at >= completed_at
-        )
-
-    if transaction_reference:
-        statement = statement.where(
-            Transaction.transaction_reference.ilike(
-                f"%{transaction_reference}%"
-            )
-        )
-
-    if email:
-        statement = statement.where(
-            User.email.ilike(
-                f"%{email}%"
-            )
-        )
-
-    if username:
-        statement = statement.where(
-            User.username.ilike(
-                f"%{username}%"
-            )
-        )
-
-    transactions = session.exec(
-        statement
-        .offset(offset)
-        .limit(limit)
-    ).all()
-
-    results = []
-
-    for transaction, username, email, event_title in transactions:
-
-        results.append({
-            "id": str(transaction.id),
-            "user_id": str(transaction.user_id),
-            "event_id": str(transaction.event_id),
-            "event_title": event_title,
-            "username": username,
-            "email": email,
-            "transaction_reference": transaction.transaction_reference,
-            "transaction_status": transaction.transaction_status,
-            "created_at": transaction.created_at.isoformat(),
-            "completed_at": (
-                transaction.completed_at.isoformat()
-                if transaction.completed_at else None
-            ),
-        })
-
-    return JSONResponse(
-        content={
-            "count": len(results),
-            "transactions": results
-        },
-        status_code=status.HTTP_200_OK
+  if ticket.revoked:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="This ticket has already been revoked"
     )
+  _change_ticket_state(session, ticket, admin_user, TicketStateEnum.REVOKED, rev_payload.reason)
+  _notify_ticket_state(session, ticket, event, reissued=False)
+  _commit(session)
+  return {"detail": "Ticket revoked successfully"}
 
 
-@router.post('/verify-ticket/{ticket_id}')
-async def verify_ticket_admin(
-    session: SessionDep, 
-    ticket_id: uuid.UUID,
-    admin_user: Annotated[User, Depends(get_admin_user)]
-):
-    all_data = session.exec(
-        select(
-            Ticket,
-            Event,
-        )
-        .join(Event, Event.id == Ticket.event_id)
-        .where(Ticket.id == ticket_id)
-    ).first()
-
-    if not all_data:
-        raise HTTPException(
-            detail="ticket not found",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-    
-    tkt, event = all_data
-
-    if datetime.now(timezone.utc) > event.end_date.astimezone(timezone.utc):
-        raise HTTPException(
-            detail="The ticket has expired, date has passed",
-            status_code=status.HTTP_403_FORBIDDEN
-        )
-    
-    if tkt.alread_used:
-        tkt_used_date = session.exec(
-            select(
-                TicketHistory.performed_at,
-            )
-            .where(TicketHistory.ticket_id == tkt.id)
-            .where(TicketHistory.ticket_state == TicketStateEnum.USED)
-            .order_by(TicketHistory.performed_at.desc())
-        )
-
-        raise HTTPException(
-            detail=f"This ticket has been used already at {tkt_used_date}",
-            status_code=status.HTTP_403_FORBIDDEN
-        )
-
-    tkt.alread_used = True
-
-    ticket_history = TicketHistory(
-        ticket_id=tkt.id,
-        ticket_state=TicketStateEnum.USED,
-        performed_by=admin_user.id,
-        performed_at=datetime.now(timezone.utc),
+@router.post("/tickets/reissue-ticket")
+def reissue_ticket(session: SessionDep, reissue_in: RevokeXReissueTicketIn, admin_user: AdminUser):
+  ticket, event = _ticket_and_event(session, reissue_in.ticket_id)
+  _require_valid_event(ticket, event)
+  if not ticket.revoked:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="Only revoked tickets can be reissued"
     )
-
-    try:
-        session.add(tkt)
-        session.add(ticket_history)
-        session.commit()
-
-        return {
-            "detail": "ticket verified successfully"
-        }
-
-    except Exception as e:
-        print(e)
-        
-        raise HTTPException(
-            detail="Sorry, your request could not be processed right now, try again later",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-    
-
-@router.post('/revoke-ticket')
-async def revoke_ticket_admin(
-    request: Request,
-    session: SessionDep,
-    rev_payload: RevokeXReissueTicketIn,
-    admin_user: Annotated[User, Depends(get_admin_user)]
-):
-    
-    ticket_data = session.exec(
-        select(
-            Ticket,
-            TicketHistory,
-            Event.title,
-            Event.start_date,
-        )
-        .join(TicketHistory, TicketHistory.ticket_id == Ticket.id).order_by(TicketHistory.performed_at.desc())
-        .join(Event, Event.id == Ticket.event_id)
-        .where(Ticket.id == rev_payload.ticket_id)
-    ).first()
-
-    if not ticket_data:
-        raise HTTPException(
-            detail="This ticket does not exist",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-
-    tkt, tkt_history, event_title, event_strt_dt = ticket_data
-
-    if tkt.revoked:
-
-        raise HTTPException(
-            detail=f"This ticket has already been revoked by an Admin at {datetime.strftime(tkt_history.performed_at, DATETIME_FORMATER)}",
-            status_code=status.HTTP_409_CONFLICT
-        )
-    
-    # can you revoke a used ticket? that is something to look into.
-
-    tkt.revoked=True
-
-    tkt_history_n = TicketHistory(
-        ticket_id=tkt.id,
-        ticket_state=TicketStateEnum.REVOKED,
-        performed_by=admin_user.id,
-        performed_at=datetime.now(timezone.utc),
-        reason=rev_payload.reason
-    )
-
-    session.add(tkt)
-    session.add(tkt_history_n)
-
-    try:
-        session.commit()
-
-        await request.app.state.redis.enqueue_job(
-            "send_email_task",
-            to_email=tkt.attendee_email,
-            subject="Ticket Revoked",
-            template_name="revoked_ticket.html",
-            context={
-                "firstname": tkt.attendee_firstname,
-                "event_name": event_title,
-                "event_date": datetime.strftime(event_strt_dt, DATETIME_FORMATER)
-            },
-            _queue_name="high_priority"
-        )
-
-        return {
-            "detail": "ticket revoked successfully"
-        }
-    
-    except Exception as e:
-        session.rollback()
-        print(e)
-        raise HTTPException(
-            detail="Sorry, an error occured",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-    
-
-@router.post('/tickets/reissue-ticket')
-async def reissue_ticket(
-    request: Request,
-    session: SessionDep,
-    reissue_in: RevokeXReissueTicketIn,
-    admin_user: Annotated[User, Depends(get_admin_user)]
-):
-    all_data = session.exec(
-        select(
-            Ticket,
-            Event.title,
-            Event.start_date,
-            Event.end_date,
-        )
-        .join(Event, Event.id == Ticket.event_id)
-        .where(Ticket.id == reissue_in.ticket_id)
-    ).first()
-
-    if not all_data:
-        raise HTTPException(
-            detail="This ticket does not exist",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
-
-    tkt, event_title, event_start_date, event_end_date = all_data
-
-    if tkt.alread_used:
-        raise HTTPException(
-            detail="This ticket has already been used",
-            status_code=status.HTTP_403_FORBIDDEN
-        )
-    
-    if datetime.now(timezone.utc) > event_end_date.astimezone(timezone.utc):
-        raise HTTPException(
-            detail="Cannot reissue ticket, event date has passed",
-            status_code=status.HTTP_403_FORBIDDEN
-        )
-    
-    tkt.revoked = False
-
-    tkt_history = TicketHistory(
-        ticket_id=tkt.id,
-        ticket_state=TicketStateEnum.REISSUED,
-        performed_by=admin_user.id,
-        reason=reissue_in.reason
-    )
-
-    session.add(tkt)
-    session.add(tkt_history)
-
-    try:
-        session.commit()
-
-        await request.app.state.redis.enqueue_job(
-            "send_email_task",
-            to_email=tkt.attendee_email,
-            subject="Ticket Reissued",
-            template_name="reissued_ticket.html",
-            context={
-                "firstname": tkt.attendee_firstname,
-                "event_name": event_title,
-                "event_date": datetime.strftime(event_start_date, DATETIME_FORMATER)
-            },
-            _queue_name="high_priority"
-        )
-
-        return {
-            "detail": "Ticket reissued successfully."
-        }
-
-    except Exception as e:
-        print(e)
-
-        raise HTTPException(
-            detail="Sorry, your request could not be processed right now",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-        
+  _change_ticket_state(session, ticket, admin_user, TicketStateEnum.REISSUED, reissue_in.reason)
+  _notify_ticket_state(session, ticket, event, reissued=True)
+  _commit(session)
+  return {"detail": "Ticket reissued successfully"}

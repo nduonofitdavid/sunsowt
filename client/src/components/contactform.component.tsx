@@ -1,226 +1,226 @@
-"use client";
+import { useId, useState, type FormEvent } from "react";
+import { AlertCircle, Check, ClipboardCopy } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-
-type EnquiryType = "event / ticket" | "partnership" | "press" | "other";
-
-interface ContactFormData {
-  name: string;
-  email: string;
-  message: string;
-  enquiryType: EnquiryType;
-}
-
-const ENQUIRY_OPTIONS: EnquiryType[] = [
-  "event / ticket",
-  "partnership",
-  "press",
-  "other",
-];
+const enquiryTypes = {
+  ticket: "Events & tickets",
+  planning: "Event planning & hosting",
+  partnership: "Partnerships & sponsorships",
+  press: "Press & media",
+  other: "Something else",
+} as const;
+type EnquiryType = keyof typeof enquiryTypes;
+type CopyStatus = "idle" | "copying" | "copied" | "fallback";
+const isEnquiryType = (value: string | null): value is EnquiryType =>
+  value !== null && Object.hasOwn(enquiryTypes, value);
 
 const ContactForm = () => {
-  const [formData, setFormData] = useState<ContactFormData>({
-    name: "",
-    email: "",
-    message: "",
-    enquiryType: "event / ticket",
+  const formId = useId();
+  const [params] = useSearchParams();
+  const [fields, setFields] = useState(() => {
+    const type = params.get("enquiry");
+    const format = params.get("format");
+    return {
+      name: "",
+      email: "",
+      type: isEnquiryType(type) ? type : ("ticket" as EnquiryType),
+      message: format ? `I’m interested in ${format}.\n\n` : "",
+    };
   });
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [status, setStatus] = useState<CopyStatus>("idle");
+  const [prepared, setPrepared] = useState("");
+  const [error, setError] = useState("");
 
-  // Load cached form data on mount
-  useEffect(() => {
-    const cachedData = localStorage.getItem("contact-form");
-    if (cachedData) {
-      try {
-        const parsedData: ContactFormData = JSON.parse(cachedData);
-        setFormData(parsedData);
-      } catch {
-        console.error("Failed to parse cached form data");
-      }
-    }
-  }, []);
+  function updateField<K extends keyof typeof fields>(
+    field: K,
+    value: (typeof fields)[K],
+  ) {
+    setFields((current) => ({ ...current, [field]: value }));
+    setStatus("idle");
+    setPrepared("");
+    setError("");
+  }
 
-  // Cache form data whenever it changes
-  useEffect(() => {
-    localStorage.setItem("contact-form", JSON.stringify(formData));
-  }, [formData]);
-
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleEnquiryTypeChange = (enquiry: EnquiryType) => {
-    setFormData((prev) => ({
-      ...prev,
-      enquiryType: enquiry,
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!formData.name || !formData.email || !formData.message) {
-      alert("Please fill in all fields");
+  async function handleCopy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!fields.name.trim() || !fields.message.trim()) {
+      setError("Please add your name and a message before copying.");
       return;
     }
-
-    setIsLoading(true);
-
-    // Simulate API call
-    setTimeout(() => {
-      setIsSubmitted(true);
-      localStorage.removeItem("contact-form");
-      setFormData({
-        name: "",
-        email: "",
-        message: "",
-        enquiryType: "event / ticket",
-      });
-      setIsLoading(false);
-
-      // Reset success message after 3 seconds
-      setTimeout(() => setIsSubmitted(false), 3000);
-    }, 1000);
-  };
+    const enquiry = [
+      `Enquiry: ${enquiryTypes[fields.type]}`,
+      `Name: ${fields.name.trim()}`,
+      `Email: ${fields.email.trim()}`,
+      "",
+      fields.message.trim(),
+    ].join("\n");
+    setStatus("copying");
+    try {
+      if (!navigator.clipboard?.writeText)
+        throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(enquiry);
+      setStatus("copied");
+    } catch {
+      setPrepared(enquiry);
+      setStatus("fallback");
+    }
+  }
 
   return (
-    <div className="relative z-60 p-7 w-[360px] min-xs:w-[400px] md:w-[490px] lg:w-[500px] xl:w-[600px] text-white p-4 md:p-8 space-grotesk">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-2xl mx-auto"
-      >
-        {/* Header */}
-        <div className="mb-8 md:mb-12">
-          <h1 className="text-xl lg:text-3xl font-bold text-white mb-8">
-            I am reaching out about
-          </h1>
-
-          {/* Enquiry Type Buttons */}
-          <div className="w-[250px]">
-            <div className="grid grid-cols-2 gap-4">
-              {ENQUIRY_OPTIONS.map((option) => (
-                <motion.button
-                  key={option}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => handleEnquiryTypeChange(option)}
-                  className={`py-2 w-[120px] font-medium text-sm transition-colors space-grotesk ${
-                    formData.enquiryType === option
-                      ? "bg-primary text-white"
-                      : "bg-transparent text-white border border-gray-text hover:border-primary hover:text-primary"
-                  }`}
-                >
-                  {option}
-                </motion.button>
+    <div className="rounded-3xl border border-ink/10 bg-white/70 p-5 sm:p-8 lg:p-10">
+      <p className="eyebrow mb-4">Let’s connect</p>
+      <h2 className="text-xl tracking-tight sm:text-2xl">
+        What do you have in mind?
+      </h2>
+      <p id={`${formId}-availability`} className="muted mt-4 mb-8 text-sm">
+        Online messaging isn’t available yet. You can prepare and copy an
+        enquiry below. Copying does not send your message.
+      </p>
+      <form onSubmit={handleCopy} aria-describedby={`${formId}-availability`}>
+        <fieldset disabled={status === "copying"} className="min-w-0 space-y-6">
+          <legend className="sr-only">Prepare your enquiry</legend>
+          <div>
+            <label
+              htmlFor={`${formId}-type`}
+              className="mb-2 block font-display text-sm font-medium"
+            >
+              I’m reaching out about
+            </label>
+            <select
+              id={`${formId}-type`}
+              value={fields.type}
+              onChange={(e) =>
+                updateField("type", e.target.value as EnquiryType)
+              }
+              className="field-input"
+            >
+              {Object.entries(enquiryTypes).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
+            </select>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={`${formId}-name`}
+                className="mb-2 block font-display text-sm font-medium"
+              >
+                Your name
+              </label>
+              <input
+                id={`${formId}-name`}
+                name="name"
+                autoComplete="name"
+                required
+                maxLength={120}
+                value={fields.name}
+                onChange={(e) => updateField("name", e.target.value)}
+                placeholder="Full name"
+                className="field-input"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={`${formId}-email`}
+                className="mb-2 block font-display text-sm font-medium"
+              >
+                Email address
+              </label>
+              <input
+                id={`${formId}-email`}
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                maxLength={254}
+                value={fields.email}
+                onChange={(e) => updateField("email", e.target.value)}
+                placeholder="you@example.com"
+                className="field-input"
+              />
             </div>
           </div>
-        </div>
-
-        {/* Form */}
-        <motion.form
-          onSubmit={handleSubmit}
-          className="border border-gray-text rounded-lg p-6 md:p-8 bg-dark-gray"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          {/* Name Field */}
-          <div className="mb-6">
+          <div>
             <label
-              htmlFor="name"
-              className="block text-sm md:text-base text-white space-grotesk-bold mb-2"
+              htmlFor={`${formId}-message`}
+              className="mb-2 block font-display text-sm font-medium"
             >
-              name
-            </label>
-            <input
-              id="name"
-              type="text"
-              name="name"
-              placeholder="enter your name..."
-              value={formData.name}
-              onChange={handleInputChange}
-              className="w-[70%] px-4 py-3 bg-white text-black placeholder:text-sm placeholder-gray-800 rounded focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
-              required
-            />
-          </div>
-
-          {/* Email Field */}
-          <div className="mb-6">
-            <label
-              htmlFor="email"
-              className="block text-sm md:text-base space-grotesk-bold text-white mb-2"
-            >
-              email
-            </label>
-            <input
-              id="email"
-              type="email"
-              name="email"
-              placeholder="example@gmail.com"
-              value={formData.email}
-              onChange={handleInputChange}
-              className="w-[70%] px-4 py-3 bg-white text-black placeholder:text-sm placeholder-gray-800 rounded focus:outline-none focus:ring-2 focus:ring-orange-500 transition"
-              required
-            />
-          </div>
-
-          {/* Message Field */}
-          <div className="mb-8">
-            <label
-              htmlFor="message"
-              className="block text-sm md:text-base space-grotesk-bold text-white mb-2"
-            >
-              message
+              Your message
             </label>
             <textarea
-              id="message"
+              id={`${formId}-message`}
               name="message"
-              placeholder="Tell us what you need..."
-              value={formData.message}
-              onChange={handleInputChange}
-              rows={6}
-              className="w-[75%] px-4 py-3 bg-white text-black placeholder:text-sm placeholder-gray-800 rounded focus:outline-none focus:ring-2 focus:ring-primary transition resize-none"
               required
+              rows={6}
+              maxLength={5000}
+              value={fields.message}
+              onChange={(e) => updateField("message", e.target.value)}
+              placeholder="Tell us about your event, a collaboration, or a ticket enquiry…"
+              className="field-input min-h-40 resize-y"
             />
           </div>
-
-          {/* Submit Button */}
-          <motion.button
-            type="submit"
-            disabled={isLoading}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full md:w-auto text-sm px-8 py-3 bg-primary hover:bg-deep-primary text-white font-bold rounded transition-colors disabled:bg-primary disabled:cursor-not-allowed"
-          >
-            {isLoading ? "sending..." : "send message"}
-          </motion.button>
-
-          {/* Success Message */}
-          {isSubmitted && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mt-4 p-4 bg-green-500 text-white rounded text-center font-medium"
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <p className="text-xs leading-6 text-ink/55">
+              All fields are required.
+              <br />
+              Your message stays in this browser until copied.
+            </p>
+            <button
+              type="submit"
+              disabled={status === "copying"}
+              aria-busy={status === "copying"}
+              className="button-primary shrink-0 disabled:opacity-60"
             >
-              Message sent successfully!
-            </motion.div>
+              {status === "copying" ? "Copying…" : "Copy enquiry"}
+              <ClipboardCopy size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </fieldset>
+        {error && (
+          <p role="alert" className="mt-5 text-sm text-red-800">
+            {error}
+          </p>
+        )}
+        <div aria-live="polite" aria-atomic="true">
+          {status === "copied" && (
+            <p className="mt-6 flex gap-3 rounded-xl border border-emerald-900/15 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
+              <Check size={20} className="shrink-0" aria-hidden="true" />
+              Enquiry copied. Paste it into your preferred messaging app when
+              you’re ready.
+            </p>
           )}
-        </motion.form>
-      </motion.div>
+          {status === "fallback" && (
+            <div className="mt-6 rounded-xl border border-primary/25 bg-cream p-4">
+              <p className="mb-4 flex gap-3 text-sm leading-6">
+                <AlertCircle
+                  size={20}
+                  className="shrink-0 text-deep-primary"
+                  aria-hidden="true"
+                />
+                Your browser couldn’t copy the enquiry. Select and copy the
+                prepared text below.
+              </p>
+              <label
+                htmlFor={`${formId}-prepared`}
+                className="mb-2 block font-display text-sm"
+              >
+                Prepared enquiry
+              </label>
+              <textarea
+                id={`${formId}-prepared`}
+                readOnly
+                rows={8}
+                value={prepared}
+                onFocus={(e) => e.currentTarget.select()}
+                className="field-input resize-y"
+              />
+            </div>
+          )}
+        </div>
+      </form>
     </div>
   );
 };
-
 export default ContactForm;
