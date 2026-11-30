@@ -4,7 +4,7 @@ The frontend for Sunsowt Entertainment, an entertainment company that creates an
 
 ## Development
 
-Use Node.js 22.12+ (or a supported newer release).
+Use Node.js 24 LTS, matching `package.json` and `.nvmrc`.
 
 ```sh
 npm ci
@@ -25,6 +25,36 @@ npm run preview
 ```
 
 The build runs TypeScript checks before bundling. Configure your host to serve `index.html` for application routes such as `/events/after-dark`.
+
+## Vercel deployment
+
+Set the Vercel project's **Root Directory** to `client`. The checked-in
+`vercel.json` configures Vite, `npm ci`, `npm run build`, and the `dist` output
+directory. `package.json` selects Node.js 24. Page requests fall back to
+`index.html`; `/api` requests remain separate from client routing.
+
+Set `VITE_API_BASE_URL` to the deployed backend's complete API prefix (for
+example, `https://api.example.com/api/v1`) before building. Vite's local
+development proxy does not run on Vercel. Allow the deployed frontend origin in
+the backend CORS configuration.
+
+Commit both dependency manifests together. The lockfile includes complete
+metadata for optional native packages across platforms. If a deployment cached
+the older incomplete lockfile, redeploy once with the existing build cache
+disabled. Do not delete the lockfile during deployment or install with
+`--omit=optional`; Vite and Tailwind use native optional packages.
+
+An npm `Unknown env config "cache-dir"` warning is separate from a dependency
+version error. This repository does not set that option. If it was added in
+Vercel's environment settings, remove `NPM_CONFIG_CACHE_DIR` (or
+`npm_config_cache_dir`); npm's supported cache-directory variable is
+`NPM_CONFIG_CACHE`.
+
+The installation repair was verified with fresh `npm install` and `npm ci`
+installations and a successful production build. The original lockfile reproduced
+`Invalid Version:` during optional-dependency resolution. ESLint separately
+reports six existing React hook/export findings; lint is not part of the current
+production build command.
 
 ## Design
 
