@@ -1,82 +1,81 @@
-from typing import List
-import uuid
+"""Public, bookable event catalogue."""
 
-from fastapi import APIRouter
+import uuid
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy.orm import selectinload
 from sqlmodel import select
 
-from datetime import datetime, timezone
-
-from model import Event, EventResponse, EventType
-
-from api.deps import SessionDep
+from app.api.deps import SessionDep
+from app.core.datetime import as_utc
+from app.model import Event, EventResponse, EventType
 
 router = APIRouter(
-    prefix='/events',
-    tags=['events']
+  prefix="/events",
+  tags=["events"],
 )
 
-@router.get('/', response_model=List[EventResponse])
-async def get_all_events(session: SessionDep, title: str | None = None, event_type: str | None = None):
-    today = datetime.now(timezone.utc)
 
-    query = (
-        select(
-            Event, 
-            EventType.name,
-        )
-        .join(
-            EventType, 
-            EventType.id == Event.event_type
-        )
-        .where(Event.end_date > today)
-        .where(Event.is_active == True)
-        .where(Event.prices.any())
-        .order_by(Event.start_date.asc())
+def event_payload(event: Event, event_type_name: str) -> dict:
+  """Keep catalogue and admin serialization consistent without exposing relations."""
+  return {
+    "id": event.id,
+    "event_type": event_type_name,
+    "image_path": event.image_path,
+    "title": event.title,
+    "description": event.description,
+    "location": event.location,
+    "start_date": as_utc(event.start_date),
+    "end_date": as_utc(event.end_date),
+    "created_at": as_utc(event.created_at),
+    "ticket_count": event.ticket_count,
+    "is_featured_event": event.is_featured_event,
+    "is_active": event.is_active,
+    "prices": event.prices,
+  }
+
+
+@router.get("/", response_model=list[EventResponse])
+def get_all_events(
+  session: SessionDep,
+  title: str | None = Query(default=None, max_length=256),
+  event_type: str | None = Query(default=None, max_length=20),
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
+  query = (
+    select(Event, EventType.name)
+    .join(EventType, EventType.id == Event.event_type)
+    .options(selectinload(Event.prices))
+    .where(
+      Event.end_date > datetime.now(UTC),
+      Event.is_active.is_(True),
+      Event.prices.any(),
     )
-
-    if title:
-        query = query.where(
-            Event.title.ilike(f"%{title}%")
-        )
-
-    if event_type:
-        query = query.where(
-            EventType.name.ilike(f"%{event_type.strip()}%")
-        )
-
-    events = session.exec(query).all()
-
-    results = []
-    
-
-    for event, event_type_name in events:
-        results.append({
-            "id": str(event.id),
-            "event_type": event_type_name,
-            "image_path": event.image_path,
-            "title": event.title,
-            "description": event.description,
-            "location": event.location,
-            "start_date": event.start_date,
-            "end_date": event.end_date,
-            "created_at": event.created_at,
-            "is_featured_event": event.is_featured_event,
-            "is_active": event.is_active,
-            "prices": event.prices
-        })
-    
-    return results   
-
-@router.get('/{id}', response_model=EventResponse)
-async def get_single_event(session: SessionDep, id: uuid.UUID):
-    today = datetime.today()
-    event = session.exec(
-        select(Event)
-        .where(Event.id == id)
-        .where(Event.is_active == True)
-        .where(Event.end_date > today)
-    ).one()
-    return event
+    .order_by(Event.start_date.asc(), Event.id.asc())
+  )
+  if title and title.strip():
+    query = query.where(Event.title.icontains(title.strip(), autoescape=True))
+  if event_type and event_type.strip():
+    query = query.where(EventType.name.icontains(event_type.strip(), autoescape=True))
+  rows = session.exec(query.offset(offset).limit(limit)).all()
+  return [event_payload(event, name) for event, name in rows]
 
 
-
+@router.get("/{id}", response_model=EventResponse)
+def get_single_event(session: SessionDep, id: uuid.UUID):
+  row = session.exec(
+    select(Event, EventType.name)
+    .join(EventType, EventType.id == Event.event_type)
+    .options(selectinload(Event.prices))
+    .where(
+      Event.id == id,
+      Event.is_active.is_(True),
+      Event.end_date > datetime.now(UTC),
+      Event.prices.any(),
+    )
+  ).first()
+  if row is None:
+    raise HTTPException(status_code=404, detail="Event not found")
+  return event_payload(*row)

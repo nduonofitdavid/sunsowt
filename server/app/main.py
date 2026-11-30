@@ -1,77 +1,178 @@
-from fastapi import FastAPI, status
-from fastapi.middleware.cors import CORSMiddleware
-from api.main import api_router
-from core.config import settings
-from model import *
-from sqlmodel import SQLModel, Session, select
-from core.db import engine
-from core.security import get_hashed_password
-from dotenv import load_dotenv
+"""Application factory and infrastructure lifecycle, independent of optional services."""
 
-from arq import create_pool
-from core.arq import redis_settings
-
-import os
 import json
-
+import logging
 from contextlib import asynccontextmanager
 
-load_dotenv()
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from limits.errors import StorageError
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from sqlalchemy import inspect, text
+from sqlmodel import Session, select
 
-def initialiseDB():
-    SQLModel.metadata.create_all(engine)
-    admin_user = os.getenv('ADMIN_USER')
-    if not admin_user:
-        raise Exception('No admin user credentials')
-    admin_user = json.loads(admin_user)
-    password = get_hashed_password(admin_user['password'])
+from app.api.main import api_router
+from app.core.config import settings
+from app.core.db import engine
+from app.core.rate_limit import limiter, storage_unavailable_handler
+from app.core.security import get_hashed_password
+from app.model import User, UserIn
 
-    with Session(engine) as session:
-        user = User(
-            firstname=admin_user['firstname'],
-            lastname=admin_user['lastname'],
-            username=admin_user['username'],
-            email=admin_user['email'],
-            hashed_password=password,
-            is_admin=True,
-            password_is_set=True
+logger = logging.getLogger(__name__)
+
+
+def initialise_db(database_engine):
+  if database_engine.dialect.name != "postgresql":
+    raise RuntimeError("Sunsowt requires a Supabase PostgreSQL connection")
+  schema = inspect(database_engine)
+  required = {
+    "user": {"auth_version"},
+    "transaction": {
+      "attendee_data",
+      "reservation_expires_at",
+      "verification_token_hash",
+      "review_reason",
+    },
+    "ticket": {"sequence_number"},
+    "event": {"created_by", "is_full"},
+    "eventrecord": {"action_type", "performed_by"},
+    "notificationoutbox": {"context"},
+  }
+  tables = set(schema.get_table_names())
+  for table, columns in required.items():
+    if table not in tables or not columns <= {item["name"] for item in schema.get_columns(table)}:
+      raise RuntimeError(
+        "Database migration required: run `uv run alembic upgrade head` from server/"
+      )
+  if not settings.ADMIN_USER:
+    return
+  credentials = json.loads(settings.ADMIN_USER)
+  validated = UserIn.model_validate(credentials)
+  with Session(database_engine) as session:
+    existing = session.exec(select(User).where(User.email == validated.email)).first()
+    if existing:
+      return
+    session.add(
+      User(
+        firstname=validated.firstname,
+        lastname=validated.lastname,
+        email=str(validated.email),
+        username=credentials.get("username", "sunsowt_admin"),
+        hashed_password=get_hashed_password(validated.password),
+        is_admin=True,
+        password_is_set=True,
+      )
+    )
+    session.commit()
+
+
+class RequestSafetyMiddleware:
+  def __init__(self, app):
+    self.app = app
+
+  async def __call__(self, scope, receive, send):
+    if scope["type"] != "http":
+      await self.app(scope, receive, send)
+      return
+
+    async def safe_send(message):
+      if message["type"] == "http.response.start":
+        headers = list(message.get("headers", []))
+        headers.extend(
+          [(b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"no-referrer")]
         )
+        if (
+          "/users/" in scope["path"]
+          or "/auth/" in scope["path"]
+          or "/payments/" in scope["path"]
+          or "/admin/" in scope["path"]
+        ):
+          if not any(name.lower() == b"cache-control" for name, _value in headers):
+            headers.append((b"cache-control", b"no-store"))
+        message["headers"] = headers
+      await send(message)
 
-        user_id_db = session.exec(select(User).where(User.email == user.email)).first()
-        if user_id_db:
-            del user
-        else:
-            session.add(user)
-            session.commit()
+    if scope["method"] in {"POST", "PUT", "PATCH"}:
+      headers = dict(scope.get("headers", []))
+      multipart = b"multipart/form-data" in headers.get(b"content-type", b"")
+      maximum = 6 * 1024 * 1024 if multipart else 1024 * 1024
+      frames, size = [], 0
+      while True:
+        frame = await receive()
+        if frame["type"] == "http.disconnect":
+          return
+        size += len(frame.get("body", b""))
+        if size > maximum:
+          await JSONResponse({"detail": "Request body is too large"}, status_code=413)(
+            scope, receive, safe_send
+          )
+          return
+        frames.append(frame.get("body", b""))
+        if not frame.get("more_body", False):
+          break
+      replayed = False
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    initialiseDB()
-    app.state.redis = await create_pool(redis_settings)
+      async def replay():
+        nonlocal replayed
+        if not replayed:
+          replayed = True
+          return {"type": "http.request", "body": b"".join(frames), "more_body": False}
+        return await receive()
+
+      await self.app(scope, replay, safe_send)
+    else:
+      await self.app(scope, receive, safe_send)
+
+
+def create_app(database_engine=engine) -> FastAPI:
+  @asynccontextmanager
+  async def lifespan(app):
+    initialise_db(database_engine)
     yield
-    await app.state.redis.close()
 
-app = FastAPI(
-    title=settings.PROJECT_NAME,
-    lifespan=lifespan,
-)
-
-origins = [
-    'http://localhost:5173',
-    'https://checkout.paystack.com',
-    'https://paystack.com'
-]
-
-app.add_middleware(
+  app = FastAPI(title=settings.PROJECT_NAME, lifespan=lifespan)
+  app.state.limiter = limiter
+  app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+  app.add_exception_handler(StorageError, storage_unavailable_handler)
+  app.add_middleware(RequestSafetyMiddleware)
+  app.add_middleware(SlowAPIMiddleware)
+  app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=['*'],
-    allow_headers=['*']
-)
+    allow_origins=settings.CORS_ORIGINS or [settings.FRONTEND_HOST],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Verification-Token"],
+    expose_headers=["Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining"],
+  )
 
-app.include_router(api_router, prefix=settings.API_V1_STR)
+  @app.exception_handler(RequestValidationError)
+  async def validation_error(_request: Request, error: RequestValidationError):
+    # Pydantic's default `input` field would echo passwords or reset tokens.
+    details = [
+      {"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in error.errors()
+    ]
+    return JSONResponse({"detail": details}, status_code=422)
 
-# @app.on_event("startup")
-# def on_startup():
-#     initialiseDB() this is deprecated.
+  @app.exception_handler(Exception)
+  async def unhandled_error(request: Request, error: Exception):
+    logger.error("Unhandled %s on %s", type(error).__name__, request.url.path)
+    return JSONResponse(
+      {"detail": "The request could not be completed. Please try again later."}, status_code=500
+    )
+
+  @app.get("/health", tags=["health"])
+  @limiter.exempt
+  def health():
+    with Session(database_engine) as session:
+      session.exec(text("SELECT 1"))
+    return {"status": "ok"}
+
+  app.include_router(api_router, prefix=settings.API_V1_STR)
+  return app
+
+
+app = create_app()

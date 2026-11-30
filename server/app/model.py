@@ -1,304 +1,392 @@
-from typing import List, Optional
+"""Persistence models and independently validated API inputs."""
 
-from sqlmodel import Relationship, SQLModel, Field, UniqueConstraint
-from pydantic import EmailStr
 import uuid
-
+from datetime import UTC, datetime
 from enum import IntEnum
+from typing import Literal
 
-from datetime import datetime, timezone
+from pydantic import AwareDatetime, BaseModel, EmailStr, field_validator, model_validator
+from sqlalchemy import JSON, Column, DateTime, Integer, UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
-# tickets
 
-class Ticket(SQLModel, table=True):
-    id: uuid.UUID = Field(
-        default_factory=uuid.uuid4, 
-        primary_key=True
-    )
+def utc_now() -> datetime:
+  return datetime.now(UTC)
 
-    event_id: uuid.UUID = Field(
-        foreign_key="event.id", 
-        index=True
-    )
 
-    transaction_id: uuid.UUID = Field(
-        foreign_key="transaction.id",
-        index=True
-    )
+def validate_password(password: str) -> str:
+  if len(password) < 12 or len(password.encode("utf-8")) > 72 or not password.strip():
+    raise ValueError("Use at least 12 characters and no more than 72 UTF-8 bytes")
+  return password
 
-    ticket_type_id: uuid.UUID = Field(
-        foreign_key="tickettype.id",
-        index=True
-    )
 
-    ticket_type: str = Field(max_length=400)
+def clean_name(value: str) -> str:
+  value = value.strip()
+  if not value:
+    raise ValueError("This field cannot be blank")
+  return value
 
-    user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
-
-    attendee_firstname: str | None = None
-    attendee_lastname: str | None = None
-    attendee_email: EmailStr | None = None
-
-    date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-    alread_used: bool | None = Field(default=False)
-    revoked: bool | None = Field(default=False)
-    
-    checked_in_at: datetime | None = Field(default=None)
-    
-
-class RevokeXReissueTicketIn(SQLModel):
-    ticket_id: uuid.UUID
-    reason: str | None = Field(max_length=256)
 
 class TicketStateEnum(IntEnum):
-    ISSUED = 1
-    REVOKED = 2
-    REISSUED = 3
-    USED = 4
+  ISSUED = 1
+  REVOKED = 2
+  REISSUED = 3
+  USED = 4
 
-class TicketHistory(SQLModel, table=True):
-    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
-    ticket_id: uuid.UUID = Field(foreign_key="ticket.id", index=True)
-    ticket_state: int = Field(default=TicketStateEnum.ISSUED)
-    performed_by: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
-    performed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    reason: str | None = Field(default=None, max_length=256)
+
+class TransactionStatusEnum(IntEnum):
+  ONGOING = 1
+  FAILED = 2
+  SUCCESSFUL = 3
+  REFUNDED = 4
+  REVIEW_REQUIRED = 5
+
+
+class User(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  firstname: str
+  lastname: str
+  username: str = Field(unique=True, index=True)
+  email: str = Field(max_length=256, index=True, unique=True)
+  image_path: str | None = None
+  hashed_password: str
+  password_setup_token: str | None = Field(default=None)
+  password_setup_token_expires_at: datetime | None = Field(
+    default=None, sa_type=DateTime(timezone=True)
+  )
+  password_is_set: bool = False
+  is_admin: bool = False
+  is_disabled: bool = False
+  auth_version: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+  date_created: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+
+
+class EventType(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  name: str = Field(max_length=20, index=True, unique=True)
+
+
+class TicketType(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  name: str = Field(max_length=256, index=True, unique=True)
+  title: str = Field(max_length=256, index=True, unique=True)
+
+
+class Event(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  event_type: uuid.UUID = Field(foreign_key="eventtype.id")
+  image_path: str = Field(max_length=500)
+  title: str = Field(max_length=256, index=True)
+  description: str = Field(max_length=2000)
+  location: str = Field(max_length=256)
+  start_date: datetime = Field(sa_type=DateTime(timezone=True))
+  end_date: datetime = Field(sa_type=DateTime(timezone=True))
+  ticket_count: int
+  is_full: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
+  created_by: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+  created_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  is_featured_event: bool = False
+  is_active: bool = False
+  prices: list["TicketPrice"] = Relationship(
+    back_populates="event"
+  )  # one to many relationship with ticket price.
+  __table_args__ = (
+    UniqueConstraint("title", "location", "start_date", name="unique_event_constraint"),
+  )
+
+
+class AdminAction(IntEnum):
+  CREATED = 0
+  EDITED = 1
+  DISABLED = 2
+
+
+class EventRecord(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  performed_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  performed_by: uuid.UUID = Field(foreign_key="user.id", index=True)
+  action_type: AdminAction = Field(sa_type=Integer)
+  event_id: uuid.UUID = Field(foreign_key="event.id")
+  description: str = Field(max_length=256)
 
 
 class TicketPrice(SQLModel, table=True):
-    id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
-    event_id: uuid.UUID =  Field(foreign_key="event.id", index=True)
-    ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", index=True)
-    ticket_type_name: str
-    price: int = Field(gt=0)
-    date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  event_id: uuid.UUID = Field(foreign_key="event.id", index=True)
+  ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", index=True)
+  ticket_type_name: str
+  price: int
+  date_created: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  event: Event | None = Relationship(back_populates="prices")
+  ticket_type: TicketType | None = Relationship()
+  __table_args__ = (
+    UniqueConstraint("event_id", "ticket_type_id", name="unique_ticket_price_constraint"),
+  )
 
-    event: Optional["Event"] = Relationship(back_populates="prices")
-    ticket_type: Optional["TicketType"] = Relationship()
-
-    __table_args__ = (
-        UniqueConstraint(
-            "event_id",
-            "ticket_type_id",
-            name="unique ticket price constraint"
-        ),
-    )
-
-class TicketPriceOut(SQLModel):
-    ticket_type_id: uuid.UUID
-    ticket_type_name: str
-    price: int
-
-class TicketType(SQLModel, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    name: str = Field(max_length=256, index=True, unique=True)
-    title: str = Field(max_length=256, index=True, unique=True)
-
-class TicketPriceIn(SQLModel):
-    ticket_type_id: uuid.UUID
-    price: int
-
-class BuyEventTicketIn(SQLModel):
-    event_id: uuid.UUID
-    firstname: str
-    lastname: str
-    email: EmailStr | List[EmailStr]
-    count: int
-    type: str
-
-class TicketTypeIn(SQLModel):
-    name: str
-    title: str
-
-# events
-
-class EventType(SQLModel, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    name: str = Field(max_length=20, index=True, unique=True)
-
-class Event(SQLModel, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-
-    event_type: uuid.UUID = Field(foreign_key="eventtype.id")
-    image_path: str  = Field(max_length=500)
-    title: str = Field(max_length=256, index=True)
-    description: str = Field(max_length=2000)
-    location: str = Field(max_length=256)
-
-    start_date: datetime 
-    end_date: datetime
-    ticket_count: int = Field(gt=0)
-
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-    is_featured_event: bool = False
-    is_active: bool = False
-    prices: List['TicketPrice'] = Relationship(back_populates='event')
-
-    __table_args__ = (
-        UniqueConstraint(
-            "title",
-            "location",
-            "start_date",
-            name="unique_event_constraint"
-        ),
-    )
-
-class EventInPayload(SQLModel):
-    event_type: str
-    image_path: str
-    title: str
-    description: str
-    location: str
-
-    start_date: datetime
-    end_date: datetime
-
-    ticket_count: int
-
-    is_active: bool
-    is_featured_event: bool
-    prices: List[TicketPriceIn]
-
-class EventResponse(SQLModel):
-    id: uuid.UUID
-
-    event_type: str
-    image_path: str
-    title: str
-    description: str
-    location: str
-    start_date: datetime 
-    end_date: datetime
-    is_featured_event: bool
-
-    prices: List['TicketPriceOut']
-
-class EventResponseAdmin(SQLModel):
-    id: uuid.UUID 
-
-    event_type: str
-    image_path: str
-    title: str 
-    description: str 
-    location: str 
-
-    start_date: datetime 
-    end_date: datetime
-
-    created_at: datetime 
-
-    is_featured_event: bool
-    is_active: bool
-    prices: List['TicketPrice']
-
-class EventTypeIn(SQLModel):
-    name: str
-
-# transaction
-
-class TransactionStatusEnum(IntEnum):
-    ONGOING = 1
-    FAILED = 2
-    SUCCESSFUL = 3
-    REFUNDED = 4
 
 class Transaction(SQLModel, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
-    event_id: uuid.UUID = Field(foreign_key="event.id", index=True)
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+  event_id: uuid.UUID = Field(foreign_key="event.id", index=True)
+  buyer_firstname: str
+  buyer_lastname: str
+  buyer_email: str
+  ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", index=True)
+  ticket_type: str
+  unit_price: int
+  total_price: int
+  ticket_count: int
+  transaction_reference: str = Field(unique=True, max_length=500, index=True)
+  transaction_status: int = Field(default=TransactionStatusEnum.ONGOING)
+  created_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  completed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+  reservation_expires_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+  verification_token_hash: str | None = None
+  review_reason: str | None = None
+  attendee_data: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=True))
 
-    buyer_firstname: str
-    buyer_lastname: str
-    buyer_email: EmailStr
 
-    ticket_type_id: uuid.UUID = Field(foreign_key='tickettype.id', index=True)
-    ticket_type: str
+class Ticket(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  event_id: uuid.UUID = Field(foreign_key="event.id", index=True)
+  transaction_id: uuid.UUID = Field(foreign_key="transaction.id", index=True)
+  ticket_type_id: uuid.UUID = Field(foreign_key="tickettype.id", index=True)
+  ticket_type: str = Field(max_length=400)
+  user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+  attendee_firstname: str | None = None
+  attendee_lastname: str | None = None
+  attendee_email: str | None = None
+  date_created: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  # Retain the legacy name so stored tickets and existing clients stay compatible.
+  alread_used: bool = Field(default=False)
+  revoked: bool = Field(default=False)
+  checked_in_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+  sequence_number: int = Field(default=1, sa_column_kwargs={"server_default": "1"})
+  __table_args__ = (
+    UniqueConstraint("transaction_id", "sequence_number", name="unique_transaction_ticket"),
+  )
 
-    unit_price: int = Field(gt=0)
-    total_price: int = Field(gt=0)
-    ticket_count: int = Field(gt=0)
-    
-    transaction_reference: str = Field(unique=True, max_length=500,index=True)
-    transaction_status: int = Field(default=TransactionStatusEnum.ONGOING)
 
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+class TicketHistory(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  ticket_id: uuid.UUID = Field(foreign_key="ticket.id", index=True)
+  ticket_state: int = Field(default=TicketStateEnum.ISSUED)
+  performed_by: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+  performed_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  reason: str | None = Field(default=None, max_length=256)
 
-    completed_at: datetime | None = None
 
-# user
+class NotificationOutbox(SQLModel, table=True):
+  id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+  to_email: str
+  subject: str
+  template_name: str
+  context: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+  ticket_id: str | None = None
+  created_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
+  available_at: datetime = Field(
+    default_factory=utc_now, index=True, sa_type=DateTime(timezone=True)
+  )
+  sent_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+  attempts: int = 0
+  last_error: str | None = None
 
-class User(SQLModel, table=True):
-    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    firstname: str
-    lastname: str
-    username: str = Field(unique=True, index=True)
-    email: EmailStr = Field(max_length=256, index=True, unique=True)
-    image_path: str | None = None
-    hashed_password: str
-    password_setup_token: str | None = Field(default=None)
-    password_setup_token_expires_at: datetime | None = Field(default=None, gt=0)
-    password_is_set: bool = False
-    is_admin: bool = False
-    is_disabled: bool = False
-    date_created: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserIn(SQLModel):
-    firstname: str
-    lastname: str
-    email: EmailStr
-    password: str = Field(
-        min_length=12, 
-        max_length=30, 
-        regex=r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{12,}$"
-    )
+  firstname: str = Field(min_length=1, max_length=100)
+  lastname: str = Field(min_length=1, max_length=100)
+  email: EmailStr
+  password: str = Field(min_length=12, max_length=72)
+  _names = field_validator("firstname", "lastname")(clean_name)
+  _password = field_validator("password")(validate_password)
+
+  @field_validator("email")
+  @classmethod
+  def normalize_email(cls, value: str) -> str:
+    return value.lower()
+
 
 class UserOut(SQLModel):
-    firstname: str
-    lastname: str
-    username: str
-    email: EmailStr
-    image_path: str | None
+  id: uuid.UUID
+  firstname: str
+  lastname: str
+  username: str
+  email: str
+  image_path: str | None
 
 
-# auth
+class TicketView(BaseModel):
+  ticket_id: uuid.UUID
+  event_id: uuid.UUID
+  event_title: str
+  event_image: str
+  location: str
+  ticket_type: str
+  ticket_count: int = 1
+  total_price: int
+  date_created: datetime
+  start_date: datetime
+  end_date: datetime
+  status: Literal["issued", "used", "revoked", "expired", "unavailable"]
+  already_used: bool
+  revoked: bool
+  checked_in_at: datetime | None
+  attendee_firstname: str | None
+  attendee_lastname: str | None
+  attendee_email: str | None
+  transaction_reference: str
+  qr_url: str
+
+
+class TicketPage(BaseModel):
+  count: int
+  offset: int
+  limit: int
+  tickets: list[TicketView]
+
+
+class TransactionView(BaseModel):
+  transaction_id: uuid.UUID
+  event_id: uuid.UUID
+  event_title: str
+  ticket_type: str
+  ticket_count: int
+  unit_price: int
+  total_price: int
+  transaction_reference: str
+  transaction_status: int
+  created_at: datetime
+  completed_at: datetime | None
+
+
+class TransactionPage(BaseModel):
+  count: int
+  offset: int
+  limit: int
+  transactions: list[TransactionView]
+
+
+class AdminUserOut(UserOut):
+  is_admin: bool
+  is_disabled: bool
+  date_created: datetime
+
 
 class Token(SQLModel):
-    access_token: str
-    token_type: str = 'bearer'
+  access_token: str
+  token_type: str = "bearer"
+
 
 class TokenPayLoad(SQLModel):
-    sub: str | None = None
+  sub: str
+  ver: int
+  typ: str = "access"
+
+
+class PasswordResetIn(SQLModel):
+  email: EmailStr
+
 
 class SetPasswordIn(SQLModel):
-    token: str
-    password: str
-
-# paystack
-
-class PaystackMetadataIn(SQLModel):
-    event_id: uuid.UUID
-    ticket_type_id: uuid.UUID
-    ticket_type: str
-    ticket_count: int
-    total_price: int
-    user_id: uuid.UUID
+  token: str = Field(min_length=32, max_length=512)
+  password: str = Field(min_length=12, max_length=72)
+  _password = field_validator("password")(validate_password)
 
 
-# email services
+class TicketPriceIn(SQLModel):
+  ticket_type_id: uuid.UUID
+  price: int = Field(gt=0, le=100_000_000)
 
-# class EmailMessageStatusEnum(IntEnum):
-#     QUEUED=1
-#     FAILED=2
-#     SUCCESS=3
 
-# class EmailMessage(SQLModel, table=True):
-#     id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
-#     recepient: str = Field(max_length=500)
-#     subject: str = Field(max_length=500)
-#     status: EmailMessageStatusEnum = Field(default=EmailMessageStatusEnum.QUEUED)
-#     retries: int | None = Field(default=0)
-#     provider_response: str | None
-#     created_at: datetime = Field(lambda x : datetime.now(timezone.utc))
-#     sent_at: datetime | None = Field(default=None)
+class TicketPriceOut(SQLModel):
+  ticket_type_id: uuid.UUID
+  ticket_type_name: str
+  price: int
+
+
+class EventInPayload(SQLModel):
+  event_type: str = Field(min_length=1, max_length=20)
+  image_path: str = Field(min_length=1, max_length=500)
+  title: str = Field(min_length=1, max_length=256)
+  description: str = Field(min_length=1, max_length=2000)
+  location: str = Field(min_length=1, max_length=256)
+  start_date: AwareDatetime
+  end_date: AwareDatetime
+  ticket_count: int = Field(gt=0, le=1_000_000)
+  is_active: bool = False
+  is_featured_event: bool = False
+  prices: list[TicketPriceIn] = Field(min_length=1, max_length=50)
+  _text = field_validator("event_type", "title", "description", "location")(clean_name)
+
+  @field_validator("image_path")
+  @classmethod
+  def image_url(cls, value: str) -> str:
+    from pydantic import HttpUrl, TypeAdapter
+
+    return str(TypeAdapter(HttpUrl).validate_python(value))
+
+  @model_validator(mode="after")
+  def validate_event(self):
+    self.start_date = self.start_date.astimezone(UTC)
+    self.end_date = self.end_date.astimezone(UTC)
+    if self.start_date >= self.end_date:
+      raise ValueError("start_date must be before end_date")
+    ids = [price.ticket_type_id for price in self.prices]
+    if len(ids) != len(set(ids)):
+      raise ValueError("Each ticket type may have only one price")
+    return self
+
+
+class EventResponse(SQLModel):
+  id: uuid.UUID
+  event_type: str
+  image_path: str
+  title: str
+  description: str
+  location: str
+  start_date: datetime
+  end_date: datetime
+  is_featured_event: bool
+  prices: list[TicketPriceOut]
+
+
+class EventResponseAdmin(EventResponse):
+  created_at: datetime
+  is_active: bool
+  ticket_count: int
+
+
+class EventTypeIn(SQLModel):
+  name: str = Field(min_length=1, max_length=20)
+  _name = field_validator("name")(clean_name)
+
+
+class TicketTypeIn(SQLModel):
+  name: str = Field(min_length=1, max_length=256)
+  title: str = Field(min_length=1, max_length=256)
+  _names = field_validator("name", "title")(clean_name)
+
+
+class BuyEventTicketIn(SQLModel):
+  event_id: uuid.UUID
+  firstname: str = Field(min_length=1, max_length=100)
+  lastname: str = Field(min_length=1, max_length=100)
+  email: EmailStr | list[EmailStr]
+  count: int = Field(ge=1, le=20)
+  type: str = Field(min_length=1, max_length=256)
+  _text = field_validator("firstname", "lastname", "type")(clean_name)
+
+  @model_validator(mode="after")
+  def validate_attendees(self):
+    if isinstance(self.email, list):
+      if len(self.email) != self.count:
+        raise ValueError("Provide one attendee email per ticket")
+      self.email = [email.lower() for email in self.email]
+    else:
+      self.email = self.email.lower()
+    return self
+
+
+class RevokeXReissueTicketIn(SQLModel):
+  ticket_id: uuid.UUID
+  reason: str | None = Field(default=None, max_length=256)

@@ -1,34 +1,110 @@
-import { dummyEventData } from "../assets/assets";
-import EventCard from "./eventcard.component";
-import { motion } from "motion/react";
+import { ArrowUpRight, CalendarDays, Ticket } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useApiResource } from "../hooks/useApiResource";
+import { formatDate, formatMoney } from "../lib/api";
+import type { LiveEvent } from "../lib/api";
 
-const UpcomingEvents = () => {
+export default function UpcomingEvents() {
+  const {
+    data: events,
+    loading,
+    error,
+    reload,
+  } = useApiResource<LiveEvent[]>("/events/");
   return (
-    <div className="bg-black h-auto text-white pt-30 pb-20 p-5">
-      <div className="flex flex-col gap-2 sm:pl-5 md:pl-10 lg:pl-[40px] xl:pl-[100px]">
-        <p className="font-bold">upcoming events</p>
-        <motion.div
-          initial={{ width: "0px" }}
-          animate={{ width: "145px" }}
-          transition={{ duration: 3, ease: "easeInOut" }}
-          className="border-primary border-2"
-        />
-        <p className="text-sm md:text-md md:w-[450px]">
-          Don't miss what's about to go down. Your next unforgettable night
-          starts here.
+    <section
+      id="upcoming-events"
+      className="page-shell pb-14"
+      aria-labelledby="upcoming-events-heading"
+    >
+      <h2 id="upcoming-events-heading" className="section-heading mb-6">
+        Upcoming events.
+      </h2>
+      {loading && (
+        <p className="muted py-8 text-sm" role="status">
+          Finding your next night out…
         </p>
-      </div>
-      <div className="flex items-center justify-center">
-        <div className="mt-10 mb-20 md:mt-30 grid max-xs:grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-x-4.5 justify-items-center">
-          {dummyEventData.map((event, index) => (
-            <>
-              <EventCard key={index} index={index} event={event} />
-            </>
-          ))}
+      )}
+      {error && (
+        <div className="rounded-2xl bg-white/70 p-6">
+          <h3 className="text-lg">
+            Upcoming events are temporarily unavailable.
+          </h3>
+          <p role="alert" className="muted mt-2 text-xs">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={reload}
+            className="button-secondary mt-5 text-xs"
+          >
+            Try again
+          </button>
         </div>
-      </div>
-    </div>
+      )}
+      {!loading && !error && events?.length === 0 && (
+        <div className="flex flex-col items-start gap-4 rounded-3xl bg-white/60 p-6 sm:flex-row sm:items-center sm:gap-5 sm:p-8">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-deep-primary">
+            <Ticket size={22} strokeWidth={1.5} aria-hidden="true" />
+          </span>
+          <div>
+            <h3 className="text-lg">No upcoming events listed yet.</h3>
+            <p className="muted mt-2 max-w-2xl text-[13px]">
+              New dates and ticket availability will appear here. In the
+              meantime, explore highlights from our previous events below.
+            </p>
+          </div>
+        </div>
+      )}
+      {!loading && !error && events && events.length > 0 && (
+        <ul className="event-collection" aria-label="Upcoming events">
+          {events.map((event) => (
+            <li key={event.id} className="min-w-0 snap-start">
+              <Link
+                to={`/events/live/${event.id}`}
+                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-white"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden bg-ink">
+                  <img
+                    src={event.image_path}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-105"
+                  />
+                  <span className="absolute top-3 left-3 rounded-full bg-black/70 px-3 py-1.5 font-display text-[10px] text-white">
+                    {event.event_type}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <p className="mb-2 flex items-start gap-2 font-display text-[10px] text-deep-primary">
+                    <CalendarDays
+                      size={13}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                    {formatDate(event.start_date)}
+                  </p>
+                  <h3 className="line-clamp-2 text-[17px] leading-tight">
+                    {event.title}
+                  </h3>
+                  <p className="muted mt-2 line-clamp-2 text-xs">
+                    {event.location}
+                  </p>
+                  <span className="mt-auto flex items-center justify-between gap-3 pt-4 font-display text-xs">
+                    <span>
+                      From{" "}
+                      {formatMoney(
+                        Math.min(...event.prices.map((price) => price.price)),
+                      )}
+                    </span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
-};
-
-export default UpcomingEvents;
+}

@@ -1,305 +1,272 @@
+"""Registration, login, and single-use password recovery."""
+
 import hashlib
 import secrets
-import uuid
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Request, status
-
-from fastapi.exceptions import HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import EmailStr
-from sqlmodel import select
-
-from ..deps import SessionDep, get_current_user
-from ..lib.helpers import generate_username
-import crud
-from core import security
-
-from model import SetPasswordIn, Token, User, UserIn, UserOut
-
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
+from sqlmodel import select
+from starlette.concurrency import run_in_threadpool
 
-import os
+from app import crud
+from app.api.deps import CurrentUser, SessionDep
+from app.api.lib.helpers import generate_username
+from app.core import security
+from app.core.config import settings
+from app.core.datetime import as_utc
+from app.core.rate_limit import limiter
+from app.crud import get_user
+from app.model import PasswordResetIn, SetPasswordIn, Token, User, UserIn, UserOut
+from app.services.notifications import ensure_notifications_configured, queue_email
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
-FRONTEND_URL = os.getenv('FRONTEND_URL')
-if not all([
-    FRONTEND_URL
-]):
-    raise Exception("Incomplete environment variables")
-
-router = APIRouter(
-    prefix='/auth',
-    tags=['auth']
-)
+router = APIRouter(prefix="/auth", tags=["auth"])
+_RESET_MESSAGE = "If an eligible account exists, a password reset link will be emailed."
 
 
-@router.post('/login/access-token')
+def _queue_optional_email(session: SessionDep, **kwargs) -> None:
+  """Core account actions remain available when optional email is disabled."""
+  try:
+    queue_email(session=session, **kwargs)
+  except HTTPException as exc:
+    if exc.status_code != status.HTTP_503_SERVICE_UNAVAILABLE:
+      raise
+
+
+def _request_details(request: Request) -> dict[str, str]:
+  return {
+    "device": request.headers.get("user-agent", "Unknown device")[:512],
+    "date": datetime.now(UTC).strftime("%A, %B %d, %Y at %H:%M:%S UTC"),
+  }
+
+
+def _complete_login(
+  session: SessionDep,
+  user: User,
+  version: int,
+  old_hash: str,
+  new_hash: str,
+  request_details: dict[str, str],
+) -> Token:
+  user_id = user.id
+  result = session.execute(
+    update(User)
+    .where(
+      User.id == user_id,
+      User.auth_version == version,
+      User.hashed_password == old_hash,
+      User.is_disabled.is_(False),
+      User.password_is_set.is_(True),
+    )
+    .values(hashed_password=new_hash)
+    .execution_options(synchronize_session=False),
+  )
+
+  if result.rowcount != 1:
+    session.rollback()
+    raise HTTPException(401, "Incorrect email or password", headers={"WWW-Authenticate": "Bearer"})
+
+  _queue_optional_email(
+    session,
+    to_email=user.email,
+    subject="Login detected",
+    template_name="login.html",
+    context=request_details,
+  )
+
+  session.commit()
+  return Token(access_token=security.create_access_token({"sub": str(user_id), "ver": version}))
+
+
+@router.post("/login/access-token", response_model=Token)
+@limiter.limit("10/minute")
 async def login(
-        request: Request,
-        session: SessionDep, 
-        form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
-    ) -> Token:
-    user = await crud.authenticate(
-        session=session, email=form_data.username, password=form_data.password
+  request: Request,
+  response: Response,
+  session: SessionDep,
+  form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+) -> Token:
+  user = await crud.authenticate(
+    session=session, email=form_data.username, password=form_data.password
+  )
+  if user is None:
+    raise HTTPException(
+      status_code=status.HTTP_401_UNAUTHORIZED,
+      detail="Incorrect email or password",
+      headers={"WWW-Authenticate": "Bearer"},
     )
 
-    if not user:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Incorrect username or password')
-    
-    if user.is_disabled:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Sorry you cannot login, you have been disabled."
-        )
-    
-    data = {
-        "sub": str(user.id)
-    }
+  version, old_hash = user.auth_version, user.hashed_password
+  new_hash = old_hash
+  if security.pwd_context.needs_update(old_hash):
+    new_hash = await run_in_threadpool(security.get_hashed_password, form_data.password)
 
-    device = request.headers.get("user-agent")
-    if not device:
-        device = "Could not be determined"
+  return await run_in_threadpool(
+    _complete_login, session, user, version, old_hash, new_hash, _request_details(request)
+  )
 
-    DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
 
-    time = datetime.now(timezone.utc)
-    time_format = time.strftime(DATETIME_FORMATER)
+@router.post("/login/test-token", response_model=UserOut)
+def read_me(current_user: CurrentUser) -> User:
+  return current_user
 
-    await request.app.state.redis.enqueue_job(
-        "send_email_task",
-        to_email=user.email,
-        subject="Login detected",
-        template_name="login.html",
-        context={
-            "device": device,
-            "date": time_format
-        },
-        _queue_name="high_priority"
+
+@router.post("/logout")
+@limiter.limit("20/minute")
+def logout(
+  request: Request, response: Response, session: SessionDep, user: CurrentUser
+) -> dict[str, str]:
+  # Revoke every issued access token, including copies on other devices.
+  session.execute(update(User).where(User.id == user.id).values(auth_version=User.auth_version + 1))
+  session.commit()
+  return {"message": "Signed out of all devices"}
+
+
+@router.post(
+  "/sign-up",
+  response_model=UserOut,
+  status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("5/minute")
+def sign_up(request: Request, response: Response, session: SessionDep, user: UserIn) -> User:
+  email = str(user.email).lower()
+  if get_user(session, email) is not None:
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists"
     )
 
-    return Token(
-        access_token=security.create_access_token(data=data)
-    )
+  account = User(
+    firstname=user.firstname,
+    lastname=user.lastname,
+    username=generate_username(),
+    email=email,
+    hashed_password=security.get_hashed_password(user.password),
+    password_is_set=True,
+  )
+  session.add(account)
 
+  _queue_optional_email(
+    session,
+    to_email=email,
+    subject="Welcome to Sunsowt",
+    template_name="account_creation.html",
+    context={
+      "first_name": account.firstname,
+      "last_name": account.lastname,
+      "login_url": f"{settings.FRONTEND_HOST.rstrip('/')}/auth/login",
+    },
+  )
 
-@router.post('/login/test-token', response_model=UserOut)
-async def read_me(current_user: Annotated[UserOut, Depends(get_current_user)]):
-    return current_user
+  try:
+    session.commit()
+  except IntegrityError:
+    session.rollback()
+    raise HTTPException(
+      status_code=409, detail="An account with this email already exists"
+    ) from None
 
-@router.post('/sign-up')
-async def sign_up(
-    request: Request,
-    session: SessionDep, 
-    user: UserIn
-):
+  session.refresh(account)
+  return account
 
-    hashed_password = security.get_hashed_password(user.password)
-    user_in_db = session.exec(select(User).where(User.email == user.email)).first()
-
-    if user_in_db:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This email has already been taken."
-        )
-    
-    del user_in_db
-    default_image = 'https://placehold.co/100x100'
-
-    auto_username = generate_username()
-
-    user_to_commit = User(
-        firstname=user.firstname, 
-        lastname=user.lastname, 
-        username=auto_username, 
-        email=user.email, 
-        hashed_password=hashed_password, 
-        image_path=default_image,
-        password_is_set=True
-    )
-    try:
-        session.add(user_to_commit)
-        session.commit()
-    except IntegrityError:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This email has already been taken"
-        )
-    except Exception as e:
-        print(e)
-        raise HTTPException(
-            detail="sorry an error occured try again later",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-    
-    login_url = FRONTEND_URL + '/auth/login' # type: ignore
-
-    context = {
-        "first_name": user.firstname,
-        "last_name": user.lastname,
-        "login_url": login_url
-    }
-
-    await request.app.state.redis.enqueue_job(
-        "send_email_task",
-        to_email=user.email,
-        subject="Account Creation",
-        template_name="account_creation.html",
-        context=context,
-        _queue_name="high_priority"
-    )
-
-    message = {"message": "Successful"}
-
-    return JSONResponse(content=message, status_code=status.HTTP_201_CREATED)
 
 @router.post("/reset-password")
-async def reset_user_password(
-    request: Request,
-    session: SessionDep,
-    email: EmailStr
-):
-    user = session.exec(
-        select(User)
-        .where(User.email == email)
-    ).first()
+@limiter.limit("5/5 minutes")
+def reset_user_password(
+  request: Request, response: Response, session: SessionDep, payload: PasswordResetIn
+) -> dict[str, str]:
+  # Check availability before lookup so a missing email provider cannot disclose accounts.
+  ensure_notifications_configured()
+  user = get_user(session, str(payload.email))
+  if user is None or user.is_disabled:
+    return {"detail": _RESET_MESSAGE}
 
-    if not user:
-        raise HTTPException(
-            detail="No account with the provided email found",
-            status_code=status.HTTP_404_NOT_FOUND
-        )
+  token = secrets.token_urlsafe(48)
+  user.password_setup_token = hashlib.sha256(token.encode()).hexdigest()
+  user.password_setup_token_expires_at = datetime.now(UTC) + timedelta(hours=1)
+  reset_url = (
+    f"{settings.FRONTEND_HOST.rstrip('/')}/auth/password-reset?" f"{urlencode({'token': token})}"
+  )
+  request_details = _request_details(request)
 
-    password_setup_token = secrets.token_urlsafe(64)
-
-    hashed_setup_token = hashlib.sha256(
-        password_setup_token.encode()
-    ).hexdigest()
-
-    user.password_setup_token=hashed_setup_token
-    user.password_setup_token_expires_at=(
-        datetime.now(UTC) + timedelta(hours=1)
-    )
-
-    session.add(user)
-    session.commit()
-
-    reset_url = FRONTEND_URL + '/auth/password-reset' # type: ignore
-
-    device = request.headers.get("user-agent")
-    if not device:
-        device = "Could not be determined"
-
-    DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
-
-    time = datetime.now(timezone.utc)
-    time_format = time.strftime(DATETIME_FORMATER)
-
-    await request.app.state.redis.enqueue_job(
-        "send_email_task",
-        to_email=user.email,
-        subject="Password Reset",
-        template_name="password_reset.html",
-        context={
-            "device": device,
-            "date": time_format,
-            "firstname": user.firstname,
-            "reset_url": reset_url,
-        },
-        _queue_name="high_priority"
-    )
-
-    return {
-        "detail": "A password reset link has been sent to the provided email, check your email"
-    }
-
-
-
+  queue_email(
+    session=session,
+    to_email=user.email,
+    subject="Reset your Sunsowt password",
+    template_name="password_reset.html",
+    context={
+      **request_details,
+      "request_date": request_details["date"],
+      "firstname": user.firstname,
+      "reset_url": reset_url,
+    },
+  )
+  session.add(user)
+  session.commit()
+  return {"detail": _RESET_MESSAGE}
 
 
 @router.post("/setup-password")
-async def set_user_password(
-    request: Request,
-    session: SessionDep,
-    payload: SetPasswordIn
-): 
-    
-    hashed_token = hashlib.sha256(
-        payload.token.encode()
-    ).hexdigest()
+@limiter.limit("10/5 minutes")
+def set_user_password(
+  request: Request, response: Response, session: SessionDep, payload: SetPasswordIn
+) -> dict[str, str]:
+  hashed_token = hashlib.sha256(payload.token.encode()).hexdigest()
+  user = session.exec(select(User).where(User.password_setup_token == hashed_token)).first()
+  now = datetime.now(UTC)
 
-    user = session.exec(
-        select(User)
-        .where(User.password_setup_token == hashed_token)
-    ).first()
+  if (
+    user is None
+    or user.is_disabled
+    or user.password_setup_token_expires_at is None
+    or as_utc(user.password_setup_token_expires_at) <= now
+  ):
+    raise HTTPException(status_code=400, detail="Invalid or expired password reset link")
 
-    if not user:
-        raise HTTPException(
-            detail="invalid token",
-            status_code=status.HTTP_400_BAD_REQUEST
-        )   
-    
-    if not user.password_setup_token_expires_at:
-        raise HTTPException(
-            detail="invalid token",
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
-    
-    if datetime.now(UTC) > user.password_setup_token_expires_at:
-        raise HTTPException(
-            detail="token expired",
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
-    
-    user.hashed_password = security.get_hashed_password(payload.password)
+  # Matching the token and version in the UPDATE makes simultaneous reuse fail.
+  result = session.execute(
+    update(User)
+    .where(
+      User.id == user.id,
+      User.password_setup_token == hashed_token,
+      User.auth_version == user.auth_version,
+      User.password_setup_token_expires_at > now,
+      User.is_disabled == False,  # noqa: E712
+    )
+    .values(
+      hashed_password=security.get_hashed_password(payload.password),
+      password_setup_token=None,
+      password_setup_token_expires_at=None,
+      password_is_set=True,
+      auth_version=User.auth_version + 1,
+    )
+    .execution_options(synchronize_session=False),
+  )
 
-    user.password_setup_token = None
-    user.password_setup_token_expires_at = None 
-    user.password_is_set = True
+  if result.rowcount != 1:
+    session.rollback()
+    raise HTTPException(
+      status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired password reset link"
+    )
 
-    try:
-        session.add(user)
-        session.commit()
+  details = _request_details(request)
+  _queue_optional_email(
+    session,
+    to_email=user.email,
+    subject="Your Sunsowt password was changed",
+    template_name="password_reset_successful.html",
+    context={
+      **details,
+      "firstname": user.firstname,
+      "reset_time": details["date"],
+      "setup_time": details["date"],
+      "login_url": f"{settings.FRONTEND_HOST.rstrip('/')}/auth/login",
+      "current_year": now.year,
+    },
+  )
 
-        device = request.headers.get("user-agent")
-        if not device:
-            device = "Could not be determined"
-
-        DATETIME_FORMATER = "%A, %B %d, %Y at %H:%M:%S"
-
-        time = datetime.now(timezone.utc)
-        time_format = time.strftime(DATETIME_FORMATER)
-        login_url = FRONTEND_URL + '/auth/login' # type: ignore
-
-        context = {
-            "firstname": user.firstname,
-            "device": device,
-            "reset_time": time_format,
-            "login_url": login_url,
-            "current_year": time.year
-        }
-
-        await request.app.state.redis.enqueue_job(
-            "send_email_task",
-            to_email=user.email,
-            subject="Password reset Successful",
-            template_name="password_setup_successful.html",
-            context=context,
-            _queue_name="high_priority"
-        )
-
-    except Exception as e:
-        print(e)
-        raise HTTPException(
-            detail="sorry an error occured, try again later",
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
-
-    return {
-        "message": "password retset successful"
-    }
+  session.commit()
+  return {"message": "Password updated. Sign in with your new password."}
