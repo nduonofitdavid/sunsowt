@@ -103,7 +103,7 @@ export default function EmailsPage() {
           </label>
           <select
             className={adminInput}
-            id="delivery-state-filter"
+            id="delivery-state-filter text-sm"
             value={state}
             onChange={(event) => {
               setState(event.target.value);
