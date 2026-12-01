@@ -133,8 +133,8 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
           </label>
           {signup && (
             <p id="password-help" className="muted text-xs">
-              Use at least 12 characters. The maximum is 72 UTF-8 bytes; a long,
-              unique passphrase works well.
+              Use at least 12 characters.
+              A unique passphrase works well.
             </p>
           )}
           {(error || sessionError) && (
