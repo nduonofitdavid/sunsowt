@@ -34,7 +34,7 @@ const Collaborate = () => (
           height={1280}
           className="h-80 w-full rounded-3xl object-cover object-[center_40%] sm:h-[460px]"
         />
-        <div className="flex flex-col justify-between rounded-3xl bg-primary p-7 sm:p-9">
+        <div className="flex flex-col justify-between rounded-3xl bg-primary text-ink p-7 sm:p-9">
           <MoveUpRight size={40} strokeWidth={1.25} aria-hidden="true" />
           <p className="mt-10 font-display text-2xl leading-[1.15] tracking-tight lg:text-3xl">
             Be part of
@@ -48,7 +48,7 @@ const Collaborate = () => (
         </div>
       </div>
     </section>
-    <section className="border-t border-ink/10">
+    <section className="border-t border-foreground/10">
       <div className="page-shell section-space">
         <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
@@ -68,7 +68,7 @@ const Collaborate = () => (
           {partnershipTiers.map((tier, index) => (
             <article
               key={tier.id}
-              className={`flex flex-col rounded-3xl border p-7 sm:p-9 ${index === 1 ? "border-ink bg-ink text-cream" : "border-ink/10 bg-white/50"}`}
+              className={`flex flex-col rounded-3xl border p-7 sm:p-9 ${index === 1 ? "border-ink bg-ink text-cream" : "border-foreground/10 bg-surface/70"}`}
             >
               <div className="mb-10">
                 <span
@@ -79,7 +79,7 @@ const Collaborate = () => (
               </div>
               <h3 className="text-xl tracking-tight">{tier.title}</h3>
               <p
-                className={`mt-4 min-h-20 text-sm leading-7 ${index === 1 ? "text-white/65" : "text-ink/60"}`}
+                className={`mt-4 min-h-20 text-sm leading-7 ${index === 1 ? "text-white/65" : "text-foreground/60"}`}
               >
                 {tier.description}
               </p>
@@ -112,7 +112,7 @@ const Collaborate = () => (
         </div>
       </div>
     </section>
-    <section className="bg-[#eae7df]">
+    <section className="bg-surface-muted">
       <div className="page-shell section-space grid gap-8 md:grid-cols-2 md:items-center">
         <h2 className="section-heading">
           Have something

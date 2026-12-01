@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, ScanLine } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import { api, errorMessage, formatDate } from "../lib/api";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { isResourceId } from "../lib/resource-id";
+import NotFound from "./notfound.page";
+import { feedbackError, feedbackSuccess, feedbackWarning } from "../lib/ui-styles";
 
 interface AdmissionTicket {
   id: string;
@@ -27,15 +31,22 @@ function CheckInTicket({ id }: { id: string }) {
     data: ticket,
     loading,
     error,
+    errorStatus,
     reload,
   } = useApiResource<AdmissionTicket>(
     `/admin/tickets/${encodeURIComponent(id)}`,
   );
+  usePageTitle(ticket ? `${ticket.event_title} · Verify admission` : undefined);
   const [busy, setBusy] = useState(false);
   const [checkInError, setCheckInError] = useState("");
   const [checkedInAt, setCheckedInAt] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const eventEnded = ticket
-    ? new Date(ticket.event_end_date).getTime() <= Date.now()
+    ? new Date(ticket.event_end_date).getTime() <= now
     : false;
   const unavailable = ticket
     ? !ticket.is_event_active || !ticket.is_payment_successful || eventEnded
@@ -64,9 +75,10 @@ function CheckInTicket({ id }: { id: string }) {
       setBusy(false);
     }
   };
+  if (errorStatus === 404) return <NotFound title="This ticket couldn’t be found." message="Ask the guest to open the QR code in their Sunsowt account, or return to the scanner to verify another ticket." backTo="/admin/scan" backLabel="Scan another ticket" />;
   return (
     <section className="page-shell section-space">
-      <div className="mx-auto max-w-lg rounded-3xl bg-white p-6 sm:p-9">
+      <div className="mx-auto max-w-lg rounded-3xl bg-surface p-6 sm:p-9">
         <ScanLine
           size={30}
           className="mb-6 text-deep-primary"
@@ -113,17 +125,17 @@ function CheckInTicket({ id }: { id: string }) {
           <>
             <dl className="mt-7 space-y-5 text-sm">
               <div>
-                <dt className="text-xs text-ink/55">Guest</dt>
+                <dt className="text-xs text-foreground/55">Guest</dt>
                 <dd className="mt-1.5 font-display">
                   {ticket.attendee_firstname || "Guest"}{" "}
                   {ticket.attendee_lastname}
-                  <span className="mt-1 block break-all text-xs text-ink/60">
+                  <span className="mt-1 block break-all text-xs text-foreground/60">
                     {ticket.attendee_email}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/55">Event</dt>
+                <dt className="text-xs text-foreground/55">Event</dt>
                 <dd className="mt-1.5 font-display">
                   {ticket.event_title}
                   <span className="muted mt-1 block text-xs">
@@ -134,13 +146,13 @@ function CheckInTicket({ id }: { id: string }) {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/55">Admission</dt>
+                <dt className="text-xs text-foreground/55">Admission</dt>
                 <dd className="mt-1.5 font-display">
                   {ticket.ticket_type} · 1 person
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-ink/55">Ticket ID</dt>
+                <dt className="text-xs text-foreground/55">Ticket ID</dt>
                 <dd className="mt-1.5 break-all font-display text-xs">
                   {ticket.id}
                 </dd>
@@ -149,7 +161,7 @@ function CheckInTicket({ id }: { id: string }) {
             {checkedInAt ? (
               <p
                 role="status"
-                className="mt-7 flex items-start gap-3 rounded-xl bg-green-50 p-4 text-sm leading-6 text-green-900"
+                className={`${feedbackSuccess} mt-7 flex items-start gap-3 rounded-xl border p-4 text-sm leading-6`}
               >
                 <CheckCircle2
                   size={20}
@@ -161,14 +173,14 @@ function CheckInTicket({ id }: { id: string }) {
             ) : ticket.revoked ? (
               <p
                 role="alert"
-                className="mt-7 rounded-xl bg-red-50 p-4 text-sm text-red-800"
+                className={`${feedbackError} mt-7 rounded-xl border p-4 text-sm`}
               >
                 This ticket has been revoked. Do not admit using this ticket.
               </p>
             ) : ticket.already_used ? (
               <p
                 role="alert"
-                className="mt-7 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900"
+                className={`${feedbackWarning} mt-7 rounded-xl border p-4 text-sm leading-6`}
               >
                 This ticket has already been checked in
                 {ticket.checked_in_at
@@ -179,7 +191,7 @@ function CheckInTicket({ id }: { id: string }) {
             ) : unavailable ? (
               <p
                 role="alert"
-                className="mt-7 rounded-xl bg-red-50 p-4 text-sm leading-6 text-red-800"
+                className={`${feedbackError} mt-7 rounded-xl border p-4 text-sm leading-6`}
               >
                 {!ticket.is_payment_successful
                   ? "This ticket does not have a confirmed payment."
@@ -197,7 +209,7 @@ function CheckInTicket({ id }: { id: string }) {
                 {checkInError && (
                   <p
                     role="alert"
-                    className="mt-5 rounded-xl bg-red-50 p-4 text-sm leading-6 text-red-800"
+                    className={`${feedbackError} mt-5 rounded-xl border p-4 text-sm leading-6`}
                   >
                     {checkInError}
                   </p>
@@ -221,5 +233,6 @@ function CheckInTicket({ id }: { id: string }) {
 
 export default function CheckInPage() {
   const { id } = useParams();
+  if (!isResourceId(id)) return <NotFound title="This ticket link isn’t valid." message="Scan the QR code on the guest’s Sunsowt ticket, or enter its complete ticket ID." backTo="/admin/scan" backLabel="Open ticket scanner" />;
   return <CheckInTicket key={id} id={id || ""} />;
 }

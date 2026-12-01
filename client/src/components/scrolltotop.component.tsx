@@ -1,25 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { previousEvents } from "../lib/events";
-
-const pageTitles: Record<string, string> = {
-  "/": "Good nights. Great stories.",
-  "/events": "Events & tickets",
-  "/about": "Our story",
-  "/collaborate": "Collaborate",
-  "/contact-us": "Contact",
-};
+import { formatPageTitle, getPageTitle } from "../lib/page-titles";
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation();
   const previousPath = useRef(pathname);
 
+  useLayoutEffect(() => {
+    document.title = formatPageTitle(getPageTitle(pathname));
+  }, [pathname]);
+
   useEffect(() => {
-    const event = previousEvents.find(
-      (item) => pathname === `/events/${item.id}`,
-    );
-    const title = pageTitles[pathname] ?? event?.title ?? "Page not found";
-    document.title = `${title} | Sunsowt Entertainment`;
     const frame = window.requestAnimationFrame(() => {
       const target = hash ? document.getElementById(hash.slice(1)) : null;
       if (target) target.scrollIntoView();

@@ -2,18 +2,22 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
-import { useAuth } from "../contexts/auth.context";
+import { useAuth } from "../hooks/useAuth";
 import { api, errorMessage, jsonBody } from "../lib/api";
+import { cardSurface, feedbackError } from "../lib/ui-styles";
 
 export default function AuthPage({ signup = false }: { signup?: boolean }) {
-  const { signIn, status, error: sessionError } = useAuth();
+  const { signIn, status, user, error: sessionError } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const candidate = params.get("next") || "/account";
+  const candidate =
+    params.get("next") || (user?.is_admin ? "/admin" : "/account");
   const next =
     candidate.startsWith("/") &&
     !candidate.startsWith("//") &&
-    !candidate.includes("\\") &&
+    !Array.from(candidate).some(
+      (character) => character === "\\" || character.charCodeAt(0) <= 32,
+    ) &&
     !candidate.startsWith("/auth/")
       ? candidate
       : "/account";
@@ -42,8 +46,11 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
         );
         setCreated(true);
       }
-      await signIn(email, password);
-      navigate(next, { replace: true });
+      const account = await signIn(email, password);
+      navigate(
+        params.has("next") ? next : account.is_admin ? "/admin" : "/account",
+        { replace: true },
+      );
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -61,7 +68,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
           Your next night out, all in one place. Book events, keep your tickets
           close, and find your purchase history.
         </p>
-        <div className="mt-8 flex items-start gap-3 rounded-2xl bg-white/60 p-5 text-xs leading-6">
+        <div className="mt-8 flex items-start gap-3 rounded-2xl bg-surface/60 p-5 text-xs leading-6">
           <LockKeyhole
             size={20}
             className="mt-0.5 shrink-0 text-deep-primary"
@@ -73,7 +80,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
           </p>
         </div>
       </div>
-      <div className="rounded-3xl bg-white p-6 sm:p-9">
+      <div className={`${cardSurface} rounded-3xl p-6 sm:p-9`}>
         <h2 className="text-2xl">{signup ? "Create an account" : "Sign in"}</h2>
         <form onSubmit={submit} className="mt-7 space-y-5">
           {signup && (
@@ -133,7 +140,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
           {(error || sessionError) && (
             <p
               role="alert"
-              className="rounded-xl bg-red-50 p-4 text-sm leading-6 text-red-800"
+              className={`${feedbackError} rounded-xl border p-4 text-sm leading-6`}
             >
               {error || sessionError}
               {created && " Your account was created. Sign in to continue."}
@@ -163,12 +170,11 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
         </p>
         {!signup && (
           <p className="muted mt-5 text-xs">
-            Password recovery by email is not available yet.{" "}
             <Link
-              to="/contact-us"
+              to="/auth/forgot-password"
               className="text-deep-primary underline underline-offset-4"
             >
-              Contact us for help.
+              Forgot your password?
             </Link>
           </p>
         )}

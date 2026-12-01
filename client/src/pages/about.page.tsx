@@ -1,11 +1,4 @@
-import {
-  ArrowUpRight,
-  AudioLines,
-  Building2,
-  ChevronDown,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, AudioLines, Building2, ChevronDown, Lightbulb, Megaphone, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { assets } from "../assets/assets";
 import ScrollStack from "../components/scrollstack.component";
@@ -52,7 +45,7 @@ const chapters: StoryPanelProps[] = [
     compactDescription:
       "The lights, the space, and the details that bring the night to life.",
     caption: "Every detail, in service of the feeling.",
-    icon: Sparkles,
+    icon: Lightbulb,
     image: assets.rednightdance,
     imageAlt: "Guests dancing together under warm red lights",
     tone: "soft",
@@ -73,7 +66,7 @@ const services = [
   {
     title: "Brand parties & activations",
     text: "Parties that bring brands into nightlife through music, culture, and the energy of the crowd.",
-    icon: Sparkles,
+    icon: Megaphone,
   },
   {
     title: "Event planning & hosting",
@@ -156,7 +149,7 @@ const About = () => {
         </div>
       </section>
 
-      <section className="bg-[#eae7df]" aria-labelledby="event-formats-title">
+      <section className="bg-surface-muted" aria-labelledby="event-formats-title">
         <div className="page-shell section-space grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
           <div data-reveal>
             <Building2
@@ -184,7 +177,7 @@ const About = () => {
               <details
                 key={title}
                 open={index === 0}
-                className="group rounded-2xl bg-white/65 p-5 sm:p-6"
+                className="group rounded-2xl bg-surface/65 p-5 sm:p-6"
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
                   <span className="flex items-center gap-3">
@@ -201,7 +194,7 @@ const About = () => {
                   <ChevronDown
                     size={18}
                     aria-hidden="true"
-                    className="shrink-0 text-ink/60 transition-transform duration-300 group-open:rotate-180"
+                    className="shrink-0 text-foreground/60 transition-transform duration-300 group-open:rotate-180"
                   />
                 </summary>
                 <p className="muted mt-3 text-[13px] sm:pl-8">{text}</p>

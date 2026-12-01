@@ -44,14 +44,7 @@ def _request_details(request: Request) -> dict[str, str]:
   }
 
 
-def _complete_login(
-  session: SessionDep,
-  user: User,
-  version: int,
-  old_hash: str,
-  new_hash: str,
-  request_details: dict[str, str],
-) -> Token:
+def _complete_login(session: SessionDep, user: User, version: int, old_hash: str, new_hash: str, request_details: dict[str, str]) -> Token:
   user_id = user.id
   result = session.execute(
     update(User)
@@ -75,7 +68,7 @@ def _complete_login(
     to_email=user.email,
     subject="Login detected",
     template_name="login.html",
-    context=request_details,
+    context={**request_details, "firstname": user.firstname},
   )
 
   session.commit()
@@ -84,12 +77,7 @@ def _complete_login(
 
 @router.post("/login/access-token", response_model=Token)
 @limiter.limit("10/minute")
-async def login(
-  request: Request,
-  response: Response,
-  session: SessionDep,
-  form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
-) -> Token:
+async def login(request: Request, response: Response, session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]) -> Token:
   user = await crud.authenticate(
     session=session, email=form_data.username, password=form_data.password
   )
@@ -117,20 +105,14 @@ def read_me(current_user: CurrentUser) -> User:
 
 @router.post("/logout")
 @limiter.limit("20/minute")
-def logout(
-  request: Request, response: Response, session: SessionDep, user: CurrentUser
-) -> dict[str, str]:
+def logout(request: Request, response: Response, session: SessionDep, user: CurrentUser) -> dict[str, str]:
   # Revoke every issued access token, including copies on other devices.
   session.execute(update(User).where(User.id == user.id).values(auth_version=User.auth_version + 1))
   session.commit()
   return {"message": "Signed out of all devices"}
 
 
-@router.post(
-  "/sign-up",
-  response_model=UserOut,
-  status_code=status.HTTP_201_CREATED,
-)
+@router.post("/sign-up", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 def sign_up(request: Request, response: Response, session: SessionDep, user: UserIn) -> User:
   email = str(user.email).lower()
@@ -175,9 +157,7 @@ def sign_up(request: Request, response: Response, session: SessionDep, user: Use
 
 @router.post("/reset-password")
 @limiter.limit("5/5 minutes")
-def reset_user_password(
-  request: Request, response: Response, session: SessionDep, payload: PasswordResetIn
-) -> dict[str, str]:
+def reset_user_password(request: Request, response: Response, session: SessionDep, payload: PasswordResetIn) -> dict[str, str]:
   # Check availability before lookup so a missing email provider cannot disclose accounts.
   ensure_notifications_configured()
   user = get_user(session, str(payload.email))
@@ -186,7 +166,9 @@ def reset_user_password(
 
   token = secrets.token_urlsafe(48)
   user.password_setup_token = hashlib.sha256(token.encode()).hexdigest()
-  user.password_setup_token_expires_at = datetime.now(UTC) + timedelta(hours=1)
+  user.password_setup_token_expires_at = datetime.now(UTC) + timedelta(
+    hours=settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS
+  )
   reset_url = (
     f"{settings.FRONTEND_HOST.rstrip('/')}/auth/password-reset?" f"{urlencode({'token': token})}"
   )
@@ -211,9 +193,7 @@ def reset_user_password(
 
 @router.post("/setup-password")
 @limiter.limit("10/5 minutes")
-def set_user_password(
-  request: Request, response: Response, session: SessionDep, payload: SetPasswordIn
-) -> dict[str, str]:
+def set_user_password(request: Request, response: Response, session: SessionDep, payload: SetPasswordIn) -> dict[str, str]:
   hashed_token = hashlib.sha256(payload.token.encode()).hexdigest()
   user = session.exec(select(User).where(User.password_setup_token == hashed_token)).first()
   now = datetime.now(UTC)

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Asterisk } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Brand from "./brand.component";
 
@@ -61,10 +61,7 @@ const Footer = () => (
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 py-6 text-[11px] text-white/55">
         <p>© {new Date().getFullYear()} Sunsowt Entertainment</p>
-        <p className="flex items-center gap-2 font-display">
-          <Asterisk size={15} className="text-primary" aria-hidden="true" />{" "}
-          Made for the moment.
-        </p>
+        <p className="font-display">Made for the moment.</p>
       </div>
     </div>
   </footer>

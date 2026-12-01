@@ -12,8 +12,8 @@ const themes = {
     accent: "lg:text-ink",
   },
   soft: {
-    surface: "lg:bg-[#eae7df] lg:text-ink",
-    muted: "lg:text-ink/65",
+    surface: "lg:bg-surface-muted lg:text-foreground",
+    muted: "lg:text-foreground/65",
     accent: "lg:text-deep-primary",
   },
 };
@@ -49,7 +49,7 @@ const StoryPanel = ({
 
   return (
     <article
-      className={`group relative grid grid-cols-[84px_minmax(0,1fr)] items-start gap-4 text-ink sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6 md:grid-cols-[176px_minmax(0,1fr)] lg:min-h-[500px] lg:grid-cols-2 lg:items-stretch lg:gap-0 lg:overflow-hidden lg:rounded-3xl ${theme.surface}`}
+      className={`group relative grid grid-cols-[84px_minmax(0,1fr)] items-start gap-4 text-foreground sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-6 md:grid-cols-[176px_minmax(0,1fr)] lg:min-h-[500px] lg:grid-cols-2 lg:items-stretch lg:gap-0 lg:overflow-hidden lg:rounded-3xl ${theme.surface}`}
     >
       <div className="overflow-hidden rounded-xl lg:order-2 lg:rounded-none">
         <img
@@ -84,7 +84,7 @@ const StoryPanel = ({
             <span className="hidden lg:inline">{title}</span>
           </h3>
           <p
-            className={`mt-2 text-[13px] leading-[1.65] text-ink/75 sm:max-w-md sm:text-sm sm:leading-6 lg:mt-4 lg:max-w-sm lg:text-[13px] ${theme.muted}`}
+            className={`mt-2 text-[13px] leading-[1.65] text-foreground/75 sm:max-w-md sm:text-sm sm:leading-6 lg:mt-4 lg:max-w-sm lg:text-[13px] ${theme.muted}`}
           >
             <span className="lg:hidden">{compactDescription}</span>
             <span className="hidden lg:inline">{description}</span>

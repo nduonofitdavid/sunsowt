@@ -38,8 +38,15 @@ Settings read `app/.env` relative to the application directory, regardless of th
 | `PAYMENT_RESERVATION_MINUTES` | How long pending orders hold inventory | `30` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional profile image upload integration | Unset |
 | `ADMIN_USER` | Optional JSON bootstrap account with `firstname`, `lastname`, `username`, `email`, `password` | Unset; no automatic admin required |
+| `MAILGUN_API_KEY` | Private sending API key | Unset; email sending disabled |
+| `MAILGUN_SANDBOX_DOMAIN` | Mailgun sending domain; `MAILGUN_DOMAIN` takes precedence for a custom domain | Unset |
+| `MAILGUN_BASE_URL` | Official US or EU Mailgun API URL | `https://api.mailgun.net` |
+| `EMAILS_FROM_EMAIL`, `EMAILS_FROM_NAME` | Optional sender identity | `postmaster@<domain>`, `Sunsowt` |
+| `MAILGUN_BACKGROUND_DISPATCH` | Drain due mail inside a persistent web process | `true` |
+| `MAILGUN_POLL_SECONDS` | Delay between outbox batches | `30` |
+| `EMAIL_RESET_TOKEN_EXPIRE_HOURS` | Single-use password reset lifetime | `1` |
 
-Production requires HTTPS for the frontend, a persistent secret, and enabled SlowAPI with a shared `redis://` or `rediss://` storage URI. Redis is used only for rate counters; there is no ARQ worker or email queue infrastructure to run. Memory counters are suitable for a single development process. When using a reverse proxy, configure Uvicorn's trusted proxy addresses to obtain the actual client IP; arbitrary forwarded headers are not trusted by application code.
+Production requires HTTPS for the frontend, a persistent secret, and enabled SlowAPI with a shared `redis://` or `rediss://` storage URI. Redis is used only for rate counters; there is no ARQ worker to run. Email work is stored in PostgreSQL and processed after responses and by a small periodic dispatcher. Memory counters are suitable for a single development process. When using a reverse proxy, configure Uvicorn's trusted proxy addresses to obtain the actual client IP; arbitrary forwarded headers are not trusted by application code.
 
 PostgreSQL URLs use the installed Psycopg2 driver. SSL defaults to `sslmode=require`; stronger explicit verification settings are preserved, and production rejects TLS downgrade modes. Keep the connection pool within your Supabase connection allowance across all API workers.
 
@@ -103,6 +110,18 @@ An authenticated purchase belongs to the signed-in buyer, even when attendees ha
 
 Revoked, used, expired, inactive-event, and unpaid tickets cannot be downloaded for admission or checked in. Reissuing is an explicit revoked-to-issued transition on the same ticket identity; it does not rotate the admission code. One successful check-in remains enforced.
 
+`GET /api/v1/users/my-stats` returns the signed-in account's `total_spent`,
+`events_attended`, `tickets_count`, and `upcoming_events`. Spending sums successful
+orders once; attendance counts distinct checked-in events. Upcoming events count
+distinct active future events with an unused, unrevoked paid ticket.
+
+`PUT /api/v1/users/edit-profile` accepts multipart `firstname` and `lastname`,
+optional `username`, and either `profile_image` or `remove_profile_image=true`.
+Usernames normalize to lowercase, start with a letter or number, and contain
+3–50 letters, numbers, dots, underscores, or hyphens. Duplicate usernames return
+`409`. Images are decoded and validated as JPEG, PNG, or WebP, limited to 5 MiB,
+and uploaded through Cloudinary. Profile updates cannot change administrator roles.
+
 ## Payment states
 
 | Value | State | Meaning |
@@ -117,7 +136,44 @@ A paid order with no remaining capacity is recorded for review, rather than over
 
 ## Email delivery
 
-Mailgun integration is deferred. There are no SMTP credentials, outbound email calls, ARQ tasks, or background email workers. Core account and payment changes can save a pending notification intent in the same database transaction; nothing is dispatched yet. Password-reset requests and ticket resend requests return an honest `503` while delivery is unavailable. Single-use reset-token validation, expiry, and session invalidation are implemented for the future delivery adapter.
+Mailgun sends welcome/login notices, reset links and confirmations, ticket emails, and revoke/reissue notices using the existing branded HTML templates. Configure the three Mailgun variables above; the key remains redacted and requests use only the official HTTPS US/EU API endpoints. Without configuration, account and payment actions remain available; explicit reset/resend requests return `503`.
+
+Business changes and email intent commit atomically. Sending uses independent database sessions after the response, with PostgreSQL leases coordinating dispatch across processes. Request connections close before provider calls. Transient network/429/server failures retry with exponential backoff, up to six attempts. Invalid recipients/content and provider rejection stop for administrator review. A persistent process drains due work periodically; disable `MAILGUN_BACKGROUND_DISPATCH` on serverless hosts and schedule bounded drains instead. No Redis email queue or ARQ process is needed.
+
+Read-only requests do not schedule email work. Both response-triggered delivery and
+the periodic dispatcher use the asyncio executor, keeping slow provider requests
+out of FastAPI's AnyIO worker pool for routes and database dependencies. Ticket
+emails consistently display event dates and times in Lagos time (WAT).
+
+Ticket QR attachments are generated locally and use the same private staff verification URL as account downloads. Delivery checks that tickets and reset links remain valid. Template data is escaped; click/open tracking is disabled. Reset context is removed after provider acceptance. Provider acceptance is tracked separately from actual inbox delivery, and delivery/bounce webhooks are not implemented. A process crash after Mailgun accepts but before recording its receipt can cause a duplicate email; stable message IDs aid correlation without claiming exactly-once delivery.
+
+Mailgun sandbox domains send only to authorized recipients. Use a verified custom domain for production customer emails. See [DEPLOYMENT.md](../DEPLOYMENT.md) for host settings, migration and frontend connection steps.
+
+## Request latency
+
+Rate limiting uses SlowAPI's ASGI middleware. Synchronous database reads and QR
+generation run in FastAPI's request workers; profile updates release their read
+connection before password hashing or image uploads. Payment routes release the
+database connection before waiting for Paystack. The safety middleware does not
+read GET request bodies.
+
+Responses include `Server-Timing: app;dur=...` in milliseconds, covering application
+processing through response headers, including rate limiting. Compare this value
+with the browser's network timing to distinguish backend processing from DNS,
+connection, and download delays. It excludes post-response email delivery. Slow
+Supabase queries, an exhausted connection pool, or a distant/unavailable Redis
+host can still delay requests; the header helps investigate these rather than
+assuming middleware is the sole cause.
+
+## Administrator dashboard
+
+Sign in with an active administrator account and open `/admin` on the frontend. Normal users cannot access administrator endpoints. The dashboard provides overview totals and recent activity, event creation/editing/pricing, ticket admission and revoke/reissue actions, transaction reports, account disable/restore, and outbox delivery/retry controls. Event disabling retains all history. Notification lists expose delivery metadata without private template context, reset tokens, or provider response bodies.
+
+When `ADMIN_USER` is configured, startup grants administrator access to that
+email's existing account as well as newly created bootstrap accounts. Existing
+passwords, profile details, and disabled status are preserved. Restart the backend
+after configuring this identity; the frontend refreshes permissions when opening
+the dashboard and when returning to the browser tab.
 
 ## Verification
 

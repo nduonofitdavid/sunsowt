@@ -2,6 +2,7 @@
 
 import secrets
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from app.core.datetime import as_utc
 
@@ -22,8 +23,6 @@ def generate_ticket_context(
   ticket_class: str,
   purchase_date: datetime | None,
 ):
-  from zoneinfo import ZoneInfo
-
   lagos = ZoneInfo("Africa/Lagos")
   return {
     "event_image": event_img,

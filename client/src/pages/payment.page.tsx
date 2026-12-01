@@ -2,6 +2,7 @@ import { ArrowUpRight, CheckCircle2, Clock3, CircleAlert } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { PaymentResult } from "../lib/api";
+import { cardSurface } from "../lib/ui-styles";
 
 export default function PaymentPage() {
   const [params] = useSearchParams();
@@ -21,7 +22,9 @@ export default function PaymentPage() {
         : CircleAlert;
   return (
     <section className="page-shell section-space">
-      <div className="mx-auto max-w-xl rounded-3xl bg-white p-6 sm:p-10">
+      <div
+        className={`${cardSurface} mx-auto max-w-xl rounded-3xl p-6 sm:p-10`}
+      >
         <Icon
           size={34}
           strokeWidth={1.5}
@@ -68,7 +71,7 @@ export default function PaymentPage() {
                 <li key={ticket.id}>
                   <Link
                     to={`/account/tickets/${ticket.id}`}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-cream px-4 py-3 font-display text-sm"
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-3 font-display text-sm"
                   >
                     Open ticket {index + 1}
                     <ArrowUpRight size={17} aria-hidden="true" />
@@ -109,7 +112,7 @@ export default function PaymentPage() {
           </p>
         )}
         {validReference && (
-          <p className="mt-6 break-all font-display text-[11px] leading-5 text-ink/55">
+          <p className="mt-6 break-all font-display text-[11px] leading-5 text-foreground/55">
             Reference: {validReference}
           </p>
         )}

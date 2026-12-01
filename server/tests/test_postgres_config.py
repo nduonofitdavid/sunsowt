@@ -33,6 +33,42 @@ def test_legacy_direct_setting_remains_usable(monkeypatch):
   assert settings.database_url.host == "db.example.supabase.co"
 
 
+@pytest.mark.parametrize("suffix", ["", "/v3", "/v3/sandbox.example.com/messages"])
+def test_mailgun_settings_support_dashboard_urls_without_exposing_keys(suffix):
+  settings = Settings(
+    _env_file=None,
+    ENVIRONMENT="test",
+    SECRET_KEY=TEST_SECRET,
+    SUPABASE_CONNECTION_STRING=SUPABASE_URL,
+    MAILGUN_API_KEY="private-mailgun-fixture-key",
+    MAILGUN_SANDBOX_DOMAIN="sandbox.example.com",
+    MAILGUN_BASE_URL=f"https://api.eu.mailgun.net{suffix}",
+  )
+  assert settings.emails_enabled is True
+  assert settings.MAILGUN_BASE_URL == "https://api.eu.mailgun.net"
+  assert settings.EMAILS_FROM_EMAIL == "postmaster@sandbox.example.com"
+  assert "private-mailgun-fixture-key" not in repr(settings)
+
+
+@pytest.mark.parametrize(
+  "url",
+  [
+    "http://api.mailgun.net",
+    "https://api.mailgun.net.evil.example",
+    "https://api.mailgun.net?redirect=elsewhere",
+  ],
+)
+def test_mailgun_configuration_cannot_send_credentials_to_other_endpoints(url):
+  with pytest.raises(ValidationError):
+    Settings(
+      _env_file=None,
+      ENVIRONMENT="test",
+      SECRET_KEY=TEST_SECRET,
+      SUPABASE_CONNECTION_STRING=SUPABASE_URL,
+      MAILGUN_BASE_URL=url,
+    )
+
+
 @pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg2"])
 def test_supabase_direct_connections_use_postgresql_driver_and_tls(scheme):
   url = normalize_database_url(
