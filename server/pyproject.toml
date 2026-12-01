@@ -21,8 +21,8 @@ dependencies = [
     "sqlmodel>=0.0.38",
     "supabase>=2.33.0",
     "python-dotenv>=1.2.2",
-    "psycopg2==2.9.13",
     "minify-html>=0.18.1",
+    "psycopg2-binary>=2.9.13",
 ]
 
 [dependency-groups]
