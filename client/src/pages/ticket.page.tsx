@@ -1,54 +1,74 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Download, MapPin, Ticket } from "lucide-react";
+import { ArrowLeft, Download, Mail, MapPin, Ticket } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
-import { apiBlob, errorMessage, formatDate, formatMoney } from "../lib/api";
+import { api, apiBlob, errorMessage, formatDate, formatMoney } from "../lib/api";
 import type { AccountTicket } from "../lib/api";
-import { ticketStatuses } from "./account.page";
+import { ticketStatuses } from "../lib/ticket-status";
+import { cardSurface, feedbackError, feedbackSuccess } from "../lib/ui-styles";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { isResourceId } from "../lib/resource-id";
+import NotFound from "./notfound.page";
 
-export default function TicketPage() {
-  const { id } = useParams();
-  const {
-    data: ticket,
-    loading,
-    error,
-    reload,
-  } = useApiResource<AccountTicket>(
-    `/users/my-tickets/${encodeURIComponent(id || "")}`,
-  );
-  const [image, setImage] = useState("");
-  const [qrError, setQrError] = useState("");
+function TicketDetails({ id }: { id: string }) {
+  const {data: ticket, loading, error, errorStatus, reload} = useApiResource<AccountTicket>(`/users/my-tickets/${encodeURIComponent(id)}`);
+  usePageTitle(ticket ? `${ticket.event_title} · Your ticket` : undefined);
+  const [qr, setQr] = useState({ key: "", image: "", error: "" });
   const [qrAttempt, setQrAttempt] = useState(0);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailMessage, setEmailMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const ticketId = ticket?.ticket_id;
+  const ticketStatus = ticket?.status;
+  const qrKey = `${ticketId}:${ticketStatus}:${qrAttempt}`;
+  const image = qr.key === qrKey ? qr.image : "";
+  const qrError = qr.key === qrKey ? qr.error : "";
+
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl = "";
-    setImage("");
-    setQrError("");
-    if (ticket?.status === "issued") {
-      apiBlob(
-        `/users/my-tickets/${encodeURIComponent(ticket.ticket_id)}/qr`,
-        controller.signal,
-      )
-        .then((blob) => {
-          if (!controller.signal.aborted) {
-            objectUrl = URL.createObjectURL(blob);
-            setImage(objectUrl);
-          }
-        })
-        .catch((error) => {
-          if (!controller.signal.aborted) setQrError(errorMessage(error));
-        });
+    if (ticketId && ticketStatus === "issued") {
+      apiBlob(`/users/my-tickets/${encodeURIComponent(ticketId)}/qr`, controller.signal)
+      .then((blob) => {
+        if (!controller.signal.aborted) {
+          objectUrl = URL.createObjectURL(blob);
+          setQr({ key: qrKey, image: objectUrl, error: "" });
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setQr({ key: qrKey, image: "", error: errorMessage(error) });
+      });
     }
+
     return () => {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [ticket, qrAttempt]);
+  }, [ticketId, ticketStatus, qrKey]);
+
+  const resend = async () => {
+    if (!ticketId || emailBusy) return;
+    setEmailBusy(true);
+    setEmailError("");
+    setEmailMessage("");
+
+    try {
+      const result = await api<{ detail: string }>(`/users/resend-ticket?ticket_id=${encodeURIComponent(ticketId)}`, { method: "POST" });
+      setEmailMessage(result.detail);
+    } catch (error) {
+      setEmailError(errorMessage(error));
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  if (errorStatus === 404) return <NotFound title="We couldn’t find this ticket." message="This ticket isn’t available in your account. Open My tickets to see your purchases and available tickets." backTo="/account" backLabel="My tickets" />;
   return (
     <section className="page-shell section-space">
       <Link
         to="/account"
-        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-ink/65"
+        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-foreground/65"
       >
         <ArrowLeft size={17} aria-hidden="true" />
         My tickets
@@ -59,7 +79,7 @@ export default function TicketPage() {
         </p>
       )}
       {error && (
-        <div className="rounded-2xl bg-white p-6">
+        <div className={`${cardSurface} rounded-2xl p-6`}>
           <h1 className="text-xl">We couldn’t open this ticket.</h1>
           <p role="alert" className="muted mt-3 text-sm">
             {error}
@@ -74,7 +94,9 @@ export default function TicketPage() {
         </div>
       )}
       {ticket && (
-        <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl bg-white lg:grid-cols-[1fr_340px]">
+        <div
+          className={`${cardSurface} mx-auto grid max-w-5xl overflow-hidden rounded-3xl lg:grid-cols-[1fr_340px]`}
+        >
           <div>
             <img
               src={ticket.event_image}
@@ -94,47 +116,47 @@ export default function TicketPage() {
               </p>
               <dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-ink/55">Starts</dt>
+                  <dt className="text-xs text-foreground/55">Starts</dt>
                   <dd className="mt-1.5 font-display">
                     {formatDate(ticket.start_date)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink/55">Ends</dt>
+                  <dt className="text-xs text-foreground/55">Ends</dt>
                   <dd className="mt-1.5 font-display">
                     {formatDate(ticket.end_date)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink/55">Ticket</dt>
+                  <dt className="text-xs text-foreground/55">Ticket</dt>
                   <dd className="mt-1.5 font-display">
                     {ticket.ticket_type} · 1 admission
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink/55">Price</dt>
+                  <dt className="text-xs text-foreground/55">Price</dt>
                   <dd className="mt-1.5 font-display">
                     {formatMoney(ticket.total_price)}
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-ink/55">Ticket holder</dt>
+                  <dt className="text-xs text-foreground/55">Ticket holder</dt>
                   <dd className="mt-1.5 break-words font-display">
                     {ticket.attendee_firstname} {ticket.attendee_lastname}
-                    <span className="mt-1 block break-all text-xs text-ink/60">
+                    <span className="mt-1 block break-all text-xs text-foreground/60">
                       {ticket.attendee_email}
                     </span>
                   </dd>
                 </div>
               </dl>
-              <p className="mt-7 break-all text-[10px] leading-5 text-ink/50">
+              <p className="mt-7 break-all text-[10px] leading-5 text-foreground/50">
                 Ticket ID: {ticket.ticket_id}
                 <br />
                 Payment reference: {ticket.transaction_reference}
               </p>
             </div>
           </div>
-          <aside className="flex flex-col items-center justify-center bg-[#efede6] p-6 text-center sm:p-9">
+          <aside className="flex flex-col items-center justify-center bg-surface-muted p-6 text-center sm:p-9">
             <Ticket
               size={25}
               className="mb-5 text-deep-primary"
@@ -158,7 +180,7 @@ export default function TicketPage() {
                       alt="Your private ticket QR code for entry"
                       width={260}
                       height={260}
-                      className="mt-6 w-full max-w-[260px] rounded-xl bg-white p-2"
+                      className="mt-6 w-full max-w-[260px] rounded-xl bg-surface p-2"
                     />
                     <a
                       href={image}
@@ -168,6 +190,28 @@ export default function TicketPage() {
                       <Download size={16} aria-hidden="true" />
                       Download QR code
                     </a>
+                    <button
+                      type="button"
+                      onClick={() => void resend()}
+                      disabled={emailBusy}
+                      className="button-secondary mt-3 w-full text-xs disabled:opacity-60"
+                    >
+                      <Mail size={16} aria-hidden="true" />
+                      {emailBusy ? "Queueing email…" : "Email this ticket"}
+                    </button>
+                    {emailMessage && (
+                      <p role="status" className={`${feedbackSuccess} mt-3 rounded-xl border p-4 text-xs leading-6`}>
+                        {emailMessage}
+                      </p>
+                    )}
+                    {emailError && (
+                      <p
+                        role="alert"
+                        className={`${feedbackError} mt-3 rounded-xl border p-4 text-xs leading-6`}
+                      >
+                        {emailError}
+                      </p>
+                    )}
                   </>
                 ) : qrError ? (
                   <div className="mt-6">
@@ -204,4 +248,10 @@ export default function TicketPage() {
       )}
     </section>
   );
+}
+
+export default function TicketPage() {
+  const { id } = useParams();
+  if (!isResourceId(id)) return <NotFound title="We couldn’t find this ticket." message="Check the ticket link, or open your account to view your tickets." backTo="/account" backLabel="My tickets" />;
+  return <TicketDetails key={id} id={id || ""} />;
 }

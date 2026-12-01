@@ -11,11 +11,7 @@ from app.api.deps import SessionDep
 from app.core.datetime import as_utc
 from app.model import Event, EventResponse, EventType
 
-router = APIRouter(
-  prefix="/events",
-  tags=["events"],
-)
-
+router = APIRouter(prefix="/events", tags=["events"])
 
 def event_payload(event: Event, event_type_name: str) -> dict:
   """Keep catalogue and admin serialization consistent without exposing relations."""
@@ -37,13 +33,7 @@ def event_payload(event: Event, event_type_name: str) -> dict:
 
 
 @router.get("/", response_model=list[EventResponse])
-def get_all_events(
-  session: SessionDep,
-  title: str | None = Query(default=None, max_length=256),
-  event_type: str | None = Query(default=None, max_length=20),
-  offset: int = Query(default=0, ge=0),
-  limit: int = Query(default=100, ge=1, le=100),
-):
+def get_all_events(session: SessionDep, title: str | None = Query(default=None, max_length=256), event_type: str | None = Query(default=None, max_length=20), offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=100)):
   query = (
     select(Event, EventType.name)
     .join(EventType, EventType.id == Event.event_type)
@@ -55,6 +45,7 @@ def get_all_events(
     )
     .order_by(Event.start_date.asc(), Event.id.asc())
   )
+  
   if title and title.strip():
     query = query.where(Event.title.icontains(title.strip(), autoescape=True))
   if event_type and event_type.strip():

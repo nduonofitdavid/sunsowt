@@ -1,10 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  AudioLines,
-  Camera,
-  Ticket,
-} from "lucide-react";
+import { ArrowLeft, ArrowUpRight, AudioLines, Camera, Ticket, } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { assets } from "../assets/assets";
 import { previousEvents } from "../lib/events";
@@ -14,14 +8,14 @@ import NotFound from "./notfound.page";
 const Event = () => {
   const { id } = useParams();
   const event = previousEvents.find((item) => item.id === id);
-  if (!event) return <NotFound />;
+  if (!event) return <NotFound title="This event isn’t in the archive." message="We couldn’t find this event. Explore upcoming dates and previous Sunsowt nights instead." />;
   const related = previousEvents.filter((item) => item.id !== id);
   return (
     <>
       <section className="page-shell pt-9 pb-14 md:pt-12 md:pb-20">
         <Link
           to="/events"
-          className="mb-9 inline-flex min-h-11 items-center gap-2 font-display text-sm text-ink/60 hover:text-deep-primary"
+          className="mb-9 inline-flex min-h-11 items-center gap-2 font-display text-sm text-foreground/60 hover:text-deep-primary"
         >
           <ArrowLeft size={17} aria-hidden="true" />
           All events
@@ -49,7 +43,7 @@ const Event = () => {
             </span>
           </div>
           <aside
-            className="flex flex-col justify-between rounded-3xl bg-white/60 p-6 sm:p-9"
+            className="flex flex-col justify-between rounded-3xl bg-surface/60 p-6 sm:p-9"
             aria-labelledby="ticket-status-title"
           >
             <div>
@@ -70,7 +64,7 @@ const Event = () => {
               </p>
             </div>
             <div className="mt-10 pt-2">
-              <p className="mb-5 flex items-center gap-2 font-display text-xs text-ink/60">
+              <p className="mb-5 flex items-center gap-2 font-display text-xs text-foreground/60">
                 <span className="size-2 rounded-full bg-ink/25" />
                 Archived · Ticket sales closed
               </p>
@@ -85,7 +79,7 @@ const Event = () => {
           </aside>
         </div>
       </section>
-      <section className="bg-[#eae7df]">
+      <section className="bg-surface-muted">
         <div className="page-shell section-space grid gap-12 lg:grid-cols-2 lg:gap-20">
           <div>
             <p className="eyebrow mb-5">Previous event highlights</p>
@@ -100,11 +94,11 @@ const Event = () => {
               there.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <span className="flex items-center gap-2 rounded-full border border-ink/15 px-4 py-2 font-display text-xs">
+              <span className="flex items-center gap-2 rounded-full border border-foreground/15 px-4 py-2 font-display text-xs">
                 <AudioLines size={16} aria-hidden="true" />
                 Music & culture
               </span>
-              <span className="flex items-center gap-2 rounded-full border border-ink/15 px-4 py-2 font-display text-xs">
+              <span className="flex items-center gap-2 rounded-full border border-foreground/15 px-4 py-2 font-display text-xs">
                 <Camera size={16} aria-hidden="true" />
                 The photo library
               </span>

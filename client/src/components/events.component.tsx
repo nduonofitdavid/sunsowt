@@ -5,7 +5,7 @@ import EventCollection from "./eventcollection.component";
 
 const HomeEvents = () => (
   <section
-    className="page-shell section-space border-b border-ink/10"
+    className="page-shell section-space border-b border-foreground/10"
     aria-labelledby="previous-events-title"
   >
     <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -27,7 +27,7 @@ const HomeEvents = () => (
       </Link>
     </div>
     <EventCollection events={previousEvents} label="Previous Sunsowt events" />
-    <p className="mt-7 font-display text-xs text-ink/55">
+    <p className="mt-7 font-display text-xs text-foreground/55">
       Highlights from previous events. Tickets for archived events are closed.
     </p>
   </section>

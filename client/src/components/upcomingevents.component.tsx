@@ -3,14 +3,10 @@ import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import { formatDate, formatMoney } from "../lib/api";
 import type { LiveEvent } from "../lib/api";
+import { cardSurface, interactiveCardSurface } from "../lib/ui-styles";
 
 export default function UpcomingEvents() {
-  const {
-    data: events,
-    loading,
-    error,
-    reload,
-  } = useApiResource<LiveEvent[]>("/events/");
+  const { data: events, loading, error, reload } = useApiResource<LiveEvent[]>("/events/");
   return (
     <section
       id="upcoming-events"
@@ -26,7 +22,7 @@ export default function UpcomingEvents() {
         </p>
       )}
       {error && (
-        <div className="rounded-2xl bg-white/70 p-6">
+        <div className={`${cardSurface} rounded-2xl p-6`}>
           <h3 className="text-lg">
             Upcoming events are temporarily unavailable.
           </h3>
@@ -43,7 +39,9 @@ export default function UpcomingEvents() {
         </div>
       )}
       {!loading && !error && events?.length === 0 && (
-        <div className="flex flex-col items-start gap-4 rounded-3xl bg-white/60 p-6 sm:flex-row sm:items-center sm:gap-5 sm:p-8">
+        <div
+          className={`${cardSurface} flex flex-col items-start gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:gap-5 sm:p-8`}
+        >
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-deep-primary">
             <Ticket size={22} strokeWidth={1.5} aria-hidden="true" />
           </span>
@@ -62,7 +60,7 @@ export default function UpcomingEvents() {
             <li key={event.id} className="min-w-0 snap-start">
               <Link
                 to={`/events/live/${event.id}`}
-                className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-white"
+                className={`${interactiveCardSurface} group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl`}
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-ink">
                   <img
@@ -71,12 +69,12 @@ export default function UpcomingEvents() {
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-105"
                   />
-                  <span className="absolute top-3 left-3 rounded-full bg-black/70 px-3 py-1.5 font-display text-[10px] text-white">
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-1 font-display text-[10px] text-white">
                     {event.event_type}
                   </span>
                 </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <p className="mb-2 flex items-start gap-2 font-display text-[10px] text-deep-primary">
+                <div className="flex flex-1 flex-col p-3 sm:p-4">
+                  <p className="mb-2 flex items-start gap-1.5 font-display text-[10px] leading-4 text-deep-primary">
                     <CalendarDays
                       size={13}
                       className="shrink-0"
@@ -84,13 +82,13 @@ export default function UpcomingEvents() {
                     />
                     {formatDate(event.start_date)}
                   </p>
-                  <h3 className="line-clamp-2 text-[17px] leading-tight">
+                  <h3 className="line-clamp-2 text-[15px] leading-snug sm:text-[17px]">
                     {event.title}
                   </h3>
-                  <p className="muted mt-2 line-clamp-2 text-xs">
+                  <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.6] text-subtle sm:text-xs">
                     {event.location}
                   </p>
-                  <span className="mt-auto flex items-center justify-between gap-3 pt-4 font-display text-xs">
+                  <span className="mt-auto flex items-center justify-between gap-2 pt-3 font-display text-[11px] sm:pt-4 sm:text-xs">
                     <span>
                       From{" "}
                       {formatMoney(

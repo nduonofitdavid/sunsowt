@@ -1,5 +1,60 @@
 # Backend and account flow changes
 
+## Event covers and compact emails (2026-12-01)
+
+- Added an admin-only, rate-limited event image upload endpoint. Covers are
+  checked for decoded JPEG/PNG/WebP content, capped at 5 MiB, stripped of
+  metadata, and resized before Cloudinary upload. Upload work runs in a worker
+  without holding a database connection; the event stores the returned HTTPS URL.
+- Rebuilt all nine email templates around a compact shared branded layout with
+  reusable details, actions, and private inline ticket QR codes. Plain-text
+  alternatives retain the message's actual action links and omit hidden previews.
+- Updated frontend event forms to upload selected files and retain existing
+  covers on edits. Ticket selectors show the short ticket type name. Shared
+  success/error feedback now uses black backgrounds in dark theme.
+- Replaced theme dropdowns with sun/moon controls, connected enquiries to
+  prefilled email drafts, and corrected route titles and missing-resource views.
+- Verification: frontend ESLint, TypeScript, and production build pass; backend
+  checks report 73 passed and 125 PostgreSQL-dependent tests skipped. Changed
+  Python passes Ruff. No frontend tests, live provider calls, or database writes.
+
+## Request handling and email follow-up (2026-12-01)
+
+- Switched to SlowAPI's official ASGI middleware and added browser-visible
+  `Server-Timing` measurements covering application processing and rate limits.
+- Removed mail background tasks from read-only requests. Provider work now uses
+  asyncio's executor instead of sharing AnyIO worker tokens with request handlers.
+- Moved ticket QR reads/generation out of the event loop. Profile database checks
+  and writes run in workers, and hashing/image uploads no longer hold a database
+  connection open. Payment routes also return database connections to the pool
+  before waiting for Paystack's external response.
+- Simplified account totals into separate purchase and ticket aggregate queries,
+  preserving per-order spending and distinct-event attendance.
+- Unified purchased/resent/reissued ticket email dates with Lagos time and removed
+  stray Markdown fences from five existing templates.
+- Added focused middleware, post-commit scheduling, template rendering, and time
+  conversion regressions without contacting Supabase or Mailgun.
+
+## Mailgun and administrator operations (2026-11-30)
+
+- Implemented Mailgun HTTP delivery using the provided settings, trusted US/EU endpoints, a redacted API key, branded autoescaped HTML, plain text, and private inline/downloadable ticket QR images.
+- Connected committed notification intent to response background tasks and a bounded periodic dispatcher. PostgreSQL leases support concurrent instances; transient API failures retry up to six times, permanent failures remain visible, and sent context is cleared. No ARQ worker or Redis email queue was added.
+- Suppressed expired/superseded reset links and unusable ticket emails. Invalid historical recipients cannot roll back account, payment, or ticket changes. Corrected template placeholders and the missing reissue email.
+- Added a migration for delivery claims, terminal failures, and Mailgun acceptance receipts while retaining the existing user-created migration chain.
+- Built `/admin` with a separate responsive Sunsowt workspace: real overview figures, event and pricing management, explicit ticket check-in/revoke/reissue, purchases, customer disable/restore, and email status/retry/dispatch. API routes require active administrator authorization; lists omit secret notification context.
+- Added frontend password recovery and ticket resend, role-aware sign-in, and server-verified administrator access. Fixed existing React hook/export lint findings and kept dashboard code out of the initial public-page bundle.
+- Released request database sessions before background provider requests to avoid holding scarce connections. Added sender/endpoint/origin validation and frontend referrer protection for password links.
+- Added backend Docker packaging and deployment/integration instructions in the root `DEPLOYMENT.md`. The user will deploy the backend; no live deployment or production migration was performed.
+- Verification: frontend TypeScript/Vite build and ESLint pass; changed Python passes Ruff. Backend checks: 44 passed, 123 PostgreSQL-dependent tests skipped. Mailgun calls were mocked. Browser preview and Docker image execution were blocked by environment permissions.
+
+## Supabase startup connectivity (2026-11-30)
+
+- Diagnosed the supplied startup traceback as an unreachable IPv6 route to the direct Supabase endpoint, before authentication or schema inspection.
+- Added `SUPABASE_CONNECTION_STRING` as a higher-priority connection override for the API and Alembic; the existing direct-setting name remains supported. This lets IPv4-only deployments use the exact Session pooler URL from Supabase Connect.
+- Added credential-safe startup/migration diagnostics for network, DNS, authentication, timeout, and other connection failures. Startup schema inspection now shares one connection.
+- Preserved the configured `app/.env` loading behavior, documented it, and explicitly disabled environment-file loading in tests.
+- Validation: 30 tests passed, 116 database-dependent tests skipped; lint and formatting checks pass for changed Python files. No live Supabase connection or migration was performed. Updating the deployment's connection URL remains necessary.
+
 ## Supabase PostgreSQL and event lifecycle update (2026-11-30)
 
 - Replaced all runtime SQLite configuration, file initialization, PRAGMAs, and locking branches with Supabase PostgreSQL using the required `SUPABASE_DIRECT_CONNECTION_STRING`.
@@ -59,14 +114,14 @@
 
 - Standardized imports under `app.*`, centralized runtime configuration, removed import-time optional-service crashes, disabled SQL value logging, and initially enabled local database integrity checks; superseded by the PostgreSQL-only configuration above.
 - Added repeatable, data-preserving Alembic migrations and documented production setup. Existing local application data was not modified.
-- Reformatted Python with two spaces and configured Ruff accordingly; removed obsolete SMTP/ARQ worker infrastructure. Mailgun delivery is deferred.
+- Reformatted Python with two spaces and configured Ruff accordingly; removed obsolete SMTP/ARQ worker infrastructure. Mailgun delivery is implemented in the update above.
 - Added sign-in/registration, a protected account area with ticket and purchase history, private QR viewing/downloads, live event browsing/checkout, payment verification, and explicit staff check-in. Existing archive content and page styling are preserved.
 
 ## Verification status
 
-- The frontend was unchanged by this PostgreSQL update; its preceding TypeScript/Vite production build passed. No frontend tests were added.
-- Current configuration and image-validation checks pass without a database: 20 passed, 116 PostgreSQL-dependent tests skipped because `TEST_DATABASE_URL` is unavailable. Ruff lint and two-space formatting checks pass for the PostgreSQL changes.
-- The schema was executed with PostgreSQL 15's native standalone backend: all 10 application tables, UUID/JSON/timezone-aware types, integer audit actions, row-lock SQL, record-preserving deactivation, and row-security SQL passed.
+- The current frontend TypeScript/Vite production build and ESLint pass. No frontend tests were added.
+- Configuration, image validation, middleware, profile validation, and mocked Mailgun checks pass without a database: 66 passed, 125 PostgreSQL-dependent tests skipped because `TEST_DATABASE_URL` is unavailable. Ruff lint and two-space formatting checks pass for changed Python files.
+- During the earlier database transition, PostgreSQL 15's native standalone backend verified the original 10 application tables, UUID/JSON/timezone-aware types, integer audit actions, row-lock SQL, record-preserving deactivation, and row-security SQL. That check does not cover the new Mailgun migration.
 - Connected PostgreSQL migrations, API requests, and concurrent transactions remain unverified. The environment denies both TCP and Unix database listeners even after approved execution. The user-provided Supabase variable is not injected into this tool process; no environment file was opened.
 - Pytest is run from an existing cached installation because registry DNS still blocks downloading dev dependencies. SlowAPI and Psycopg2 are installed.
 - Earlier isolated payment/security checks passed before the database transition; these do not substitute for the new PostgreSQL integration suite.

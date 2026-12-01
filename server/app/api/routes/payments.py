@@ -14,32 +14,32 @@ from starlette.concurrency import run_in_threadpool
 from app.api.deps import OptionalUserDep, SessionDep
 from app.core.datetime import as_utc
 from app.core.rate_limit import limiter
-from app.model import BuyEventTicketIn, Event, Ticket, TransactionStatusEnum
+from app.model import BuyEventTicketIn, Event, Ticket, Transaction, TransactionStatusEnum
 from app.services import payments
 from app.services.tickets import ticket_qr_image
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 
+def _release_provider_connection(session: SessionDep, transaction: Transaction) -> None:
+  """Keep the loaded order snapshot while returning its connection to the pool."""
+  session.expunge(transaction)
+  session.rollback()
 
 @router.post("/buy-ticket")
 @limiter.limit("8/minute")
-async def purchase_ticket(
-  request: Request,
-  response: Response,
-  session: SessionDep,
-  buy_ticket_payload: BuyEventTicketIn,
-  user_s: OptionalUserDep,
-):
+async def purchase_ticket(request: Request, response: Response, session: SessionDep, buy_ticket_payload: BuyEventTicketIn, user_s: OptionalUserDep):
   transaction, verification_token = await run_in_threadpool(
     payments.reserve_tickets, session, buy_ticket_payload, user_s
   )
   # Do not hold an inventory lock while waiting for an external network request.
   reference = transaction.transaction_reference
   expires_at = transaction.reservation_expires_at
+  transaction_id = transaction.id
+  await run_in_threadpool(_release_provider_connection, session, transaction)
   try:
     authorization_url = await payments.initialize_payment(transaction)
   except payments.PaymentProviderError as exc:
-    await run_in_threadpool(payments.fail_initialization, session, transaction.id)
+    await run_in_threadpool(payments.fail_initialization, session, transaction_id)
     raise HTTPException(
       status_code=502, detail="Payment service is unavailable. Please try again."
     ) from exc
@@ -51,15 +51,9 @@ async def purchase_ticket(
     "reservation_expires_at": expires_at,
   }
 
-
 @router.post("/webhook")
 @limiter.limit("600/minute")
-async def verify_payment_with_paystack(
-  request: Request,
-  response: Response,
-  session: SessionDep,
-  x_paystack_signature: Annotated[str | None, Header()] = None,
-):
+async def verify_payment_with_paystack(request: Request, response: Response, session: SessionDep, x_paystack_signature: Annotated[str | None, Header()] = None):
   secret = payments.provider_secret()
   body = bytearray()
   async for chunk in request.stream():
@@ -102,6 +96,7 @@ async def verify_payment_with_paystack(
   ):
     return {"message": "Transaction already processed"}
 
+  await run_in_threadpool(_release_provider_connection, session, transaction)
   try:
     verified_data = await payments.verify_payment(reference)
   except payments.PaymentProviderError as exc:
@@ -112,17 +107,9 @@ async def verify_payment_with_paystack(
   await run_in_threadpool(payments.reconcile_payment, session, reference, verified_data)
   return {"message": "Payment processed"}
 
-
 @router.get("/verify/{reference}")
 @limiter.limit("30/minute")
-async def verify_payment_user(
-  request: Request,
-  response: Response,
-  session: SessionDep,
-  reference: str,
-  user_s: OptionalUserDep,
-  x_verification_token: Annotated[str | None, Header()] = None,
-):
+async def verify_payment_user(request: Request, response: Response, session: SessionDep, reference: str, user_s: OptionalUserDep, x_verification_token: Annotated[str | None, Header()] = None):
   """verify the user's payment"""
   transaction = await run_in_threadpool(payments.find_transaction, session, reference)
   if transaction is None:
@@ -133,6 +120,7 @@ async def verify_payment_user(
     TransactionStatusEnum.ONGOING,
     TransactionStatusEnum.FAILED,
   ):
+    await run_in_threadpool(_release_provider_connection, session, transaction)
     try:
       verified_data = await payments.verify_payment(reference)
     except payments.PaymentProviderError as exc:
@@ -145,19 +133,11 @@ async def verify_payment_user(
 
   return await run_in_threadpool(payments.transaction_result, session, transaction)
 
-
 @router.get("/verify/{reference}/tickets/{ticket_id}/qr", response_class=Response)
 @limiter.limit("30/minute")
-async def get_transaction_ticket_qr(
-  request: Request,
-  session: SessionDep,
-  reference: str,
-  ticket_id: uuid.UUID,
-  user_s: OptionalUserDep,
-  x_verification_token: Annotated[str | None, Header()] = None,
-) -> Response:
+def get_transaction_ticket_qr(request: Request, session: SessionDep, reference: str, ticket_id: uuid.UUID, user_s: OptionalUserDep, x_verification_token: Annotated[str | None, Header()] = None) -> Response:
   """Generate a ticket qr code for verifying the ticket."""
-  transaction = await run_in_threadpool(payments.find_transaction, session, reference)
+  transaction = payments.find_transaction(session, reference)
   if transaction is None:
     raise HTTPException(status_code=404, detail="Transaction not found")
 
@@ -181,7 +161,8 @@ async def get_transaction_ticket_qr(
   ):
     raise HTTPException(status_code=409, detail="This ticket is no longer available for admission")
 
-  image = await run_in_threadpool(ticket_qr_image, ticket.id)
+  image = ticket_qr_image(ticket.id)
+
   return Response(
     content=image,
     media_type="image/png",

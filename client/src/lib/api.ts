@@ -131,6 +131,14 @@ export interface AccountUser {
   username: string;
   email: string;
   image_path: string | null;
+  is_admin: boolean;
+}
+
+export interface AccountStats {
+  total_spent: number;
+  events_attended: number;
+  tickets_count: number;
+  upcoming_events: number;
 }
 
 export interface LiveEvent {

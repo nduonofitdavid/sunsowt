@@ -2,8 +2,10 @@
 
 from alembic import context
 from sqlalchemy import create_engine, pool
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import normalize_database_url, settings
+from app.core.db import database_connection_hint
 from app.model import SQLModel
 
 config = context.config
@@ -46,6 +48,8 @@ def run_migrations_online():
   try:
     with connectable.connect() as connection:
       migrate(connection)
+  except OperationalError as error:
+    raise RuntimeError(database_connection_hint(error)) from None
   finally:
     connectable.dispose()
 

@@ -51,7 +51,7 @@ const Events = () => {
       <UpcomingEvents />
       <section
         id="previous-events"
-        className="page-shell border-t border-ink/10 pt-12 pb-20 sm:pb-24"
+        className="page-shell border-t border-foreground/10 pt-12 pb-20 sm:pb-24"
         aria-labelledby="previous-events-heading"
       >
         <p className="eyebrow mb-3">From the archive</p>
@@ -74,7 +74,7 @@ const Events = () => {
                 type="button"
                 onClick={() => setCategory(item)}
                 aria-pressed={category === item}
-                className={`min-h-11 rounded-full border px-5 py-3 font-display text-sm transition-colors ${category === item ? "border-ink bg-ink text-white" : "border-ink/15 text-ink/65 hover:border-ink/50"}`}
+                className={`min-h-11 rounded-full border px-5 py-3 font-display text-sm transition-colors ${category === item ? "border-ink bg-ink text-white" : "border-foreground/15 text-foreground/65 hover:border-foreground/50"}`}
               >
                 {item}
               </button>
@@ -83,7 +83,7 @@ const Events = () => {
           <div className="relative w-full lg:max-w-[310px]">
             <Search
               size={18}
-              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink/50"
+              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-foreground/50"
               aria-hidden="true"
             />
             <label htmlFor="event-search" className="sr-only">
@@ -102,7 +102,7 @@ const Events = () => {
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-ink/60"
+                className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-foreground/60"
               >
                 <X size={16} aria-hidden="true" />
               </button>
@@ -111,7 +111,7 @@ const Events = () => {
         </div>
         <div className="mb-6 flex min-h-11 items-center justify-between gap-4">
           <p
-            className="font-display text-xs text-ink/55"
+            className="font-display text-xs text-foreground/55"
             aria-live="polite"
             aria-atomic="true"
           >
@@ -133,7 +133,7 @@ const Events = () => {
             label="Previous events matching your filters"
           />
         ) : (
-          <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl bg-white/50 px-6 py-14 text-center">
+          <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl bg-surface/50 px-6 py-14 text-center">
             <Search
               size={28}
               className="mb-5 text-deep-primary"

@@ -8,13 +8,13 @@ Run commands from `server/` with Python 3.13 or newer:
 
 ```sh
 uv sync --group dev
-uv run --env-file app/.env alembic upgrade head
-uv run --env-file app/.env uvicorn app.main:app --reload --port 8000
+uv run alembic upgrade head
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
 The frontend development server proxies `/api` to `http://127.0.0.1:8000`. In production, route `/api` to this service or configure the frontend's `VITE_API_BASE_URL` at build time. API documentation is available at `/docs`; `/health` checks database connectivity.
 
-Settings are read from the process environment. `SUPABASE_DIRECT_CONNECTION_STRING` is required; there is no local-file database or `DATABASE_URL` fallback. The commands above explicitly load the local environment file into the launched process. If your deployment already injects environment variables, omit `--env-file app/.env`. The application itself never opens a dotenv file. Optional payment and image credentials are not required to start the API.
+Settings read `app/.env` relative to the application directory, regardless of the working directory; process environment values take precedence. `HHIKER_ENV_FILE` can select another file, or an empty value disables file loading. Tests disable it and use synthetic configuration. A Supabase PostgreSQL connection URL is required; there is no local-file database or `DATABASE_URL` fallback. Optional payment and image credentials are not required to start the API.
 
 ## Configuration
 
@@ -23,7 +23,9 @@ Settings are read from the process environment. `SUPABASE_DIRECT_CONNECTION_STRI
 | `ENVIRONMENT` | `development`, `test`, or `production` | `development` |
 | `SECRET_KEY` | Persistent JWT signing secret, at least 32 characters | Generated for development; required in production |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Access-token lifetime | `60` |
-| `SUPABASE_DIRECT_CONNECTION_STRING` | Direct Supabase PostgreSQL URL, kept secret on the server | Required |
+| `SUPABASE_CONNECTION_STRING` | Supabase PostgreSQL URL; overrides the legacy setting below | Required unless legacy setting is supplied |
+| `SUPABASE_DIRECT_CONNECTION_STRING` | Existing connection setting, accepts a direct or Session pooler URL | Used when `SUPABASE_CONNECTION_STRING` is unset |
+| `HHIKER_ENV_FILE` | Settings file path; an empty value disables dotenv loading | `app/.env` relative to the application directory |
 | `DATABASE_POOL_SIZE` | Reusable database connections per API process | `5` |
 | `DATABASE_MAX_OVERFLOW` | Additional connections allowed during bursts | `5` |
 | `DATABASE_CONNECT_TIMEOUT_SECONDS` | Database connection timeout | `10` |
@@ -36,18 +38,52 @@ Settings are read from the process environment. `SUPABASE_DIRECT_CONNECTION_STRI
 | `PAYMENT_RESERVATION_MINUTES` | How long pending orders hold inventory | `30` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional profile image upload integration | Unset |
 | `ADMIN_USER` | Optional JSON bootstrap account with `firstname`, `lastname`, `username`, `email`, `password` | Unset; no automatic admin required |
+| `MAILGUN_API_KEY` | Private sending API key | Unset; email sending disabled |
+| `MAILGUN_SANDBOX_DOMAIN` | Mailgun sending domain; `MAILGUN_DOMAIN` takes precedence for a custom domain | Unset |
+| `MAILGUN_BASE_URL` | Official US or EU Mailgun API URL | `https://api.mailgun.net` |
+| `EMAILS_FROM_EMAIL`, `EMAILS_FROM_NAME` | Optional sender identity | `postmaster@<domain>`, `Sunsowt` |
+| `MAILGUN_BACKGROUND_DISPATCH` | Drain due mail inside a persistent web process | `true` |
+| `MAILGUN_POLL_SECONDS` | Delay between outbox batches | `30` |
+| `EMAIL_RESET_TOKEN_EXPIRE_HOURS` | Single-use password reset lifetime | `1` |
 
-Production requires HTTPS for the frontend, a persistent secret, and enabled SlowAPI with a shared `redis://` or `rediss://` storage URI. Redis is used only for rate counters; there is no ARQ worker or email queue infrastructure to run. Memory counters are suitable for a single development process. When using a reverse proxy, configure Uvicorn's trusted proxy addresses to obtain the actual client IP; arbitrary forwarded headers are not trusted by application code.
+Production requires HTTPS for the frontend, a persistent secret, and enabled SlowAPI with a shared `redis://` or `rediss://` storage URI. Redis is used only for rate counters; there is no ARQ worker to run. Email work is stored in PostgreSQL and processed after responses and by a small periodic dispatcher. Memory counters are suitable for a single development process. When using a reverse proxy, configure Uvicorn's trusted proxy addresses to obtain the actual client IP; arbitrary forwarded headers are not trusted by application code.
 
 PostgreSQL URLs use the installed Psycopg2 driver. SSL defaults to `sslmode=require`; stronger explicit verification settings are preserved, and production rejects TLS downgrade modes. Keep the connection pool within your Supabase connection allowance across all API workers.
 
 Do not expose database credentials or Paystack keys to the client bundle. A development-generated signing key changes across restarts; configure a persistent secret to retain sessions.
 
+## Supabase connection troubleshooting
+
+`Network is unreachable` while connecting to an IPv6 address means the machine
+cannot route traffic to that address. It happens before authentication and schema
+inspection; increasing the connection timeout does not repair the network route.
+Supabase direct endpoints normally use IPv6. For an IPv4-only network, use the
+shared **Session pooler** on port **5432**, which retains the session behavior this
+API uses. See [Supabase's connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres).
+
+In the Supabase dashboard, click **Connect**, select **Session pooler**, and copy
+the complete PostgreSQL URL into `SUPABASE_CONNECTION_STRING` in your settings.
+Replace the password placeholder with the database password, percent-encoding
+reserved URL characters. The existing `SUPABASE_DIRECT_CONNECTION_STRING` can
+remain configured; the new override takes precedence for both the API and Alembic.
+Alternatively, replace the URL in the existing setting.
+
+Copy the actual hostname and username from that dialog. Shared poolers use a
+project-qualified username such as `postgres.<project-ref>` and a different
+hostname; neither can be fixed by just changing the direct connection's port.
+Do not guess the pooler hostname from a region. Keep TLS enabled.
+
+Once the URL is corrected, run the migration command above and restart the API.
+Direct connections remain suitable on networks with working IPv6 or a configured
+Supabase IPv4 add-on. A `Config file '/dev/null' not found` warning from SlowAPI
+is separate from the database failure; the null configuration prevents SlowAPI
+from independently loading dotenv files.
+
 ## Database upgrades
 
-Run `uv run --env-file app/.env alembic upgrade head` against the intended Supabase project before starting the API. Migrations initialize the PostgreSQL schema, upgrade existing PostgreSQL application tables without dropping user or ticket records, add event ownership and audit records, and convert timestamps to `TIMESTAMP WITH TIME ZONE`. Existing naive timestamps are interpreted as UTC. Historical events with an unknown creator retain `created_by=NULL`; newly created events always record the authenticated administrator.
+Run `uv run alembic upgrade head` against the intended Supabase project before starting the API. Migrations initialize the PostgreSQL schema, upgrade existing PostgreSQL application tables without dropping user or ticket records, add event ownership and audit records, and convert timestamps to `TIMESTAMP WITH TIME ZONE`. Existing naive timestamps are interpreted as UTC. Historical events with an unknown creator retain `created_by=NULL`; newly created events always record the authenticated administrator.
 
-Application tables have row-level security enabled and client-role privileges revoked. The FastAPI server connects using the privileged direct connection and enforces its own user/administrator authorization. The Supabase anonymous and authenticated Data API roles cannot query password hashes, ticket credentials, or purchase secrets directly. This application does not switch to Supabase Auth or expose the direct connection string to the frontend.
+Application tables have row-level security enabled and client-role privileges revoked. The FastAPI server connects using its privileged PostgreSQL connection and enforces its own user/administrator authorization. The Supabase anonymous and authenticated Data API roles cannot query password hashes, ticket credentials, or purchase secrets directly. This application does not switch to Supabase Auth or expose the connection string to the frontend.
 
 Schema upgrades run explicitly through Alembic in every environment. API startup validates required tables and columns but never creates database files or alters a schema automatically. Back up an existing PostgreSQL database before applying migrations. Data-bearing downgrades remain disabled; restore a verified backup if rollback is needed.
 
@@ -74,6 +110,18 @@ An authenticated purchase belongs to the signed-in buyer, even when attendees ha
 
 Revoked, used, expired, inactive-event, and unpaid tickets cannot be downloaded for admission or checked in. Reissuing is an explicit revoked-to-issued transition on the same ticket identity; it does not rotate the admission code. One successful check-in remains enforced.
 
+`GET /api/v1/users/my-stats` returns the signed-in account's `total_spent`,
+`events_attended`, `tickets_count`, and `upcoming_events`. Spending sums successful
+orders once; attendance counts distinct checked-in events. Upcoming events count
+distinct active future events with an unused, unrevoked paid ticket.
+
+`PUT /api/v1/users/edit-profile` accepts multipart `firstname` and `lastname`,
+optional `username`, and either `profile_image` or `remove_profile_image=true`.
+Usernames normalize to lowercase, start with a letter or number, and contain
+3–50 letters, numbers, dots, underscores, or hyphens. Duplicate usernames return
+`409`. Images are decoded and validated as JPEG, PNG, or WebP, limited to 5 MiB,
+and uploaded through Cloudinary. Profile updates cannot change administrator roles.
+
 ## Payment states
 
 | Value | State | Meaning |
@@ -88,7 +136,44 @@ A paid order with no remaining capacity is recorded for review, rather than over
 
 ## Email delivery
 
-Mailgun integration is deferred. There are no SMTP credentials, outbound email calls, ARQ tasks, or background email workers. Core account and payment changes can save a pending notification intent in the same database transaction; nothing is dispatched yet. Password-reset requests and ticket resend requests return an honest `503` while delivery is unavailable. Single-use reset-token validation, expiry, and session invalidation are implemented for the future delivery adapter.
+Mailgun sends welcome/login notices, reset links and confirmations, ticket emails, and revoke/reissue notices using the existing branded HTML templates. Configure the three Mailgun variables above; the key remains redacted and requests use only the official HTTPS US/EU API endpoints. Without configuration, account and payment actions remain available; explicit reset/resend requests return `503`.
+
+Business changes and email intent commit atomically. Sending uses independent database sessions after the response, with PostgreSQL leases coordinating dispatch across processes. Request connections close before provider calls. Transient network/429/server failures retry with exponential backoff, up to six attempts. Invalid recipients/content and provider rejection stop for administrator review. A persistent process drains due work periodically; disable `MAILGUN_BACKGROUND_DISPATCH` on serverless hosts and schedule bounded drains instead. No Redis email queue or ARQ process is needed.
+
+Read-only requests do not schedule email work. Both response-triggered delivery and
+the periodic dispatcher use the asyncio executor, keeping slow provider requests
+out of FastAPI's AnyIO worker pool for routes and database dependencies. Ticket
+emails consistently display event dates and times in Lagos time (WAT).
+
+Ticket QR attachments are generated locally and use the same private staff verification URL as account downloads. Delivery checks that tickets and reset links remain valid. Template data is escaped; click/open tracking is disabled. Reset context is removed after provider acceptance. Provider acceptance is tracked separately from actual inbox delivery, and delivery/bounce webhooks are not implemented. A process crash after Mailgun accepts but before recording its receipt can cause a duplicate email; stable message IDs aid correlation without claiming exactly-once delivery.
+
+Mailgun sandbox domains send only to authorized recipients. Use a verified custom domain for production customer emails. See [DEPLOYMENT.md](../DEPLOYMENT.md) for host settings, migration and frontend connection steps.
+
+## Request latency
+
+Rate limiting uses SlowAPI's ASGI middleware. Synchronous database reads and QR
+generation run in FastAPI's request workers; profile updates release their read
+connection before password hashing or image uploads. Payment routes release the
+database connection before waiting for Paystack. The safety middleware does not
+read GET request bodies.
+
+Responses include `Server-Timing: app;dur=...` in milliseconds, covering application
+processing through response headers, including rate limiting. Compare this value
+with the browser's network timing to distinguish backend processing from DNS,
+connection, and download delays. It excludes post-response email delivery. Slow
+Supabase queries, an exhausted connection pool, or a distant/unavailable Redis
+host can still delay requests; the header helps investigate these rather than
+assuming middleware is the sole cause.
+
+## Administrator dashboard
+
+Sign in with an active administrator account and open `/admin` on the frontend. Normal users cannot access administrator endpoints. The dashboard provides overview totals and recent activity, event creation/editing/pricing, ticket admission and revoke/reissue actions, transaction reports, account disable/restore, and outbox delivery/retry controls. Event disabling retains all history. Notification lists expose delivery metadata without private template context, reset tokens, or provider response bodies.
+
+When `ADMIN_USER` is configured, startup grants administrator access to that
+email's existing account as well as newly created bootstrap accounts. Existing
+passwords, profile details, and disabled status are preserved. Restart the backend
+after configuring this identity; the frontend refreshes permissions when opening
+the dashboard and when returning to the browser tab.
 
 ## Verification
 

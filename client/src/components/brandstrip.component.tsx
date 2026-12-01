@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Asterisk } from "lucide-react";
 
 const messages = [
   "Good music",
@@ -30,13 +29,7 @@ const BrandStrip = () => {
 
   const renderMessages = () =>
     messages.map((message) => (
-      <span
-        key={message}
-        className="inline-flex shrink-0 items-center gap-7 sm:gap-10"
-      >
-        {message}
-        <Asterisk size={17} strokeWidth={1.5} aria-hidden="true" />
-      </span>
+      <span key={message} className="shrink-0">{message}</span>
     ));
 
   return (

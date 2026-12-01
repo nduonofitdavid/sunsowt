@@ -1,12 +1,14 @@
 """Shared database and authentication dependencies."""
 
+import asyncio
+import logging
 import math
 import uuid
 from collections.abc import Generator
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from sqlmodel import Session
@@ -15,6 +17,9 @@ from app.core import security
 from app.core.config import settings
 from app.core.db import engine
 from app.model import User
+from app.services.notifications import deliver_pending
+
+logger = logging.getLogger(__name__)
 
 reusable_oauth2 = OAuth2PasswordBearer(
   tokenUrl=f"{settings.API_V1_STR}/auth/login/access-token",
@@ -25,12 +30,24 @@ oauth2_scheme_optional = OAuth2PasswordBearer(
 )
 
 
-def get_session() -> Generator[Session, None, None]:
+async def _deliver_after_commit(database_engine) -> None:
+  """Background delivery uses a fresh session, after the response is committed."""
+  try:
+    await asyncio.to_thread(deliver_pending, database_engine, limit=20)
+  except Exception as error:
+    # Business data and pending notification intent are already durable.
+    logger.warning("Notification dispatch unavailable (%s)", type(error).__name__)
+
+
+def get_session(background_tasks: BackgroundTasks) -> Generator[Session, None, None]:
   with Session(engine) as session:
     yield session
+    if session.info.pop("notifications_queued", False) and settings.emails_enabled:
+      background_tasks.add_task(_deliver_after_commit, engine)
 
 
-SessionDep = Annotated[Session, Depends(get_session)]
+# Release the request's connection before Mailgun background work starts.
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
 OptionalTokenDep = Annotated[str | None, Depends(oauth2_scheme_optional)]
 
@@ -93,11 +110,8 @@ def get_current_user_or_none(
 
 def get_admin_user(user: Annotated[User, Depends(get_current_user)]) -> User:
   if not user.is_admin:
-    raise HTTPException(
-      status_code=status.HTTP_403_FORBIDDEN, detail="Administrator permissions are required"
-    )
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator permissions are required")
   return user
-
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 AdminDep = Annotated[User, Depends(get_admin_user)]

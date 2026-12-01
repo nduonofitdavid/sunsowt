@@ -37,7 +37,7 @@ const photos = [
 const InTheRoom = () => (
   <section
     id="in-the-room"
-    className="section-space bg-[#eae7df]"
+    className="section-space bg-surface-muted"
     aria-labelledby="gallery-title"
   >
     <div className="page-shell">

@@ -1,5 +1,6 @@
 """Authenticated profiles, confirmed tickets, and purchase history."""
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
@@ -7,6 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import func, update
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from starlette.concurrency import run_in_threadpool
 
@@ -17,24 +19,11 @@ from app.core.config import settings
 from app.core.datetime import as_utc
 from app.core.rate_limit import limiter
 from app.core.security import get_hashed_password, verify_password
-from app.model import (
-  Event,
-  Ticket,
-  TicketPage,
-  TicketView,
-  Transaction,
-  TransactionPage,
-  TransactionStatusEnum,
-  TransactionView,
-  User,
-  UserOut,
-  validate_password,
-)
+from app.model import Event, Ticket, TicketPage, TicketView, Transaction, TransactionPage, TransactionStatusEnum, TransactionView, User, UserOut, UserStats, validate_password
 from app.services.notifications import ensure_notifications_configured, queue_email
 from app.services.tickets import ticket_qr_image
 
 router = APIRouter(prefix="/users", tags=["users"])
-
 
 def _ticket_status(ticket: Ticket, event: Event) -> str:
   if ticket.revoked:
@@ -107,15 +96,47 @@ def read_profile(user: CurrentUser) -> User:
   return user
 
 
+@router.get("/my-stats", response_model=UserStats)
+def get_user_stats(session: SessionDep, user: CurrentUser) -> UserStats:
+  """Summarize confirmed purchases and admissions for the signed-in account."""
+  total_spent = session.exec(
+    select(func.coalesce(func.sum(Transaction.total_price), 0)).where(
+      Transaction.user_id == user.id,
+      Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
+    )
+  ).one()
+
+  attended = func.count(func.distinct(Ticket.event_id)).filter(Ticket.alread_used.is_(True) | Ticket.checked_in_at.is_not(None))
+
+  upcoming = func.count(func.distinct(Ticket.event_id)).filter(
+    Ticket.revoked.is_(False),
+    Ticket.alread_used.is_(False),
+    Ticket.checked_in_at.is_(None),
+    Event.is_active.is_(True),
+    Event.start_date > datetime.now(UTC),
+  )
+
+  events_attended, tickets_count, upcoming_events = session.exec(
+    select(attended, func.count(Ticket.id), upcoming)
+    .select_from(Ticket)
+    .join(Transaction, Transaction.id == Ticket.transaction_id)
+    .join(Event, Event.id == Ticket.event_id)
+    .where(
+      Ticket.user_id == user.id,
+      Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
+    )
+  ).one()
+
+  return UserStats(
+    total_spent=total_spent,
+    events_attended=events_attended,
+    tickets_count=tickets_count,
+    upcoming_events=upcoming_events,
+  )
+
+
 @router.get("/my-tickets", response_model=TicketPage)
-def get_user_tickets(
-  session: SessionDep,
-  user: CurrentUser,
-  event_title: str | None = Query(default=None, max_length=256),
-  ticket_type: str | None = Query(default=None, max_length=256),
-  offset: int = Query(default=0, ge=0),
-  limit: int = Query(default=20, ge=1, le=100),
-) -> TicketPage:
+def get_user_tickets(session: SessionDep, user: CurrentUser, event_title: str | None = Query(default=None, max_length=256), ticket_type: str | None = Query(default=None, max_length=256), offset: int = Query(default=0, ge=0), limit: int = Query(default=20, ge=1, le=100)) -> TicketPage:
   """Get the tickets belonging to a user"""
   query = _ticket_query(user.id)
   if event_title:
@@ -125,9 +146,7 @@ def get_user_tickets(
     query = query.where(func.lower(Ticket.ticket_type) == ticket_type.lower())
 
   count = session.exec(select(func.count()).select_from(query.subquery())).one()
-  rows = session.exec(
-    query.order_by(Ticket.date_created.desc(), Ticket.id).offset(offset).limit(limit),
-  ).all()
+  rows = session.exec(query.order_by(Ticket.date_created.desc(), Ticket.id).offset(offset).limit(limit)).all()
 
   return TicketPage(
     count=count,
@@ -145,13 +164,12 @@ def get_user_ticket(session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID
 
 @router.get("/my-tickets/{ticket_id}/qr", response_class=Response)
 @limiter.limit("30/minute")
-async def get_user_ticket_qr(
-  request: Request, session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID
-) -> Response:
+def get_user_ticket_qr(request: Request, session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID) -> Response:
   """Get the qr code for a ticket"""
   ticket, event, _ = _owned_ticket(session, user, ticket_id)
   _require_usable_ticket(ticket, event)
-  image = await run_in_threadpool(ticket_qr_image, ticket.id)
+  image = ticket_qr_image(ticket.id)
+  
   return Response(
     content=image,
     media_type="image/png",
@@ -163,16 +181,7 @@ async def get_user_ticket_qr(
 
 
 @router.get("/my-transactions", response_model=TransactionPage)
-def get_user_transactions(
-  session: SessionDep,
-  user: CurrentUser,
-  start_date: datetime | None = None,
-  end_date: datetime | None = None,
-  transaction_reference: str | None = Query(default=None, max_length=500),
-  transaction_status: TransactionStatusEnum | None = None,
-  offset: int = Query(default=0, ge=0),
-  limit: int = Query(default=20, ge=1, le=100),
-) -> TransactionPage:
+def get_user_transactions(session: SessionDep, user: CurrentUser, start_date: datetime | None = None, end_date: datetime | None = None, transaction_reference: str | None = Query(default=None, max_length=500), transaction_status: TransactionStatusEnum | None = None, offset: int = Query(default=0, ge=0), limit: int = Query(default=20, ge=1, le=100)) -> TransactionPage:
   """Get all a user's transactions"""
   if start_date and end_date and as_utc(start_date) > as_utc(end_date):
     raise HTTPException(
@@ -185,6 +194,7 @@ def get_user_transactions(
     .join(Event, Event.id == Transaction.event_id)
     .where(Transaction.user_id == user.id)
   )
+
   if start_date:
     query = query.where(Transaction.created_at >= as_utc(start_date))
   if end_date:
@@ -224,9 +234,7 @@ def get_user_transactions(
 
 @router.post("/resend-ticket")
 @limiter.limit("3/5 minutes")
-def resend_ticket_user(
-  request: Request, response: Response, session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID
-) -> dict[str, str]:
+def resend_ticket_user(request: Request, response: Response, session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID) -> dict[str, str]:
   """User resends a ticket to themselves"""
   ticket, event, transaction = _owned_ticket(session, user, ticket_id)
   _require_usable_ticket(ticket, event)
@@ -257,6 +265,33 @@ def resend_ticket_user(
   return {"detail": "Your ticket email has been queued for delivery."}
 
 
+def _username_in_use(session: SessionDep, user_id: uuid.UUID, username: str) -> bool:
+  return (
+    session.exec(
+      select(User.id).where(func.lower(User.username) == username, User.id != user_id)
+    ).first()
+    is not None
+  )
+
+
+def _save_profile_changes(session: SessionDep, user_id: uuid.UUID, auth_version: int, changes: dict) -> User:
+  try:
+    result = session.execute(
+      update(User)
+      .where(User.id == user_id, User.auth_version == auth_version, User.is_disabled.is_(False))
+      .values(**changes)
+      .execution_options(synchronize_session=False),
+    )
+    if result.rowcount != 1:
+      session.rollback()
+      raise HTTPException(409, "Your session changed. Sign in and try again.")
+    session.commit()
+  except IntegrityError:
+    session.rollback()
+    raise HTTPException(status_code=409, detail="This username is already in use") from None
+  return session.get(User, user_id)
+
+
 @router.put("/edit-profile", response_model=UserOut)
 @limiter.limit("10/5 minutes")
 async def edit_user_profile(
@@ -266,11 +301,14 @@ async def edit_user_profile(
   user: CurrentUser,
   firstname: Annotated[str, Form(min_length=1, max_length=100)],
   lastname: Annotated[str, Form(min_length=1, max_length=100)],
+  username: Annotated[str | None, Form(min_length=3, max_length=50)] = None,
   old_password: Annotated[str | None, Form(max_length=128)] = None,
   new_password: Annotated[str | None, Form(max_length=128)] = None,
   profile_image: Annotated[UploadFile | None, File()] = None,
+  remove_profile_image: Annotated[bool, Form()] = False,
 ) -> User:
   """Edit your profile"""
+  user_id, auth_version, password_hash = user.id, user.auth_version, user.hashed_password
   firstname, lastname = firstname.strip(), lastname.strip()
   if not firstname or not lastname:
     raise HTTPException(
@@ -279,20 +317,30 @@ async def edit_user_profile(
     )
 
   changes = {"firstname": firstname, "lastname": lastname}
-  if new_password is not None or old_password is not None:
-    if not new_password or not old_password:
+  if username is not None:
+    username = username.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,49}", username):
       raise HTTPException(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        detail="Provide both your current and new passwords",
+        detail="Use 3–50 letters, numbers, dots, underscores or hyphens for your username",
       )
+    if await run_in_threadpool(_username_in_use, session, user_id, username):
+      raise HTTPException(status_code=409, detail="This username is already in use")
+    changes["username"] = username
+
+  if remove_profile_image and profile_image is not None:
+    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Upload a new photo or remove your current photo in separate requests")
+
+  await run_in_threadpool(session.rollback)
+  if new_password is not None or old_password is not None:
+    if not new_password or not old_password:
+      raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Provide both your current and new passwords")
     try:
       validate_password(new_password)
     except ValueError as exc:
-      raise HTTPException(
-        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
-      ) from None
+      raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from None
 
-    if not await run_in_threadpool(verify_password, old_password, user.hashed_password):
+    if not await run_in_threadpool(verify_password, old_password, password_hash):
       raise HTTPException(status_code=400, detail="Your current password is incorrect")
 
     changes.update(
@@ -310,22 +358,7 @@ async def edit_user_profile(
     if len(image) > 5 * 1024 * 1024:
       raise HTTPException(status_code=413, detail="Profile images must be 5 MiB or smaller")
     changes["image_path"] = await upload_profile_image(image, firstname, lastname)
-  result = session.execute(
-    update(User)
-    .where(
-      User.id == user.id,
-      User.auth_version == user.auth_version,
-      User.is_disabled == False,  # noqa: E712
-    )
-    .values(**changes)
-    .execution_options(synchronize_session=False),
-  )
+  elif remove_profile_image:
+    changes["image_path"] = None
 
-  if result.rowcount != 1:
-    session.rollback()
-    raise HTTPException(
-      status_code=status.HTTP_409_CONFLICT, detail="Your session changed. Sign in and try again."
-    )
-  session.commit()
-  session.refresh(user)
-  return user
+  return await run_in_threadpool(_save_profile_changes, session, user_id, auth_version, changes)

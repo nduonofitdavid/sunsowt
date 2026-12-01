@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_, update
 from sqlmodel import Session, select
 
+from app.api.lib.helpers import generate_ticket_context
 from app.core.config import settings
 from app.core.datetime import as_utc
 from app.model import (
@@ -260,18 +261,18 @@ def _mark_review(session: Session, transaction: Transaction, reason: str) -> Tra
 
 
 def _ticket_email_context(event: Event, ticket: Ticket, now: datetime) -> dict:
-  return {
-    "event_image": event.image_path,
-    "event_title": event.title,
-    "event_description": event.description,
-    "event_date": as_utc(event.start_date).strftime("%d/%m/%Y"),
-    "event_time": as_utc(event.start_date).strftime("%H:%M"),
-    "event_location": event.location,
-    "firstname": ticket.attendee_firstname,
-    "lastname": ticket.attendee_lastname,
-    "ticket_class": ticket.ticket_type,
-    "purchase_date": now.strftime("%d/%m/%Y"),
-  }
+  return generate_ticket_context(
+    event.image_path,
+    event.title,
+    event.description,
+    event.start_date,
+    event.start_date,
+    event.location,
+    ticket.attendee_firstname,
+    ticket.attendee_lastname,
+    ticket.ticket_type,
+    now,
+  )
 
 
 def reconcile_payment(session: Session, reference: str, data: dict) -> Transaction:

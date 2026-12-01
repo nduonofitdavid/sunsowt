@@ -188,6 +188,10 @@ class NotificationOutbox(SQLModel, table=True):
     default_factory=utc_now, index=True, sa_type=DateTime(timezone=True)
   )
   sent_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+  claimed_at: datetime | None = Field(default=None, index=True, sa_type=DateTime(timezone=True))
+  claim_token: uuid.UUID | None = None
+  failed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+  provider_message_id: str | None = Field(default=None, max_length=256)
   attempts: int = 0
   last_error: str | None = None
 
@@ -213,6 +217,14 @@ class UserOut(SQLModel):
   username: str
   email: str
   image_path: str | None
+  is_admin: bool = False
+
+
+class UserStats(BaseModel):
+  total_spent: int = Field(ge=0)
+  events_attended: int = Field(ge=0)
+  tickets_count: int = Field(ge=0)
+  upcoming_events: int = Field(ge=0)
 
 
 class TicketView(BaseModel):
@@ -390,3 +402,98 @@ class BuyEventTicketIn(SQLModel):
 class RevokeXReissueTicketIn(SQLModel):
   ticket_id: uuid.UUID
   reason: str | None = Field(default=None, max_length=256)
+
+
+# Operations
+
+TicketStatus = Literal["issued", "used", "revoked", "expired", "unavailable"]
+NotificationState = Literal["pending", "failed", "sent"]
+
+class ActivityView(BaseModel):
+  id: uuid.UUID
+  event_id: uuid.UUID
+  event_title: str
+  action: str
+  description: str
+  performed_at: datetime
+  actor_name: str | None
+
+class ActivityPage(BaseModel):
+  total: int
+  offset: int
+  limit: int
+  activity: list[ActivityView]
+
+class RecentTransaction(BaseModel):
+  id: uuid.UUID
+  event_title: str
+  buyer_email: str
+  total_price: int
+  ticket_count: int
+  status: int
+  created_at: datetime
+
+class UpcomingEvent(BaseModel):
+  id: uuid.UUID
+  title: str
+  start_date: datetime
+  end_date: datetime
+  location: str
+  is_active: bool
+  ticket_count: int
+  sold_tickets: int
+  checked_in_tickets: int
+
+class Overview(BaseModel):
+  currency: Literal["NGN"] = "NGN"
+  revenue: int
+  successful_orders: int
+  total_events: int
+  active_events: int
+  upcoming_events: int
+  total_users: int
+  active_users: int
+  total_tickets: int
+  checked_in_tickets: int
+  pending_notifications: int
+  failed_notifications: int
+  review_required_orders: int
+  recent_transactions: list[RecentTransaction]
+  upcoming: list[UpcomingEvent]
+  activity: list[ActivityView]
+
+class OperationalTicket(BaseModel):
+  id: uuid.UUID
+  event_id: uuid.UUID
+  event_title: str
+  event_start_date: datetime
+  attendee_name: str
+  attendee_email: str | None
+  ticket_type: str
+  transaction_reference: str
+  status: TicketStatus
+  payment_successful: bool
+  checked_in_at: datetime | None
+
+class OperationalTicketPage(BaseModel):
+  total: int
+  offset: int
+  limit: int
+  tickets: list[OperationalTicket]
+
+class NotificationView(BaseModel):
+  id: uuid.UUID
+  to_email: str
+  subject: str
+  template_name: str
+  created_at: datetime
+  available_at: datetime
+  sent_at: datetime | None
+  attempts: int
+  state: NotificationState
+
+class NotificationPage(BaseModel):
+  total: int
+  offset: int
+  limit: int
+  notifications: list[NotificationView]

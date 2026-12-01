@@ -42,7 +42,7 @@ const Contact = () => (
             some noise.
           </figcaption>
         </figure>
-        <div className="rounded-3xl border border-ink/10 p-6 sm:p-8">
+        <div className="rounded-3xl border border-line p-6 sm:p-8">
           <p className="eyebrow mb-5">Find your people</p>
           <div className="space-y-5">
             {[
@@ -86,10 +86,10 @@ const Contact = () => (
           href="https://www.instagram.com/sunsowt/"
           target="_blank"
           rel="noreferrer"
-          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-[#eae7df] px-6 py-4 font-display text-sm hover:bg-ink/10"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-surface-muted px-6 py-4 font-display text-sm text-foreground hover:bg-surface"
         >
           <span>
-            Follow the energy <span className="text-ink/55">@sunsowt</span>
+            Follow the energy <span className="text-subtle">@sunsowt</span>
           </span>
           <ArrowUpRight size={18} aria-hidden="true" />
         </a>

@@ -1,5 +1,36 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --canvas: #f7f4ed;
+  --surface: #ffffff;
+  --surface-muted: #eeeae1;
+  --foreground: #171713;
+  --subtle: #65635d;
+  --line: #d8d1c5;
+  --accent: #ad430b;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111310;
+  --surface: #1d201a;
+  --surface-muted: #292d25;
+  --foreground: #f5f1e8;
+  --subtle: #b9bbae;
+  --line: #43493c;
+  --accent: #ffad76;
+}
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-deep-primary: var(--accent);
+}
 
 @font-face {
   font-family: "Garet";
@@ -18,7 +49,6 @@
   --font-sans: "Garet", Arial, sans-serif;
   --font-display: "Space Grotesk", Arial, sans-serif;
   --color-primary: #f57527;
-  --color-deep-primary: #ad430b;
   --color-cream: #f7f4ed;
   --color-ink: #171713;
   --color-deep-slate-gray: #020202;
@@ -38,8 +68,8 @@
   }
   body {
     margin: 0;
-    background: var(--color-cream);
-    color: var(--color-ink);
+    background: var(--canvas);
+    color: var(--foreground);
     -webkit-font-smoothing: antialiased;
   }
   * {
@@ -76,8 +106,15 @@
     touch-action: manipulation;
   }
   :focus-visible {
-    outline: 3px solid #b4470a;
-    outline-offset: 5px;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: none;
   }
   img {
     display: block;
@@ -170,23 +207,25 @@
   }
   .field-input {
     width: 100%;
-    border: 1px solid #d6d3cb;
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: #fff;
-    color: #171713;
+    background: var(--surface);
+    color: var(--foreground);
     padding: 14px 16px;
     font-size: 16px;
     line-height: 1.5;
     transition: border-color 0.2s;
   }
   .field-input:focus {
-    border-color: #b4470a;
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: none;
   }
   .field-input::placeholder {
-    color: #73716c;
+    color: var(--subtle);
   }
   .muted {
-    color: #65635d;
+    color: var(--subtle);
     line-height: 1.8;
   }
   .space-grotesk,
@@ -214,8 +253,8 @@
 .event-collection {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: clamp(190px, 68vw, 240px);
-  gap: 14px;
+  grid-auto-columns: clamp(174px, 55vw, 210px);
+  gap: 12px;
   margin-inline: calc(-1 * var(--page-gutter));
   padding: 8px var(--page-gutter) 16px;
   overflow-x: auto;

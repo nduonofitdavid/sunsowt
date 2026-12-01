@@ -1,4 +1,4 @@
-import { ArrowUpRight, Asterisk } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import heroImage from "../assets/images/hero-wide.webp";
 import heroMobile from "../assets/images/hero-mobile.webp";
@@ -44,18 +44,6 @@ const Hero = () => (
         >
           Plan an event <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute right-[7%] bottom-28 hidden size-36 rotate-12 items-center justify-center rounded-full border border-white/40 bg-white/5 backdrop-blur-sm xl:flex"
-      >
-        <span className="absolute top-5 text-[9px] tracking-[.19em] uppercase">
-          Made to be felt
-        </span>
-        <Asterisk size={64} strokeWidth={1} className="text-primary" />
-        <span className="absolute bottom-5 text-[9px] tracking-[.19em] uppercase">
-          The Sunsowt way
-        </span>
       </div>
     </div>
     <div className="page-shell flex flex-wrap items-center justify-between gap-3 py-6 text-[10px] tracking-[.15em] uppercase text-white/60">

@@ -3,11 +3,18 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 # Never load environment files or use the developer's database/integrations.
+os.environ["HHIKER_ENV_FILE"] = ""
 os.environ["ENVIRONMENT"] = "test"
 os.environ["SECRET_KEY"] = "test-secret-not-for-production-1234567890"
 os.environ["SUPABASE_DIRECT_CONNECTION_STRING"] = (
   "postgresql://fixture:fixture@127.0.0.1:1/configuration_only?sslmode=disable"
 )
+os.environ.pop("SUPABASE_CONNECTION_STRING", None)
+os.environ.pop("MAILGUN_API_KEY", None)
+os.environ.pop("MAILGUN_DOMAIN", None)
+os.environ.pop("MAILGUN_SANDBOX_DOMAIN", None)
+os.environ["MAILGUN_BASE_URL"] = "https://api.mailgun.net"
+os.environ["MAILGUN_BACKGROUND_DISPATCH"] = "false"
 os.environ["RATE_LIMIT_STORAGE_URI"] = "memory://"
 os.environ["PAYSTACK_SECRET_KEY"] = "sk_test_fixture_only"
 os.environ.pop("ADMIN_USER", None)

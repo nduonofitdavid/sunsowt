@@ -19,7 +19,7 @@ MAX_IMAGE_PIXELS = 25_000_000
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 
-def _validated_image(data: bytes, *, profile: bool = False) -> bytes:
+def _validated_image(data: bytes, *, max_side: int | None = None) -> bytes:
   if not data:
     raise HTTPException(status_code=422, detail="The image is empty")
   if len(data) > MAX_IMAGE_BYTES:
@@ -36,9 +36,9 @@ def _validated_image(data: bytes, *, profile: bool = False) -> bytes:
       # Decode fully rather than accepting a valid header with a truncated payload.
       with Image.open(io.BytesIO(data)) as image:
         image.load()
-        if profile:
+        if max_side is not None:
           image = ImageOps.exif_transpose(image).convert("RGB")
-          image.thumbnail((1600, 1600))
+          image.thumbnail((max_side, max_side))
           output = io.BytesIO()
           image.save(output, format="JPEG", quality=88, optimize=True)
           return output.getvalue()
@@ -53,7 +53,7 @@ def upload_image_to_cloudinary(file: bytes, cloud_context: dict, tags: list[str]
   """Upload trusted-size decoded raster bytes; missing credentials are nonfatal.
 
   Retained as a synchronous helper for worker-generated QR images. API routes
-  must use the async profile wrapper so decoding/network work is offloaded.
+  must use the async wrappers so decoding/network work is offloaded.
   """
   image = _validated_image(file)
   if not all(
@@ -83,7 +83,7 @@ def upload_image_to_cloudinary(file: bytes, cloud_context: dict, tags: list[str]
 
 
 def _upload_profile_image(file_bytes: bytes, firstname: str, lastname: str) -> str:
-  image = _validated_image(file_bytes, profile=True)
+  image = _validated_image(file_bytes, max_side=1600)
   url = upload_image_to_cloudinary(
     image,
     cloud_context={"department": "profile_images", "firstname": firstname, "lastname": lastname},
@@ -96,3 +96,18 @@ def _upload_profile_image(file_bytes: bytes, firstname: str, lastname: str) -> s
 
 async def upload_profile_image(file_bytes: bytes, firstname: str, lastname: str) -> str:
   return await run_in_threadpool(_upload_profile_image, file_bytes, firstname, lastname)
+
+
+def _upload_event_image(file_bytes: bytes) -> str:
+  """Strip metadata and bound event covers before sending them to Cloudinary."""
+  image = _validated_image(file_bytes, max_side=2560)
+  url = upload_image_to_cloudinary(
+    image, cloud_context={"department": "event_images"}, tags=["event_images"]
+  )
+  if url is None:
+    raise HTTPException(status_code=503, detail="Image uploads are temporarily unavailable")
+  return url
+
+
+async def upload_event_image(file_bytes: bytes) -> str:
+  return await run_in_threadpool(_upload_event_image, file_bytes)

@@ -2,16 +2,15 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { useAuth } from "../contexts/auth.context";
+import { useAuth } from "../hooks/useAuth";
 import { useApiResource } from "../hooks/useApiResource";
-import {
-  api,
-  errorMessage,
-  formatDate,
-  formatMoney,
-  jsonBody,
-} from "../lib/api";
+import { api, errorMessage, formatDate, formatMoney, jsonBody, } from "../lib/api";
 import type { LiveEvent } from "../lib/api";
+import QuantitySelector from "../components/quantityselector.component";
+import { cardSurface, feedbackError } from "../lib/ui-styles";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { isResourceId } from "../lib/resource-id";
+import NotFound from "./notfound.page";
 
 export default function LiveEventPage() {
   const { id } = useParams();
@@ -20,8 +19,10 @@ export default function LiveEventPage() {
     data: event,
     loading,
     error,
+    errorStatus,
     reload,
-  } = useApiResource<LiveEvent>(`/events/${encodeURIComponent(id || "")}`);
+  } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null);
+  usePageTitle(event?.title);
   const [selected, setSelected] = useState("");
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -62,11 +63,12 @@ export default function LiveEventPage() {
       setBusy(false);
     }
   };
+  if (!isResourceId(id) || errorStatus === 404) return <NotFound title="We couldn’t find this event." message="This event link is unavailable. Explore the latest Sunsowt events to find your next night out." />;
   return (
     <section className="page-shell section-space">
       <Link
         to="/events"
-        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-ink/65"
+        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-foreground/65"
       >
         <ArrowLeft size={17} aria-hidden="true" />
         All events
@@ -77,7 +79,7 @@ export default function LiveEventPage() {
         </p>
       )}
       {error && (
-        <div className="rounded-2xl bg-white p-6">
+        <div className={`${cardSurface} rounded-2xl p-6`}>
           <h1 className="text-xl">We couldn’t open this event.</h1>
           <p role="alert" className="muted mt-3 text-sm">
             {error}
@@ -129,7 +131,9 @@ export default function LiveEventPage() {
                 </p>
               </div>
             </div>
-            <aside className="rounded-3xl bg-white p-6 sm:p-8 lg:sticky lg:top-24">
+            <aside
+              className={`${cardSurface} rounded-3xl p-6 sm:p-8 lg:sticky lg:top-24`}
+            >
               <h2 className="text-2xl">Make it your night.</h2>
               <p className="muted mt-3 text-xs">
                 Choose your tickets and pay securely with Paystack. Your tickets
@@ -155,23 +159,11 @@ export default function LiveEventPage() {
                       ))}
                     </select>
                   </label>
-                  <label className="block font-display text-sm">
-                    Quantity
-                    <select
-                      value={count}
-                      onChange={(event) => setCount(Number(event.target.value))}
-                      disabled={busy}
-                      className="field-input mt-2"
-                    >
-                      {Array.from({ length: 20 }, (_, index) => index + 1).map(
-                        (value) => (
-                          <option key={value} value={value}>
-                            {value} {value === 1 ? "ticket" : "tickets"}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </label>
+                  <QuantitySelector
+                    value={count}
+                    onChange={setCount}
+                    disabled={busy}
+                  />
                   <div className="flex items-center justify-between gap-4 font-display">
                     <span>Total</span>
                     <strong className="text-xl">
@@ -191,7 +183,7 @@ export default function LiveEventPage() {
                   {checkoutError && (
                     <p
                       role="alert"
-                      className="rounded-xl bg-red-50 p-4 text-xs leading-6 text-red-800"
+                      className={`${feedbackError} rounded-xl border p-4 text-xs leading-6`}
                     >
                       {checkoutError}
                     </p>
