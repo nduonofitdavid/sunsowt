@@ -6,6 +6,7 @@ export interface AdminEvent {
   title: string;
   description: string;
   image_path: string;
+  gallery_images: string[];
   location: string;
   start_date: string;
   end_date: string;
@@ -68,6 +69,7 @@ export interface AdminTicket {
 
 export interface TicketPreview {
   id: string;
+  delivery_version: number;
   event_id: string;
   event_title: string;
   event_start_date: string;

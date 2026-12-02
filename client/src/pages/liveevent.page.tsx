@@ -1,20 +1,20 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { ArrowLeft, ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useApiResource } from "../hooks/useApiResource";
-import { api, errorMessage, formatDate, formatMoney, jsonBody, } from "../lib/api";
+import { formatDate } from "../lib/api";
 import type { LiveEvent } from "../lib/api";
-import QuantitySelector from "../components/quantityselector.component";
-import { cardSurface, feedbackError } from "../lib/ui-styles";
+import EventBooking from "../components/eventbooking.component";
+import EventGallery from "../components/eventgallery.component";
+import { useNow } from "../hooks/useNow";
+import { cardSurface } from "../lib/ui-styles";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { isResourceId } from "../lib/resource-id";
 import NotFound from "./notfound.page";
 
 export default function LiveEventPage() {
   const { id } = useParams();
-  const { user, status } = useAuth();
+  const { user } = useAuth();
   const {
     data: event,
     loading,
@@ -23,46 +23,8 @@ export default function LiveEventPage() {
     reload,
   } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null);
   usePageTitle(event?.title);
-  const [selected, setSelected] = useState("");
-  const [count, setCount] = useState(1);
-  const [busy, setBusy] = useState(false);
-  const [checkoutError, setCheckoutError] = useState("");
-  const selectedPrice =
-    event?.prices.find((price) => price.ticket_type_name === selected) ||
-    event?.prices[0];
-  const checkout = async (formEvent: FormEvent<HTMLFormElement>) => {
-    formEvent.preventDefault();
-    if (!user || !event || !selectedPrice || busy) return;
-    setBusy(true);
-    setCheckoutError("");
-    try {
-      const result = await api<{ payment_url: string; reference: string }>(
-        "/payments/buy-ticket",
-        jsonBody({
-          event_id: event.id,
-          firstname: user.firstname,
-          lastname: user.lastname,
-          email: user.email,
-          count,
-          type: selectedPrice.ticket_type_name,
-        }),
-      );
-      const paymentUrl = new URL(result.payment_url);
-      if (
-        paymentUrl.protocol !== "https:" ||
-        paymentUrl.hostname !== "checkout.paystack.com" ||
-        paymentUrl.username ||
-        paymentUrl.password
-      )
-        throw new Error(
-          "The payment provider returned an invalid checkout address. Please contact us before trying again.",
-        );
-      window.location.assign(paymentUrl.href);
-    } catch (error) {
-      setCheckoutError(errorMessage(error));
-      setBusy(false);
-    }
-  };
+  const now = useNow();
+  const eventEnded = event ? new Date(event.end_date).getTime() <= now : false;
   if (!isResourceId(id) || errorStatus === 404) return <NotFound title="We couldn’t find this event." message="This event link is unavailable. Explore the latest Sunsowt events to find your next night out." />;
   return (
     <section className="page-shell section-space">
@@ -131,91 +93,11 @@ export default function LiveEventPage() {
                 </p>
               </div>
             </div>
-            <aside
-              className={`${cardSurface} rounded-3xl p-6 sm:p-8 lg:sticky lg:top-24`}
-            >
-              <h2 className="text-2xl">Make it your night.</h2>
-              <p className="muted mt-3 text-xs">
-                Choose your tickets and pay securely with Paystack. Your tickets
-                appear in your account after payment is confirmed.
-              </p>
-              {selectedPrice && (
-                <form className="mt-6 space-y-5" onSubmit={checkout}>
-                  <label className="block font-display text-sm">
-                    Ticket type
-                    <select
-                      value={selectedPrice.ticket_type_name}
-                      onChange={(event) => setSelected(event.target.value)}
-                      disabled={busy}
-                      className="field-input mt-2"
-                    >
-                      {event.prices.map((price) => (
-                        <option
-                          key={price.ticket_type_id}
-                          value={price.ticket_type_name}
-                        >
-                          {price.ticket_type_name} · {formatMoney(price.price)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <QuantitySelector
-                    value={count}
-                    onChange={setCount}
-                    disabled={busy}
-                  />
-                  <div className="flex items-center justify-between gap-4 font-display">
-                    <span>Total</span>
-                    <strong className="text-xl">
-                      {formatMoney(selectedPrice.price * count)}
-                    </strong>
-                  </div>
-                  {user && (
-                    <p className="muted break-words text-xs">
-                      For {user.firstname} {user.lastname}
-                      <br />
-                      {user.email}
-                      <br />
-                      Each ticket admits one person. All tickets stay in this
-                      account.
-                    </p>
-                  )}
-                  {checkoutError && (
-                    <p
-                      role="alert"
-                      className={`${feedbackError} rounded-xl border p-4 text-xs leading-6`}
-                    >
-                      {checkoutError}
-                    </p>
-                  )}
-                  {status === "authenticated" ? (
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="button-primary w-full disabled:opacity-60"
-                    >
-                      {busy
-                        ? "Opening secure checkout…"
-                        : "Continue to payment"}
-                      <ArrowUpRight size={17} aria-hidden="true" />
-                    </button>
-                  ) : status === "loading" ? (
-                    <p role="status" className="muted text-xs">
-                      Checking your account…
-                    </p>
-                  ) : (
-                    <Link
-                      to={`/auth/login?next=${encodeURIComponent(`/events/live/${event.id}`)}`}
-                      className="button-primary w-full"
-                    >
-                      Sign in to book
-                      <ArrowUpRight size={17} aria-hidden="true" />
-                    </Link>
-                  )}
-                </form>
-              )}
-            </aside>
+            <EventBooking key={`${event.id}:${user?.id || "guest"}`} event={event} ended={eventEnded} />
           </div>
+          {event.gallery_images?.length > 0 && <div className="mt-12 sm:mt-16">
+            <EventGallery photos={event.gallery_images.map((src, index) => ({ src, alt: `${event.title} · gallery photo ${index + 1}` }))} title="Event photos" description="A look at previous nights, the setting, and the atmosphere, selected by Sunsowt." />
+          </div>}
         </>
       )}
     </section>

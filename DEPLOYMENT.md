@@ -40,6 +40,11 @@ uv run alembic upgrade head
 
 Keep migrations separate from the web process start command so replicas do not compete to change the schema. The API checks that migrations have been applied. Supabase tables remain behind the backend's authorization rules; do not put a PostgreSQL URL or Mailgun/Paystack key in a frontend variable.
 
+The grouped-ticket release requires `0007_ticket_recipients` (following the event
+gallery migration). Existing passes start at revision zero. Deploy the backend
+and frontend together: the scanner must preserve revised QR parameters, and
+ticket delivery uses the new order and claim pages on `FRONTEND_HOST`.
+
 ## Persistent backend host with Docker
 
 Build from the repository root, with `server` as the Docker context:

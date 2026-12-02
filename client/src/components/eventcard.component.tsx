@@ -1,13 +1,13 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { PreviousEvent } from "../lib/events";
+import type { EventCardData } from "../lib/events";
 import { interactiveCardSurface } from "../lib/ui-styles";
 
-const EventCard = ({ event }: { event: PreviousEvent }) => (
+const EventCard = ({ event }: { event: EventCardData }) => (
   <Link
-    to={`/events/${event.id}`}
+    to={event.href}
     className={`${interactiveCardSurface} group flex h-full min-w-0 flex-col rounded-2xl`}
-    aria-label={`View ${event.title} highlights`}
+    aria-label={`${event.action}: ${event.title}`}
   >
     <div className="relative isolate aspect-[16/10] overflow-hidden rounded-t-2xl bg-ink">
       <img
@@ -39,7 +39,7 @@ const EventCard = ({ event }: { event: PreviousEvent }) => (
         {event.description}
       </p>
       <span className="mt-auto inline-flex items-center gap-2 pt-3 font-display text-[10px] font-medium sm:pt-4 sm:text-[11px]">
-        View highlights <ArrowUpRight size={14} aria-hidden="true" />
+        {event.action} <ArrowUpRight size={14} aria-hidden="true" />
       </span>
     </div>
   </Link>

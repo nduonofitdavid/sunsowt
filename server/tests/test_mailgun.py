@@ -95,9 +95,9 @@ def test_reissued_ticket_is_a_private_local_attachment(monkeypatch):
   generated = []
   original = rendering.ticket_qr_image
 
-  def make_shared_qr(identifier):
-    generated.append(identifier)
-    return original(identifier)
+  def make_shared_qr(identifier, delivery_version=0):
+    generated.append((identifier, delivery_version))
+    return original(identifier, delivery_version=delivery_version)
 
   monkeypatch.setattr(rendering, "ticket_qr_image", make_shared_qr)
   rendered = render_email(
@@ -106,11 +106,12 @@ def test_reissued_ticket_is_a_private_local_attachment(monkeypatch):
       "firstname": "Guest",
       "event_name": "After Dark",
       "event_date": "30 November",
+      "delivery_version": 3,
     },
     ticket_id,
   )
   assert rendered.qr_attachment[1].startswith(b"\x89PNG\r\n")
-  assert generated == [uuid.UUID(ticket_id)]
+  assert generated == [(uuid.UUID(ticket_id), 3)]
   assert f"cid:sunsowt-ticket-{ticket_id}.png" in rendered.html
   assert "existing entry code is active again" in rendered.text
 

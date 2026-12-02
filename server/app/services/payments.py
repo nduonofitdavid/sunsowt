@@ -33,6 +33,7 @@ from app.model import (
   User,
 )
 from app.services.notifications import queue_email
+from app.services.ticket_delivery import recipient_ticket_url
 
 logger = logging.getLogger(__name__)
 
@@ -118,12 +119,7 @@ def lock_event(session: Session, event_id: uuid.UUID) -> Event | None:
   ).first()
 
 
-def occupied_capacity(
-  session: Session,
-  event_id: uuid.UUID,
-  now: datetime,
-  exclude_transaction_id: uuid.UUID | None = None,
-) -> int:
+def occupied_capacity(session: Session, event_id: uuid.UUID, now: datetime, exclude_transaction_id: uuid.UUID | None = None) -> int:
   """Count sold tickets and unexpired reservations while holding the event lock."""
   statement = select(func.coalesce(func.sum(Transaction.ticket_count), 0)).where(
     Transaction.event_id == event_id,
@@ -141,17 +137,36 @@ def occupied_capacity(
   return int(session.exec(statement).one())
 
 
-def reserve_tickets(
-  session: Session, payload: BuyEventTicketIn, user: User | None
-) -> tuple[Transaction, str | None]:
+def _checkout_attendees(payload: BuyEventTicketIn, user: User | None) -> tuple[str, list[dict]]:
+  """Keep buyer identity separate from optional guest delivery details."""
+  legacy_emails = list(payload.email) if isinstance(payload.email, list) else [payload.email] * payload.count
+  buyer_email = str(user.email if user else legacy_emails[0]).lower()
+  buyer_firstname = user.firstname if user else payload.firstname
+  buyer_lastname = user.lastname if user else payload.lastname
+  attendees = []
+  for index in range(payload.count):
+    if payload.attendees is not None:
+      supplied = payload.attendees[index]
+      email = str(supplied.email or buyer_email).lower()
+      firstname, lastname = supplied.firstname, supplied.lastname
+    else:
+      # Keep clients which still submit the original email string/list working.
+      email = str(legacy_emails[index]).lower()
+      firstname, lastname = None, None
+    if email == buyer_email:
+      firstname = firstname or buyer_firstname
+      lastname = lastname or buyer_lastname
+    attendees.append({"firstname": firstname, "lastname": lastname, "email": email})
+  return buyer_email, attendees
+
+
+def reserve_tickets(session: Session, payload: BuyEventTicketIn, user: User | None) -> tuple[Transaction, str | None]:
   provider_secret()
   if payload.count < 1 or payload.count > 20:
     raise HTTPException(status_code=400, detail="Choose between 1 and 20 tickets")
-  emails = (
-    list(payload.email) if isinstance(payload.email, list) else [payload.email] * payload.count
-  )
-  if len(emails) != payload.count:
-    raise HTTPException(status_code=400, detail="Provide one attendee email per ticket")
+
+  buyer_email, attendees = _checkout_attendees(payload, user)
+
   now = datetime.now(UTC)
   event = lock_event(session, payload.event_id)
   if event is None or not event.is_active or as_utc(event.end_date) <= now:
@@ -170,26 +185,26 @@ def reserve_tickets(
       func.lower(TicketType.name) == payload.type.strip().lower(),
     )
   ).all()
+
   if not priced_types:
     session.rollback()
     raise HTTPException(status_code=404, detail="Ticket pricing is unavailable")
   if len(priced_types) != 1:
     session.rollback()
-    raise HTTPException(
-      status_code=409,
-      detail="This event has conflicting ticket type names. Please contact support.",
-    )
+    raise HTTPException(status_code=409, detail="This event has conflicting ticket type names. Please contact support.")
+
   price, ticket_type = priced_types[0]
   if price.price <= 0:
     session.rollback()
     raise HTTPException(status_code=404, detail="Ticket pricing is unavailable")
+
   guest_token = None if user else secrets.token_urlsafe(32)
   transaction = Transaction(
     user_id=user.id if user else None,
     event_id=event.id,
     buyer_firstname=user.firstname if user else payload.firstname,
     buyer_lastname=user.lastname if user else payload.lastname,
-    buyer_email=user.email if user else emails[0],
+    buyer_email=buyer_email,
     ticket_type_id=ticket_type.id,
     ticket_type=ticket_type.name,
     unit_price=price.price,
@@ -202,10 +217,8 @@ def reserve_tickets(
     if guest_token
     else None,
     attendee_data={
-      "attendees": [
-        {"firstname": payload.firstname, "lastname": payload.lastname, "email": str(email)}
-        for email in emails
-      ]
+      "attendees": attendees,
+      "delivery_mode": payload.delivery_mode,
     },
   )
   session.add(transaction)
@@ -231,14 +244,10 @@ def fail_initialization(session: Session, transaction_id: uuid.UUID) -> None:
 def find_transaction(session: Session, reference: str) -> Transaction | None:
   if not reference or len(reference) > 500:
     return None
-  return session.exec(
-    select(Transaction).where(Transaction.transaction_reference == reference)
-  ).first()
+  return session.exec(select(Transaction).where(Transaction.transaction_reference == reference)).first()
 
 
-def require_transaction_access(
-  transaction: Transaction, user: User | None, verification_token: str | None
-) -> None:
+def require_transaction_access(transaction: Transaction, user: User | None, verification_token: str | None) -> None:
   if transaction.user_id is not None:
     if user is not None and user.id == transaction.user_id:
       return
@@ -275,6 +284,44 @@ def _ticket_email_context(event: Event, ticket: Ticket, now: datetime) -> dict:
   )
 
 
+def _queue_purchase_notifications(session: Session, transaction: Transaction, event: Event, tickets: list[Ticket], now: datetime) -> None:
+  buyer_email = transaction.buyer_email.lower()
+  held_tickets = [ticket for ticket in tickets if ticket.attendee_email.lower() == buyer_email]
+  # A group purchase has one receipt, while each guest gets only their own pass.
+  if len(tickets) > 1 or not held_tickets:
+    context = generate_ticket_context(
+      event.image_path, event.title, event.description, event.start_date,
+      event.start_date, event.location, transaction.buyer_firstname,
+      transaction.buyer_lastname, transaction.ticket_type, now,
+    )
+    context.update({
+      "transaction_id": str(transaction.id),
+      "order_reference": transaction.transaction_reference,
+      "ticket_count": transaction.ticket_count,
+      "total_price": f"₦{transaction.total_price:,.0f}",
+      "manage_url": f"{settings.FRONTEND_HOST.rstrip('/')}/account/orders/{transaction.id}" if transaction.user_id else "",
+      # Guest checkout still has access to its own passes without emailing the
+      # transaction's private verification secret or anyone else's ticket.
+      "held_tickets": [
+        {"number": ticket.sequence_number, "ticket_url": recipient_ticket_url(ticket, event)}
+        for ticket in held_tickets
+      ] if transaction.user_id is None else [],
+    })
+    queue_email(
+      session, to_email=transaction.buyer_email, subject="Your Sunsowt booking",
+      template_name="order_confirmation.html", context=context,
+    )
+  for ticket in tickets:
+    if len(tickets) > 1 and ticket.attendee_email.lower() == buyer_email:
+      continue
+    context = _ticket_email_context(event, ticket, now)
+    context.update({"ticket_url": recipient_ticket_url(ticket, event), "delivery_version": ticket.delivery_version})
+    queue_email(
+      session, to_email=ticket.attendee_email, subject="Your Sunsowt ticket",
+      template_name="ticket_purchase.html", context=context, ticket_id=str(ticket.id),
+    )
+
+
 def reconcile_payment(session: Session, reference: str, data: dict) -> Transaction:
   transaction = find_transaction(session, reference)
   if transaction is None:
@@ -289,6 +336,7 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
     .with_for_update()
     .execution_options(populate_existing=True)
   ).one()
+
   if transaction.transaction_status in (
     TransactionStatusEnum.SUCCESSFUL,
     TransactionStatusEnum.REFUNDED,
@@ -298,6 +346,7 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
     return transaction
   if data.get("reference") != reference:
     return _mark_review(session, transaction, "Provider reference mismatch")
+
   payment_status = data.get("status")
   if payment_status != "success":
     if payment_status in ("failed", "abandoned", "reversed"):
@@ -311,6 +360,7 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
     session.commit()
     session.refresh(transaction)
     return transaction
+
   expected_amount = transaction.unit_price * transaction.ticket_count * 100
   if (
     data.get("currency") != "NGN"
@@ -320,6 +370,7 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
     or transaction.total_price * 100 != expected_amount
   ):
     return _mark_review(session, transaction, "Provider amount or currency mismatch")
+
   now = datetime.now(UTC)
   if (
     event is None
@@ -330,6 +381,7 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
   ):
     return _mark_review(session, transaction, "Payment received without available event capacity")
   attendees = (transaction.attendee_data or {}).get("attendees")
+
   if (
     not isinstance(attendees, list)
     or len(attendees) != transaction.ticket_count
@@ -348,12 +400,15 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
     .values(transaction_status=TransactionStatusEnum.SUCCESSFUL, completed_at=now)
     .execution_options(synchronize_session=False)
   )
+
   if result.rowcount != 1:
     session.rollback()
     current = find_transaction(session, reference)
     if current is None:
       raise HTTPException(status_code=404, detail="Transaction not found")
     return current
+
+  tickets = []
   for sequence, attendee in enumerate(attendees, start=1):
     ticket = Ticket(
       event_id=event_id,
@@ -376,14 +431,8 @@ def reconcile_payment(session: Session, reference: str, data: dict) -> Transacti
         reason="Verified ticket purchase",
       )
     )
-    queue_email(
-      session,
-      to_email=ticket.attendee_email,
-      subject="Your Sunsowt ticket",
-      template_name="ticket_purchase.html",
-      context=_ticket_email_context(event, ticket, now),
-      ticket_id=str(ticket.id),
-    )
+    tickets.append(ticket)
+  _queue_purchase_notifications(session, transaction, event, tickets, now)
   session.commit()
   session.refresh(transaction)
   return transaction
@@ -399,15 +448,12 @@ def transaction_result(session: Session, transaction: Transaction) -> dict:
       "Payment needs review. Please contact support with your reference.",
     ),
   }
-  payment_status, message = statuses.get(
-    transaction.transaction_status, ("ongoing", "Payment is still processing")
-  )
-  tickets = session.exec(
-    select(Ticket).where(Ticket.transaction_id == transaction.id).order_by(Ticket.sequence_number)
-  ).all()
+  payment_status, message = statuses.get(transaction.transaction_status, ("ongoing", "Payment is still processing"))
+  tickets = session.exec(select(Ticket).where(Ticket.transaction_id == transaction.id).order_by(Ticket.sequence_number)).all()
   return {
     "status": payment_status,
     "message": message,
+    "transaction_id": str(transaction.id),
     "reference": transaction.transaction_reference,
     "ticket_count": transaction.ticket_count,
     "tickets": [

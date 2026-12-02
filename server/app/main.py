@@ -40,8 +40,8 @@ def initialise_db(database_engine):
       "verification_token_hash",
       "review_reason",
     },
-    "ticket": {"sequence_number"},
-    "event": {"created_by", "is_full"},
+    "ticket": {"sequence_number", "recipient_user_id", "delivery_version"},
+    "event": {"created_by", "is_full", "gallery_images"},
     "eventrecord": {"action_type", "performed_by"},
     "notificationoutbox": {
       "context",

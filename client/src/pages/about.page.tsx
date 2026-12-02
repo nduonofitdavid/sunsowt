@@ -2,9 +2,7 @@ import { ArrowUpRight, AudioLines, Building2, ChevronDown, Lightbulb, Megaphone,
 import { Link } from "react-router-dom";
 import { assets } from "../assets/assets";
 import ScrollStack from "../components/scrollstack.component";
-import StoryPanel, {
-  type StoryPanelProps,
-} from "../components/storypanel.component";
+import StoryPanel, { type StoryPanelProps } from "../components/storypanel.component";
 import useScrollReveal from "../hooks/useScrollReveal";
 
 const chapters: StoryPanelProps[] = [
@@ -18,8 +16,8 @@ const chapters: StoryPanelProps[] = [
       "DJ sets that keep the dance floor moving, from first track to last.",
     caption: "Good music brings the room together.",
     icon: AudioLines,
-    image: assets.ladydj,
-    imageAlt: "DJs sharing the decks at a Sunsowt event",
+    image: assets.waleTurnTableXRed,
+    imageAlt: "A DJ raising a hand behind the decks at a Sunsowt event",
     tone: "dark",
   },
   {
@@ -32,8 +30,8 @@ const chapters: StoryPanelProps[] = [
       "Good music, familiar faces, and new people to share the night with.",
     caption: "A community, one night at a time.",
     icon: Users,
-    image: assets.crazyGlasses,
-    imageAlt: "Friends celebrating together at a Sunsowt event",
+    image: assets.ikpeDancing,
+    imageAlt: "Guests dancing together under red lights at a Sunsowt night",
     tone: "orange",
   },
   {
@@ -46,8 +44,8 @@ const chapters: StoryPanelProps[] = [
       "The lights, the space, and the details that bring the night to life.",
     caption: "Every detail, in service of the feeling.",
     icon: Lightbulb,
-    image: assets.rednightdance,
-    imageAlt: "Guests dancing together under warm red lights",
+    image: assets.ladyRaisingHandsInBack,
+    imageAlt: "Guests raising their hands in a warmly lit Sunsowt venue",
     tone: "soft",
   },
 ];
@@ -101,7 +99,7 @@ const About = () => {
           className="gallery-tile relative mt-7 overflow-hidden rounded-2xl bg-ink sm:mt-10 lg:rounded-3xl"
         >
           <img
-            src={assets.rednightdance}
+            src={assets.lookFromBehindGirl}
             alt="A crowd sharing the energy of a Sunsowt night"
             width={864}
             height={1080}

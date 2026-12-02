@@ -118,7 +118,8 @@ def test_multiple_tickets_single_email_are_issued_once(session, monkeypatch):
   assert {ticket.attendee_email for ticket in tickets} == {"attendee@example.com"}
   assert all(ticket.user_id is None for ticket in tickets)
   assert len(session.exec(select(TicketHistory)).all()) == 3
-  assert len(queued) == 3
+  assert len(queued) == 1
+  assert queued[0]["template_name"] == "order_confirmation.html"
   assert (
     session.exec(select(Transaction)).one().transaction_status == TransactionStatusEnum.SUCCESSFUL
   )
@@ -265,7 +266,7 @@ def test_concurrent_finalizers_issue_one_ticket_batch(db_engine):
   with Session(engine) as check_session:
     assert len(check_session.exec(select(Ticket)).all()) == 2
     assert len(check_session.exec(select(TicketHistory)).all()) == 2
-    assert len(check_session.exec(select(NotificationOutbox)).all()) == 2
+    assert len(check_session.exec(select(NotificationOutbox)).all()) == 1
 
 
 def test_initialize_uses_integer_kobo_and_hides_attendee_metadata(session, monkeypatch):
@@ -353,6 +354,7 @@ def test_guest_can_reconcile_and_recover_tickets_without_webhook(client, session
   )
   assert response.status_code == 200
   assert response.json()["status"] == "success"
+  assert response.json()["transaction_id"] == str(transaction.id)
   assert len(response.json()["tickets"]) == 2
 
 
@@ -379,7 +381,7 @@ def test_duplicate_signed_webhooks_do_not_repeat_tickets_or_outbox(client, sessi
     assert response.status_code == 200
   assert verifications == [reference]
   assert len(session.exec(select(Ticket)).all()) == 2
-  assert len(session.exec(select(NotificationOutbox)).all()) == 2
+  assert len(session.exec(select(NotificationOutbox)).all()) == 1
 
 
 def test_initialization_outage_releases_inventory_and_returns_safe_error(

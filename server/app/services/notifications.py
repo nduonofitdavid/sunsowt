@@ -36,22 +36,12 @@ def ensure_notifications_configured():
     raise HTTPException(503, "Email delivery is not configured. Please try again later.")
 
 
-def queue_email(
-  session: Session,
-  *,
-  to_email: str,
-  subject: str,
-  template_name: str,
-  context: dict,
-  ticket_id: str | None = None,
-):
+def queue_email(session: Session, *, to_email: str, subject: str, template_name: str, context: dict, ticket_id: str | None = None):
   if template_name not in TEMPLATES:
     raise ValueError("Unsupported notification template")
   if not subject or len(subject) > 256 or "\r" in subject or "\n" in subject:
     raise ValueError("Invalid notification subject")
   message = NotificationOutbox(
-    # Historical records may contain an invalid address. Delivery validation
-    # must not roll back an otherwise valid payment or ticket state change.
     to_email=to_email,
     subject=subject,
     template_name=template_name,
@@ -92,9 +82,7 @@ def _claim_next(engine: Engine) -> NotificationOutbox | None:
     return message
 
 
-def _finish(
-  engine: Engine, message: NotificationOutbox, error: DeliveryError | None, receipt: str | None
-):
+def _finish(engine: Engine, message: NotificationOutbox, error: DeliveryError | None, receipt: str | None):
   now = datetime.now(UTC)
   values = {"claimed_at": None, "claim_token": None}
   if error is None:
@@ -105,6 +93,7 @@ def _finish(
       values["failed_at"] = now
     else:
       values["available_at"] = now + timedelta(seconds=min(60 * 2 ** (message.attempts - 1), 3600))
+
   with Session(engine) as session:
     session.exec(
       update(NotificationOutbox)
@@ -134,11 +123,26 @@ def _validate_delivery(engine: Engine, message: NotificationOutbox) -> None:
       if (
         ticket.revoked
         or ticket.alread_used
+        or ticket.checked_in_at is not None
         or not event.is_active
         or as_utc(event.end_date) <= now
         or transaction.transaction_status != TransactionStatusEnum.SUCCESSFUL
       ):
         raise DeliveryError("The ticket is no longer available for delivery", retryable=False)
+      if message.to_email.lower() != (ticket.attendee_email or "").lower():
+        raise DeliveryError("The ticket recipient has changed", retryable=False)
+      if message.context.get("delivery_version", 0) != ticket.delivery_version:
+        raise DeliveryError("The ticket delivery details have changed", retryable=False)
+    if message.template_name == "order_confirmation.html":
+      try:
+        transaction_id = uuid.UUID(message.context.get("transaction_id", ""))
+      except (ValueError, TypeError, AttributeError) as exc:
+        raise DeliveryError("The booking is unavailable for delivery", retryable=False) from exc
+      transaction = session.get(Transaction, transaction_id)
+      if transaction is None or transaction.transaction_status != TransactionStatusEnum.SUCCESSFUL:
+        raise DeliveryError("The booking is unavailable for delivery", retryable=False)
+      if message.to_email.lower() != transaction.buyer_email.lower():
+        raise DeliveryError("The booking recipient does not match its buyer", retryable=False)
     if message.template_name in {"password_reset.html", "password_setup.html"}:
       url = message.context.get("reset_url") or message.context.get("password_setup_link", "")
       token = parse_qs(urlsplit(url).query).get("token", [""])[0]

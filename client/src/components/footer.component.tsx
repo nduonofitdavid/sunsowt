@@ -7,13 +7,8 @@ const Footer = () => (
     <div className="page-shell">
       <div className="flex flex-col justify-between gap-8 border-b border-white/15 py-16 sm:py-20 md:flex-row md:items-center">
         <div>
-          <p className="eyebrow mb-5 text-white/60">
-            Make something worth remembering
-          </p>
           <h2 className="font-display text-3xl leading-[1.1] tracking-[-.04em] sm:text-4xl lg:text-[40px]">
-            Your next great night
-            <br />
-            starts <span className="text-primary">right here.</span>
+            We’ll see you at the next one.
           </h2>
         </div>
         <Link to="/events" className="button-primary self-start md:self-center">

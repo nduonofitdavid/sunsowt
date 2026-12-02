@@ -57,7 +57,12 @@ lint findings have been fixed; run `npm run lint` for the frontend check.
 
 ## Design
 
-The shared theme, typography, buttons, and layout helpers live in `src/index.css`. Local fonts and photography are included in `src/assets`. The black navigation is shared across pages. Story sections use compact photo-and-copy rows on phones and tablets. On desktop, larger photo panels stack when they fit below the header; short screens and reduced-motion preferences use normal scrolling. The orange strip scrolls left to right only when its content overflows, with a static reduced-motion layout.
+The shared theme, typography, buttons, and layout helpers live in `src/index.css`. Local fonts and photography are included in `src/assets`. The black navigation is shared across pages. The hero uses responsive versions of `homebg2.jpeg` on desktop and mobile. Story sections use compact image-first cards on phones and split panels on larger screens. Cards stack at every size when they fit below the header; short screens, enlarged text, and reduced-motion preferences use normal scrolling. The orange strip scrolls left to right only when its content overflows, with a static reduced-motion layout. Section labels use plain type without decorative orange dots.
+
+WebP versions in `src/assets/images/optimized/` keep the new photography small
+enough for mobile while retaining the original uploads. Existing `assets` names
+point to the optimized versions. The photo library, story panels, and planning
+page use the new crowd and DJ photographs.
 
 The Our Story page shares the responsive photo stack, adds subtle scroll reveals, and uses expandable event-format sections.
 
@@ -78,7 +83,8 @@ control and responsive table utilities in `src/lib/admin-styles.ts`.
 
 ## Content and integration status
 
-- Previous events and event highlights are defined in `src/lib/events.ts`, with unique URLs and working category/search filters. Upcoming events load from the API, with separate loading, empty, and unavailable states.
+- Photo-library cards on the home and events pages load published, nonempty albums from `/events/library`, with server-side search, category filtering, and pagination. Categories come from `/events/library/categories`. Albums link to `/events/:id/photos`; no hardcoded event collections or photo-library fallback data are used. Static photography remains in the hero and brand story sections.
+- Upcoming events load from the API, with separate loading, empty, and unavailable states. Published completed events load from `/events/past` with pagination; their real details remain accessible at `/events/:id` with sales closed. Existing `/events/live/:id` links continue to work. Removed static archive slugs return a proper 404.
 - Archive details show that ticket sales are closed. No dates, prices, or live inventory are invented.
 - Live event details at `/events/live/:id` support authenticated checkout using the server's ticket types and prices. The server reserves inventory and calculates the authoritative total. Payment redirects only accept HTTPS Paystack checkout addresses; `/payment/verify` confirms the server payment status before presenting tickets.
 - `/auth/login` and `/auth/sign-up` connect to the server. `/account` provides paginated tickets and purchase history; `/account/tickets/:id` and `/tickets/:id` show an owned ticket. QR images are fetched with authorization and released from browser memory when the page closes. Used, revoked, and expired tickets do not request a usable QR code.
@@ -90,6 +96,8 @@ control and responsive table utilities in `src/lib/admin-styles.ts`.
 - `/auth/forgot-password` requests a Mailgun reset email; `/auth/password-reset` consumes the single-use link. Reset tokens are removed from the browser address bar and never stored in browser storage. Ticket details provide a rate-limited email resend action.
 - `/admin` is a separate, lazy-loaded operations dashboard for administrator accounts, with a responsive sidebar, real metrics, event/pricing forms, ticket entry/revoke/reissue, purchase reports, customer disable/restore, and email delivery/retry controls. Permission checks run on the API as well as the frontend.
 - Event forms accept a local JPEG/PNG/WebP cover up to 5 MiB, preview it, and upload it through the admin-only `/admin/events/upload-image` endpoint before saving its Cloudinary URL. Editing preserves the existing image unless a replacement is selected. Ticket selectors display the short ticket type name; descriptions remain separate.
+- Event forms also support up to 12 optional gallery photos, with previews, removal, upload progress, and reuse of successful uploads after a failed save. The ordered `gallery_images` array is saved with the event. Public event pages show these photos below the ticket section in a responsive gallery with an accessible full-size viewer. Galleries may show past editions, venue photos, or the intended atmosphere. Apply backend migration `0006_event_gallery` before restarting the API.
+- In **Admin → Events → Photos**, administrators can add or remove event photos independently of ticket prices, dates, and capacity. Saving uses `PATCH /admin/events/:id/gallery`; successful Cloudinary uploads are retained for retry if saving fails. Published events with photos automatically appear in the public photo library. Disabling an event keeps its photos private; clearing its gallery removes its album from the library. This uses the existing gallery column and requires no additional migration.
 - `/admin/scan` supports rear-camera scanning, local QR image decoding, and manual ticket IDs or same-origin verification links. Scanning opens a preview; staff must explicitly confirm admission. Camera tracks stop after scanning, when the page hides, and on navigation. Camera access requires HTTPS or localhost. The pinned ZXing browser distribution loads from jsDelivr only when scanning starts; manual lookup remains available if it cannot load.
 - The contact form opens a prefilled email draft addressed to `davidnduonofit47@gmail.com`. Visitors review the draft and press Send in their own email app. Set the optional public `VITE_CONTACT_EMAIL` at build time to change the recipient. Copy enquiry is available as a fallback; clipboard failure exposes selectable text. The form does not submit to an API or store personal details in browser storage.
 - The Instagram link uses the `@sunsowt` handle from the existing content. Confirm it before public release.
@@ -97,6 +105,20 @@ control and responsive table utilities in `src/lib/admin-styles.ts`.
 Route titles cover public, authentication, account, and admin pages. Loaded event
 and ticket details use their event name. Unknown routes and unavailable resources
 show a themed 404; request failures offer a retry instead.
+
+Group checkout offers **Keep all tickets** or **Send tickets to guests**. The first
+recipient defaults to the buyer; other emails and guest names are optional.
+Leaving an email blank keeps the pass with the purchase. Recipients can be added
+later from **My tickets → Manage tickets**. Purchases appear as one compact card
+with quantity, with individual passes inside `/account/orders/:id`.
+
+Guests receive their own private QR email and can accept the pass at
+`/tickets/claim`. The invitation token is captured from the URL fragment, removed
+from the address bar, and held briefly in tab-scoped session storage across
+sign-in/signup. It is cleared on success or expiry. The API verifies the signed
+invitation and recipient email; the guest sees only accepted passes. A ticket
+already accepted by a guest cannot be reassigned. Apply backend migration
+`0007_ticket_recipients` before deploying this flow.
 
 No frontend tests have been added.
 

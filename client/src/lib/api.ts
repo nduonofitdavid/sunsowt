@@ -145,6 +145,7 @@ export interface LiveEvent {
   id: string;
   event_type: string;
   image_path: string;
+  gallery_images: string[];
   title: string;
   description: string;
   location: string;
@@ -156,13 +157,15 @@ export interface LiveEvent {
 
 export interface AccountTicket {
   ticket_id: string;
+  transaction_id: string;
+  sequence_number: number;
   event_id: string;
   event_title: string;
   event_image: string;
   location: string;
   ticket_type: string;
   ticket_count: number;
-  total_price: number;
+  total_price: number | null;
   date_created: string;
   start_date: string;
   end_date: string;
@@ -173,7 +176,9 @@ export interface AccountTicket {
   attendee_firstname: string | null;
   attendee_lastname: string | null;
   attendee_email: string | null;
-  transaction_reference: string;
+  transaction_reference: string | null;
+  recipient_claimed: boolean;
+  can_assign: boolean;
   qr_url: string;
 }
 
@@ -192,6 +197,7 @@ export interface AccountTransaction {
 }
 
 export interface PaymentResult {
+  transaction_id: string;
   status: "success" | "failed" | "ongoing" | "refunded" | "review_required";
   message: string;
   reference: string;

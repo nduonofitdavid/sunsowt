@@ -22,6 +22,7 @@ export default function AccountPurchases({ transactions }: { transactions: Accou
           {[1, 2].includes(transaction.transaction_status) && (
             <Link to={`/payment/verify?reference=${encodeURIComponent(transaction.transaction_reference)}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-display text-xs font-medium text-deep-primary">Check payment status <ArrowUpRight size={15} aria-hidden="true" /></Link>
           )}
+          {transaction.transaction_status === 3 && <Link to={`/account/orders/${transaction.transaction_id}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-display text-xs font-medium text-deep-primary">Manage {transaction.ticket_count === 1 ? "ticket" : "tickets"} <ArrowUpRight size={15} aria-hidden="true" /></Link>}
           {transaction.transaction_status === 5 && (
             <Link to="/contact-us" className="mt-3 inline-flex min-h-11 items-center gap-2 font-display text-xs font-medium text-deep-primary">Contact us with this reference <ArrowUpRight size={15} aria-hidden="true" /></Link>
           )}

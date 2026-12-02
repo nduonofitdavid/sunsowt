@@ -1,5 +1,45 @@
 # Backend and account flow changes
 
+## Group purchases and guest passes (2026-12-02)
+
+- Replaced individual dashboard cards with one card per purchase, showing quantity
+  and entry status. Added order management and a single payment-success action.
+- Added optional per-ticket guest delivery at checkout and later assignment.
+  Blank guest emails keep passes with the buyer; legacy purchase inputs work.
+- Group orders queue one buyer confirmation and separate guest QR emails.
+  Recipient invitations require a signed link and a matching authenticated email.
+  Received-ticket views exclude buyer finances and other recipients.
+- Added revision checks for invitations, queued deliveries, QR previews, and
+  atomic admission. Previously delivered codes stop working after reassignment.
+- Added migration `0007_ticket_recipients`, rate-limited assignment/claim routes,
+  and focused backend regressions. Apply migrations before restarting the API.
+- Validation: frontend lint, TypeScript, and the production build pass. Backend
+  reports 114 passed and 131 database-dependent tests skipped; changed Python
+  passes Ruff. No frontend tests or live provider/database operations were run.
+
+## Dynamic event photo library (2026-12-02)
+
+- Added independent admin album updates, with the same photo validation as event
+  creation, a row lock, an atomic audit record, and an explicit request limit.
+- Added a paginated, searchable public album catalogue and dynamic category names.
+  Only active events with photos appear; dates and ticket pricing do not restrict
+  albums, and upcoming albums remain accessible before ticket sales begin.
+
+## Event galleries and public archive (2026-12-02)
+
+- Added ordered event photo galleries, with up to 12 validated image URLs,
+  admin upload previews/progress, and galleries below the public ticket section.
+  Existing photos are preserved when older edit clients omit the gallery field.
+- Added the paginated public past-event catalogue. Published completed events
+  retain their pages and photos; checkout stays closed after an event ends.
+  Disabled events remain hidden and retain their records.
+- Added migration `0006_event_gallery` and a startup check for the new JSONB
+  column. Apply migrations before restarting the API.
+- Updated the hero to the supplied background, distributed new photos across
+  the website, generated small WebP derivatives, removed decorative orange dot
+  labels, and restored mobile story stacking with reduced-motion/short-screen
+  fallbacks. Existing original photographs are retained.
+
 ## Event covers and compact emails (2026-12-01)
 
 - Added an admin-only, rate-limited event image upload endpoint. Covers are

@@ -10,16 +10,20 @@ import { Feedback, Modal, ResourceState, StatusBadge } from ".";
 
 export default function TicketDetails({
   id,
+  version,
+  signature,
   onClose,
   onUpdated,
 }: {
   id: string;
+  version?: number | null;
+  signature?: string | null;
   onClose: () => void;
   onUpdated: () => void;
 }) {
   const now = useNow();
   const resource = useApiResource<TicketPreview>(
-    `/admin/tickets/${encodeURIComponent(id)}`,
+    `/admin/tickets/${encodeURIComponent(id)}${version == null ? "" : `?version=${version}${signature ? `&sig=${encodeURIComponent(signature)}` : ""}`}`,
   );
   const ticket = resource.data;
   const [action, setAction] = useState<"checkin" | "revoke" | "reissue" | null>(
@@ -42,7 +46,7 @@ export default function TicketDetails({
     setSuccess("");
     try {
       if (action === "checkin")
-        await adminMutation(`verify-ticket/${ticket.id}`);
+        await adminMutation(`verify-ticket/${ticket.id}?version=${ticket.delivery_version}${version == null ? "&manual=true" : signature ? `&sig=${encodeURIComponent(signature)}` : ""}`);
       else
         await adminMutation(
           action === "revoke" ? "revoke-ticket" : "tickets/reissue-ticket",
@@ -68,7 +72,7 @@ export default function TicketDetails({
   return (
     <Modal
       title="Ticket desk"
-      description="Confirm the guest and event before taking an action."
+      description={version == null ? "Manual staff lookup. Verify the guest’s identity and event before admitting them." : "Confirm the guest and event before taking an action."}
       busy={busy}
       onClose={onClose}
     >
@@ -178,7 +182,7 @@ export default function TicketDetails({
                     }}
                   >
                     <ScanLine size={16} aria-hidden="true" />
-                    Check guest in
+                    {version == null ? "Check in from staff lookup" : "Check guest in"}
                   </button>
                   {ticket.revoked ? (
                     <button
@@ -221,7 +225,7 @@ export default function TicketDetails({
                   </h3>
                   <p className="mb-4 text-[11px] leading-relaxed text-subtle">
                     {action === "checkin"
-                      ? "This ticket will admit one person once. Confirm the guest’s details before proceeding."
+                      ? version == null ? "You are admitting this guest from a manual staff lookup. Verify their identity and event details before proceeding. This ticket admits one person once." : "This ticket will admit one person once. Confirm the guest’s details before proceeding."
                       : action === "revoke"
                         ? "The ticket will no longer be valid for entry. The guest will be notified."
                         : "The guest’s ticket will become valid again and a new email will be queued."}
