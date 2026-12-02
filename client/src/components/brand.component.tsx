@@ -8,7 +8,7 @@ const Brand = ({ light = false }: { light?: boolean }) => (
     className="inline-flex shrink-0 items-center"
   >
     <img
-      src={assets.sunWhiteScale}
+      src={assets.sunNewWhite}
       alt="Sunsowt"
       width={150}
       height={31}
