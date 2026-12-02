@@ -8,9 +8,13 @@ import crazyGlasses from "./images/crazyglasses.jpeg";
 import djxspecs from "./images/djxspecs.jpeg";
 import ladydj from "./images/ladydj.jpeg";
 import rednightdance from "./images/rednightdance.jpeg";
+import sunNewWhite from "./icons/sunnewW.svg"
+import sunNewBlack from "./icons/sunnewB.svg"
 
 export const assets = {
   sunWhiteScale,
+  sunNewWhite,
+  sunNewBlack,
   waleTurnTable,
   rbTwoGuys,
   london,
