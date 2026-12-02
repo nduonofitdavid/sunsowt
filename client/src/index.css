@@ -138,23 +138,11 @@
     padding-block: clamp(56px, 7vw, 96px);
   }
   .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     font-family: var(--font-display);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-  .eyebrow::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--color-primary);
+    font-weight: 500;
+    letter-spacing: 0.03em;
   }
   .display-heading {
     font-family: var(--font-display);
@@ -329,14 +317,14 @@
 }
 
 .story-stack-card + .story-stack-card {
-  margin-top: 32px;
+  margin-top: 20px;
 }
 @media (min-width: 1024px) {
   .story-stack-card + .story-stack-card {
     margin-top: 24px;
   }
 }
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .story-stack.can-stack .story-stack-card {
     position: sticky;
     top: var(--stack-offset, 96px);

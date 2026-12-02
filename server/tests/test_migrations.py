@@ -27,7 +27,15 @@ def test_fresh_database_has_current_schema_and_unique_ticket_positions(empty_db_
   assert "auth_version" in {item["name"] for item in schema.get_columns("user")}
   assert "attendee_data" in {item["name"] for item in schema.get_columns("transaction")}
   assert "created_by" in {item["name"] for item in schema.get_columns("event")}
+  gallery = next(item for item in schema.get_columns("event") if item["name"] == "gallery_images")
+  assert gallery["type"].__class__.__name__ == "JSONB"
+  assert gallery["nullable"] is False
+  assert "[]" in gallery["default"]
   constraints = schema.get_unique_constraints("ticket") + schema.get_indexes("ticket")
+  recipient = next(item for item in schema.get_columns("ticket") if item["name"] == "recipient_user_id")
+  revision = next(item for item in schema.get_columns("ticket") if item["name"] == "delivery_version")
+  assert recipient["nullable"] is True
+  assert revision["nullable"] is False and "0" in revision["default"]
   assert any(
     item.get("column_names") == ["transaction_id", "sequence_number"] for item in constraints
   )

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarDays, Pencil, Plus, Settings2, Square } from "lucide-react";
+import { CalendarDays, Images, Pencil, Plus, Settings2, Square } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { useApiResource } from "../../hooks/useApiResource";
 import { errorMessage, formatDate, formatMoney } from "../../lib/api";
@@ -12,6 +12,7 @@ import type {
 import { ConfirmAction, Feedback, PageHeading, Pagination, ResourceState, SearchForm, StatusBadge, } from "../../components/admin";
 import EventForm from "../../components/admin/eventform.component";
 import EventCategories from "../../components/admin/eventcategories.component";
+import EventPhotoLibrary from "../../components/admin/eventphotolibrary.component";
 import { useNow } from "../../hooks/useNow";
 import { adminButton, adminFeedbackError, adminHint, adminIconButton, adminInput, adminPanel, adminSecondaryButton, adminTable, adminTableWrap, adminTextLink, } from "../../lib/admin-styles";
 
@@ -25,6 +26,7 @@ export default function EventsPage() {
   const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState<AdminEvent | "new" | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [photoEvent, setPhotoEvent] = useState<AdminEvent | null>(null);
   const [disabling, setDisabling] = useState<AdminEvent | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -259,7 +261,20 @@ export default function EventsPage() {
                       </StatusBadge>
                     </td>
                     <td data-label="Actions" className="max-md:self-end">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <button
+                          type="button"
+                          className={`${adminSecondaryButton} gap-1.5 px-3 text-xs`}
+                          title={`Manage photos for ${event.title}`}
+                          aria-label={`Manage photos for ${event.title}`}
+                          onClick={() => {
+                            setPhotoEvent(event);
+                            setSuccess("");
+                          }}
+                        >
+                          <Images size={16} aria-hidden="true" />
+                          Photos
+                        </button>
                         <button
                           type="button"
                           className={adminIconButton}
@@ -316,6 +331,18 @@ export default function EventsPage() {
                 : "Event created successfully.",
             );
             closeForm();
+            events.reload();
+          }}
+        />
+      )}
+      {photoEvent && (
+        <EventPhotoLibrary
+          key={photoEvent.id}
+          event={photoEvent}
+          onClose={() => setPhotoEvent(null)}
+          onSaved={() => {
+            setSuccess(`Photo library updated for “${photoEvent.title}”.`);
+            setPhotoEvent(null);
             events.reload();
           }}
         />

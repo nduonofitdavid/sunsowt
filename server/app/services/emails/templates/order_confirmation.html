@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "components.html" import button, details, note %}
+{% block title %}Your Sunsowt booking{% endblock %}
+{% block preheader %}Your booking for {{ event_title }} is confirmed.{% endblock %}
+{% block eyebrow %}Booking confirmed{% endblock %}
+{% block heading %}Your tickets are ready.{% endblock %}
+{% block content %}
+<p style="margin:0 0 18px;">Hi {{ first_name }}, your booking is confirmed. Each ticket has its own entry code, so your guests can arrive separately.</p>
+{{ details([("Event", event_title), ("When", event_date ~ " · " ~ event_time), ("Where", event_location), ("Tickets", ticket_count ~ " · " ~ ticket_class), ("Total paid", total_price), ("Reference", order_reference)]) }}
+{% if manage_url %}
+<p style="margin:18px 0;font-size:13px;line-height:21px;">Your purchase appears as one booking in your account. Open it to view individual passes, assign guests, or resend their tickets.</p>
+{{ button("Manage my tickets", manage_url) }}
+{% elif held_tickets %}
+<p style="margin:18px 0 10px;font-size:13px;line-height:21px;">Open your individual passes below. Sign in with this email address to add them to your account.</p>
+{% for ticket in held_tickets %}
+<p style="margin:8px 0;font-size:13px;line-height:21px;"><a href="{{ ticket.ticket_url }}" style="color:#a9420e;text-decoration:underline;">Open ticket {{ ticket.number }}</a></p>
+{% endfor %}
+{% endif %}
+{{ note("Tickets assigned to guests are sent directly to their email addresses. Keep ticket links and entry codes private.") }}
+{% endblock %}

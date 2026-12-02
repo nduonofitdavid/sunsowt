@@ -22,6 +22,7 @@ TEMPLATES = frozenset(
     "password_setup.html",
     "password_setup_successful.html",
     "ticket_purchase.html",
+    "order_confirmation.html",
     "reissued_ticket.html",
     "revoked_ticket.html",
   }
@@ -90,6 +91,10 @@ def render_email(template_name: str, context: dict, ticket_id: str | None = None
     "login_url": f"{frontend}/auth/login",
     "secure_account_url": f"{frontend}/auth/reset-password",
     "ticket_count": 1,
+    "order_reference": "",
+    "total_price": "",
+    "manage_url": "",
+    "held_tickets": [],
     **context,
   }
   values["firstname"] = context.get("firstname") or context.get("first_name") or "Guest"
@@ -100,10 +105,13 @@ def render_email(template_name: str, context: dict, ticket_id: str | None = None
   if ticket_id:
     # Ticket IDs are entry credentials: generate locally, attach privately.
     identifier = str(UUID(ticket_id))
+    delivery_version = context.get("delivery_version", 0)
+    if type(delivery_version) is not int or delivery_version < 0:
+      raise ValueError("Invalid ticket delivery revision")
     filename = f"sunsowt-ticket-{identifier}.png"
-    attachment = (filename, ticket_qr_image(UUID(identifier)), "image/png")
+    attachment = (filename, ticket_qr_image(UUID(identifier), delivery_version=delivery_version), "image/png")
     values["qr_code_url"] = f"cid:{filename}"
-    values["ticket_url"] = f"{frontend}/tickets/{identifier}"
+    values.setdefault("ticket_url", f"{frontend}/tickets/{identifier}")
   for key, value in values.items():
     if key.endswith(("_url", "_link")) and value:
       parsed = urlsplit(str(value))
@@ -111,6 +119,10 @@ def render_email(template_name: str, context: dict, ticket_id: str | None = None
         continue
       if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise ValueError("Invalid notification link")
+  for ticket in values.get("held_tickets", []):
+    parsed = urlsplit(str(ticket["ticket_url"]))
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+      raise ValueError("Invalid notification link")
   html = _environment.get_template(template_name).render(values)
   parser = _PlainText()
   parser.feed(html)

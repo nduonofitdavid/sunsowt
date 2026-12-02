@@ -1,41 +1,37 @@
-import { assets } from "../assets/assets";
+import { formatDate } from "./api";
+import type { LiveEvent } from "./api";
 
-export interface PreviousEvent {
+export interface EventCardData {
   id: string;
+  href: string;
   title: string;
   description: string;
   imagePath: string;
-  category: "DJ nights" | "Venue parties";
-  label: "Previous event" | "Event highlights";
+  category: string;
+  label: string;
+  action: string;
 }
 
-// Archive content from the existing photo library, separate from future live ticket inventory.
-export const previousEvents: PreviousEvent[] = [
-  {
-    id: "waleonly-university-tour",
-    title: "WALEONLy University Tour",
-    description:
-      "A look back at the music, the talent, and the energy behind the decks.",
-    imagePath: assets.waleTurnTable,
-    category: "DJ nights",
+export function toPastEventCard(event: LiveEvent): EventCardData {
+  return {
+    id: event.id,
+    href: `/events/${event.id}`,
+    title: event.title,
+    description: `${formatDate(event.start_date)} · ${event.location}`,
+    imagePath: event.image_path,
+    category: event.event_type,
     label: "Previous event",
-  },
-  {
-    id: "in-the-room",
-    title: "In the room",
-    description:
-      "Highlights from our previous DJ nights, from the opening set to the dance floor.",
-    imagePath: assets.rbTwoGuys,
-    category: "DJ nights",
-    label: "Event highlights",
-  },
-  {
-    id: "after-dark",
-    title: "After dark",
-    description:
-      "The crowds, the connections, and the atmosphere from our previous events.",
-    imagePath: assets.rednightdance,
-    category: "Venue parties",
-    label: "Event highlights",
-  },
-];
+    action: "View event",
+  };
+}
+
+export function toPhotoLibraryCard(event: LiveEvent): EventCardData {
+  const count = event.gallery_images.length;
+  return {
+    ...toPastEventCard(event),
+    href: `/events/${event.id}/photos`,
+    imagePath: event.gallery_images[0] || event.image_path,
+    label: `${count} ${count === 1 ? "photo" : "photos"}`,
+    action: "View photos",
+  };
+}

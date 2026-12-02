@@ -63,22 +63,13 @@ export default function PaymentPage() {
               {data.ticket_count === 1
                 ? "Your ticket is"
                 : `Your ${data.ticket_count} tickets are`}{" "}
-              ready in your account. Keep each QR code private and show it at
-              the entrance.
+              ready in your account as one purchase. Open the order to view
+              individual passes, add guests, or resend a ticket email.
             </p>
-            <ul className="mt-6 space-y-3" aria-label="Purchased tickets">
-              {data.tickets.map((ticket, index) => (
-                <li key={ticket.id}>
-                  <Link
-                    to={`/account/tickets/${ticket.id}`}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-3 font-display text-sm"
-                  >
-                    Open ticket {index + 1}
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Link to={data.transaction_id ? `/account/orders/${data.transaction_id}` : "/account"} className="button-primary mt-6 w-full">
+              Manage {data.ticket_count === 1 ? "my ticket" : `my ${data.ticket_count} tickets`}
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
           </>
         )}
         {data?.status === "ongoing" && (

@@ -1,38 +1,37 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import heroImage from "../assets/images/hero-wide.webp";
-import heroMobile from "../assets/images/hero-mobile.webp";
+import { assets } from "../assets/assets";
 
 const Hero = () => (
   <section
     aria-labelledby="hero-title"
-    className="relative isolate flex min-h-[660px] flex-col justify-end overflow-hidden bg-ink text-white sm:min-h-[740px] lg:min-h-[min(820px,calc(100svh-80px))]"
+    className="relative isolate flex min-h-[min(700px,calc(100svh-80px))] flex-col justify-end overflow-hidden bg-ink text-white sm:min-h-[640px] lg:min-h-[min(820px,calc(100svh-80px))]"
   >
     <picture>
-      <source media="(max-width: 767px)" srcSet={heroMobile} />
+      <source media="(max-width: 767px)" srcSet={assets.homeBG2Mobile} width={960} height={1280} />
       <img
-        src={heroImage}
-        alt="A crowd with hands raised beneath the lights at an outdoor concert"
+        src={assets.homeBG2}
+        alt="The dance floor at a Sunsowt night, filled with people beneath red stage lights"
         fetchPriority="high"
         width={2200}
-        height={1468}
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[62%_center]"
+        height={1237}
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
       />
     </picture>
     <div className="hero-grain absolute inset-0 -z-10" />
     <div className="hero-copy page-shell relative flex flex-1 flex-col justify-center py-20 lg:py-24">
-      <p className="eyebrow mb-7 text-white/85">Sunsowt Entertainment</p>
+      <p className="mb-6 font-display text-xs font-medium text-white/80">Events by Sunsowt Entertainment</p>
       <h1
         id="hero-title"
         className="max-w-4xl font-display text-[clamp(2.5rem,6.2vw,5.5rem)] leading-[1.04] font-semibold tracking-[-.055em]"
       >
-        Good nights.
+        See you on
         <br />
-        Great <span className="text-primary">stories.</span>
+        the dance floor.
       </h1>
       <p className="mt-6 max-w-[350px] text-[13px] leading-7 text-white/75">
-        We’re an entertainment company bringing music, people, and culture
-        together. Join our events, or let’s plan and host yours.
+        DJ sets, late nights, and a room full of your people. Come to a Sunsowt
+        event, or let’s plan and host one together.
       </p>
       <div className="mt-9 flex flex-wrap items-center gap-4 sm:gap-6">
         <Link to="/events" className="button-primary">
@@ -46,12 +45,9 @@ const Hero = () => (
         </Link>
       </div>
     </div>
-    <div className="page-shell flex flex-wrap items-center justify-between gap-3 py-6 text-[10px] tracking-[.15em] uppercase text-white/60">
-      <span>Music. Nightlife. Culture.</span>
-      <span className="flex items-center gap-2">
-        <span className="size-1.5 rounded-full bg-primary" />
-        More than a night out.
-      </span>
+    <div className="page-shell flex flex-wrap items-center justify-between gap-3 py-6 font-display text-xs text-white/65">
+      <span>Music, nightlife & culture</span>
+      <Link to="/about" className="inline-flex min-h-11 items-center gap-2 hover:text-white">Meet Sunsowt <ArrowUpRight size={14} aria-hidden="true" /></Link>
     </div>
   </section>
 );

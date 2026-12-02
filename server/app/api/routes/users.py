@@ -7,59 +7,37 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import Response
-from sqlalchemy import func, update
+from sqlalchemy import func, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import CurrentUser, SessionDep
-from app.api.lib.helpers import generate_ticket_context
 from app.cloudinary_tools import upload_profile_image
-from app.core.config import settings
 from app.core.datetime import as_utc
 from app.core.rate_limit import limiter
 from app.core.security import get_hashed_password, verify_password
-from app.model import Event, Ticket, TicketPage, TicketView, Transaction, TransactionPage, TransactionStatusEnum, TransactionView, User, UserOut, UserStats, validate_password
+from app.model import (
+  Event,
+  Ticket,
+  TicketPage,
+  TicketView,
+  Transaction,
+  TransactionPage,
+  TransactionStatusEnum,
+  TransactionView,
+  User,
+  UserOut,
+  UserStats,
+  validate_password,
+)
 from app.services.notifications import ensure_notifications_configured, queue_email
+from app.services.ticket_delivery import require_usable_ticket as _require_usable_ticket
+from app.services.ticket_delivery import ticket_email_context
+from app.services.ticket_delivery import ticket_view as _ticket_view
 from app.services.tickets import ticket_qr_image
 
 router = APIRouter(prefix="/users", tags=["users"])
-
-def _ticket_status(ticket: Ticket, event: Event) -> str:
-  if ticket.revoked:
-    return "revoked"
-  if ticket.alread_used:
-    return "used"
-  if as_utc(event.end_date) <= datetime.now(UTC):
-    return "expired"
-  if not event.is_active:
-    return "unavailable"
-  return "issued"
-
-
-def _ticket_view(ticket: Ticket, event: Event, transaction: Transaction) -> TicketView:
-  return TicketView(
-    ticket_id=ticket.id,
-    event_id=event.id,
-    event_title=event.title,
-    event_image=event.image_path,
-    location=event.location,
-    ticket_type=ticket.ticket_type,
-    total_price=transaction.unit_price,
-    date_created=as_utc(ticket.date_created),
-    start_date=as_utc(event.start_date),
-    end_date=as_utc(event.end_date),
-    status=_ticket_status(ticket, event),
-    already_used=bool(ticket.alread_used),
-    revoked=bool(ticket.revoked),
-    checked_in_at=as_utc(ticket.checked_in_at) if ticket.checked_in_at else None,
-    attendee_firstname=ticket.attendee_firstname,
-    attendee_lastname=ticket.attendee_lastname,
-    attendee_email=ticket.attendee_email,
-    transaction_reference=transaction.transaction_reference,
-    qr_url=f"{settings.API_V1_STR}/users/my-tickets/{ticket.id}/qr",
-  )
-
 
 def _ticket_query(user_id: uuid.UUID):
   return (
@@ -68,7 +46,7 @@ def _ticket_query(user_id: uuid.UUID):
     .join(Event, Event.id == Ticket.event_id)
     .join(Transaction, Transaction.id == Ticket.transaction_id)
     .where(
-      Ticket.user_id == user_id,
+      or_(Ticket.user_id == user_id, Ticket.recipient_user_id == user_id),
       Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
     )
   )
@@ -80,14 +58,6 @@ def _owned_ticket(session: SessionDep, user: User, ticket_id: uuid.UUID):
     # Never expose whether a ticket belongs to a different account.
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
   return row
-
-
-def _require_usable_ticket(ticket: Ticket, event: Event) -> None:
-  if not event.is_active or _ticket_status(ticket, event) != "issued":
-    raise HTTPException(
-      status_code=status.HTTP_409_CONFLICT,
-      detail="This ticket is no longer available for admission",
-    )
 
 
 @router.get("/me", response_model=UserOut)
@@ -106,7 +76,10 @@ def get_user_stats(session: SessionDep, user: CurrentUser) -> UserStats:
     )
   ).one()
 
-  attended = func.count(func.distinct(Ticket.event_id)).filter(Ticket.alread_used.is_(True) | Ticket.checked_in_at.is_not(None))
+  attended = func.count(func.distinct(Ticket.event_id)).filter(
+    Ticket.alread_used.is_(True) | Ticket.checked_in_at.is_not(None),
+    or_(Ticket.recipient_user_id == user.id, func.lower(Ticket.attendee_email) == user.email.lower()),
+  )
 
   upcoming = func.count(func.distinct(Ticket.event_id)).filter(
     Ticket.revoked.is_(False),
@@ -122,7 +95,7 @@ def get_user_stats(session: SessionDep, user: CurrentUser) -> UserStats:
     .join(Transaction, Transaction.id == Ticket.transaction_id)
     .join(Event, Event.id == Ticket.event_id)
     .where(
-      Ticket.user_id == user.id,
+      or_(Ticket.user_id == user.id, Ticket.recipient_user_id == user.id),
       Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
     )
   ).one()
@@ -152,14 +125,14 @@ def get_user_tickets(session: SessionDep, user: CurrentUser, event_title: str | 
     count=count,
     offset=offset,
     limit=limit,
-    tickets=[_ticket_view(*row) for row in rows],
+    tickets=[_ticket_view(*row, viewer_id=user.id) for row in rows],
   )
 
 
 @router.get("/my-tickets/{ticket_id}", response_model=TicketView)
 def get_user_ticket(session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID) -> TicketView:
   """Get the particular ticket belonging to a user."""
-  return _ticket_view(*_owned_ticket(session, user, ticket_id))
+  return _ticket_view(*_owned_ticket(session, user, ticket_id), viewer_id=user.id)
 
 
 @router.get("/my-tickets/{ticket_id}/qr", response_class=Response)
@@ -168,8 +141,8 @@ def get_user_ticket_qr(request: Request, session: SessionDep, user: CurrentUser,
   """Get the qr code for a ticket"""
   ticket, event, _ = _owned_ticket(session, user, ticket_id)
   _require_usable_ticket(ticket, event)
-  image = ticket_qr_image(ticket.id)
-  
+  image = ticket_qr_image(ticket.id, delivery_version=ticket.delivery_version)
+
   return Response(
     content=image,
     media_type="image/png",
@@ -235,23 +208,12 @@ def get_user_transactions(session: SessionDep, user: CurrentUser, start_date: da
 @router.post("/resend-ticket")
 @limiter.limit("3/5 minutes")
 def resend_ticket_user(request: Request, response: Response, session: SessionDep, user: CurrentUser, ticket_id: uuid.UUID) -> dict[str, str]:
-  """User resends a ticket to themselves"""
+  """Resend the current recipient's pass without changing its ownership."""
   ticket, event, transaction = _owned_ticket(session, user, ticket_id)
   _require_usable_ticket(ticket, event)
   ensure_notifications_configured()
 
-  context = generate_ticket_context(
-    event.image_path,
-    event.title,
-    event.description,
-    as_utc(event.start_date),
-    as_utc(event.start_date),
-    event.location,
-    ticket.attendee_firstname or user.firstname,
-    ticket.attendee_lastname or user.lastname,
-    ticket.ticket_type,
-    as_utc(transaction.completed_at or ticket.date_created),
-  )
+  context = ticket_email_context(ticket, event, transaction)
 
   queue_email(
     session=session,

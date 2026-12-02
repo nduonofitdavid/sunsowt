@@ -17,18 +17,12 @@ class DeliveryError(Exception):
     self.retryable = retryable
 
 
-def send_message(
-  *,
-  message_id: str,
-  to_email: str,
-  subject: str,
-  rendered: RenderedEmail,
-  client: httpx.Client,
-) -> str:
+def send_message(*, message_id: str, to_email: str, subject: str, rendered: RenderedEmail, client: httpx.Client) -> str:
   try:
     recipient = str(_email.validate_python(to_email))
   except ValidationError:
     raise DeliveryError("Notification recipient address is invalid", retryable=False) from None
+  
   domain = settings.MAILGUN_SANDBOX_DOMAIN
   base = settings.MAILGUN_BASE_URL.rstrip("/")
   if base.endswith(f"/v3/{domain}"):
@@ -37,9 +31,11 @@ def send_message(
     endpoint = f"{base}/{domain}/messages"
   else:
     endpoint = f"{base}/v3/{domain}/messages"
+
   key = settings.MAILGUN_API_KEY
   if isinstance(key, SecretStr):
     key = key.get_secret_value()
+    
   fields = {
     "from": formataddr((settings.EMAILS_FROM_NAME or "Sunsowt", str(settings.EMAILS_FROM_EMAIL))),
     "to": recipient,
@@ -67,15 +63,12 @@ def send_message(
     )
   except httpx.TransportError:
     raise DeliveryError("Mailgun connection failed or timed out", retryable=True) from None
+  
   if response.status_code == 429 or response.status_code >= 500 or response.status_code == 408:
-    raise DeliveryError(
-      f"Mailgun temporarily unavailable (HTTP {response.status_code})", retryable=True
-    )
+    raise DeliveryError(f"Mailgun temporarily unavailable (HTTP {response.status_code})", retryable=True)
   if not 200 <= response.status_code < 300:
-    raise DeliveryError(
-      f"Mailgun rejected the message (HTTP {response.status_code}); check sender and recipient access",
-      retryable=False,
-    )
+    raise DeliveryError(f"Mailgun rejected the message (HTTP {response.status_code}); check sender and recipient access", retryable=False, )
+  
   try:
     provider_id = response.json()["id"]
     if not isinstance(provider_id, str) or not provider_id or len(provider_id) > 256:

@@ -5,7 +5,18 @@ from datetime import UTC, datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import (
+  APIRouter,
+  Body,
+  Depends,
+  File,
+  HTTPException,
+  Query,
+  Request,
+  Response,
+  UploadFile,
+  status,
+)
 from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -17,9 +28,33 @@ from app.api.routes.events import event_payload
 from app.cloudinary_tools import MAX_IMAGE_BYTES, upload_event_image
 from app.core.datetime import as_utc
 from app.core.rate_limit import limiter
-from app.model import AdminAction, AdminUserOut, Event, EventInPayload, EventRecord, EventResponseAdmin, EventType, EventTypeIn, RevokeXReissueTicketIn, Ticket, TicketHistory, TicketPrice, TicketPriceIn, TicketStateEnum, TicketType, TicketTypeIn, Transaction, TransactionStatusEnum, User, utc_now
+from app.model import (
+  AdminAction,
+  AdminUserOut,
+  Event,
+  EventGalleryIn,
+  EventInPayload,
+  EventRecord,
+  EventResponseAdmin,
+  EventType,
+  EventTypeIn,
+  RevokeXReissueTicketIn,
+  Ticket,
+  TicketHistory,
+  TicketPrice,
+  TicketPriceIn,
+  TicketStateEnum,
+  TicketType,
+  TicketTypeIn,
+  Transaction,
+  TransactionStatusEnum,
+  User,
+  utc_now,
+)
 from app.services.notifications import queue_email
 from app.services.payments import lock_event, occupied_capacity
+from app.services.ticket_delivery import recipient_ticket_url
+from app.services.tickets import validate_ticket_qr
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(get_admin_user)])
 
@@ -49,7 +84,9 @@ def _flush(session: Session) -> None:
     ) from exc
 
 
-def _record_event_action(session: Session, event: Event, admin: User, action: AdminAction, description: str) -> None:
+def _record_event_action(
+  session: Session, event: Event, admin: User, action: AdminAction, description: str
+) -> None:
   """Stage an audit entry in the same transaction as its event change."""
   session.add(
     EventRecord(
@@ -71,17 +108,26 @@ def _get_event_type(session: Session, name: str) -> EventType:
 def _validate_prices(session: Session, prices: list[TicketPriceIn]) -> dict[uuid.UUID, TicketType]:
   ids = [price.ticket_type_id for price in prices]
   if len(ids) != len(set(ids)):
-    raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Duplicate ticket types in prices")
+    raise HTTPException(
+      status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Duplicate ticket types in prices"
+    )
 
   ticket_types = {
     item.id: item for item in session.exec(select(TicketType).where(TicketType.id.in_(ids))).all()
   }
   if len(ticket_types) != len(ids):
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="One or more ticket types do not exist")
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND, detail="One or more ticket types do not exist"
+    )
   return ticket_types
 
 
-def _add_prices(session: Session, event_id: uuid.UUID, prices: list[TicketPriceIn], ticket_types: dict[uuid.UUID, TicketType]) -> None:
+def _add_prices(
+  session: Session,
+  event_id: uuid.UUID,
+  prices: list[TicketPriceIn],
+  ticket_types: dict[uuid.UUID, TicketType],
+) -> None:
   for price in prices:
     session.add(
       TicketPrice(
@@ -95,7 +141,13 @@ def _add_prices(session: Session, event_id: uuid.UUID, prices: list[TicketPriceI
 
 
 @router.get("/events", response_model=list[EventResponseAdmin])
-def get_events_admin(session: SessionDep, title: str | None = Query(default=None, max_length=256), event_type: str | None = Query(default=None, max_length=20), offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=100)):
+def get_events_admin(
+  session: SessionDep,
+  title: str | None = Query(default=None, max_length=256),
+  event_type: str | None = Query(default=None, max_length=20),
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
   """Retrieve all events"""
   query = (
     select(Event, EventType.name)
@@ -113,7 +165,11 @@ def get_events_admin(session: SessionDep, title: str | None = Query(default=None
 
 
 @router.get("/events/ticket-types", response_model=list[TicketType])
-def get_ticket_types(session: SessionDep, offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=100)):
+def get_ticket_types(
+  session: SessionDep,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
   """Retrieve all ticket types"""
   return session.exec(
     select(TicketType).order_by(TicketType.name).offset(offset).limit(limit)
@@ -121,15 +177,21 @@ def get_ticket_types(session: SessionDep, offset: int = Query(default=0, ge=0), 
 
 
 @router.get("/events/event-types", response_model=list[EventType])
-def get_event_types(session: SessionDep, offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=100)):
+def get_event_types(
+  session: SessionDep,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
   """Retrieve all event types"""
   return session.exec(select(EventType).order_by(EventType.name).offset(offset).limit(limit)).all()
 
 
 @router.post("/events/upload-image", status_code=201)
-@limiter.limit("10/5 minutes")
-async def upload_event_cover(request: Request, response: Response, session: SessionDep, image: Annotated[UploadFile, File()]) -> dict[str, str]:
-  """Upload an event cover for an administrator; only its secure URL is returned."""
+@limiter.limit("30/5 minutes")
+async def upload_event_cover(
+  request: Request, response: Response, session: SessionDep, image: Annotated[UploadFile, File()]
+) -> dict[str, str]:
+  """Upload an event cover or gallery photo; only its secure URL is returned."""
   await run_in_threadpool(session.rollback)
   try:
     data = await image.read(MAX_IMAGE_BYTES + 1)
@@ -253,7 +315,10 @@ def edit_event(
       )
 
   # Validate every invariant before modifying any row; prices and event commit together.
-  for name, value in edited_event.model_dump(exclude={"prices", "event_type"}).items():
+  excluded = {"prices", "event_type"}
+  if "gallery_images" not in edited_event.model_fields_set:
+    excluded.add("gallery_images")
+  for name, value in edited_event.model_dump(exclude=excluded).items():
     setattr(event, name, value)
   event.event_type = event_type.id
   for type_id, price in existing.items():
@@ -276,6 +341,20 @@ def edit_event(
   return {"message": "Event edited successfully"}
 
 
+@router.patch("/events/{id}/gallery")
+@limiter.limit("30/5 minutes")
+def update_event_gallery(request: Request, response: Response, session: SessionDep, id: uuid.UUID, admin_user: AdminUser, gallery: EventGalleryIn):
+  """Update photos independently of event dates, capacity, and ticket prices."""
+  event = lock_event(session, id)
+  if event is None:
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
+
+  event.gallery_images = gallery.gallery_images
+  _record_event_action(session, event, admin_user, AdminAction.EDITED, f"Updated photo library: {event.title}")
+  _commit(session)
+  return {"message": "Photo library updated successfully", "id": id, "gallery_images": gallery.gallery_images}
+
+
 @router.patch("/events/{id}/disable")
 @router.post("/events/delete/{id}", deprecated=True)
 @router.delete("/events/delete/{id}", deprecated=True)
@@ -290,10 +369,9 @@ def disable_event(session: SessionDep, id: uuid.UUID, admin_user: AdminUser):
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
   if event.is_active:
     event.is_active = False
-    _record_event_action(
-      session, event, admin_user, AdminAction.DISABLED, f"Disabled event: {event.title}"
-    )
+    _record_event_action(session, event, admin_user, AdminAction.DISABLED, f"Disabled event: {event.title}")
   _commit(session)
+
   return {"message": "Event disabled successfully", "id": event.id, "is_active": False}
 
 
@@ -313,7 +391,17 @@ def create_ticket_type(session: SessionDep, ticket_type_payload: TicketTypeIn):
 
 
 @router.get("/users", response_model=list[AdminUserOut])
-def get_users(session: SessionDep, id: uuid.UUID | None = None, username: str | None = Query(default=None, max_length=256), email: str | None = Query(default=None, max_length=256), date_created: datetime | None = None, is_admin: bool | None = None, is_disabled: bool | None = None, offset: int = Query(default=0, ge=0), limit: int = Query(default=100, ge=1, le=100)):
+def get_users(
+  session: SessionDep,
+  id: uuid.UUID | None = None,
+  username: str | None = Query(default=None, max_length=256),
+  email: str | None = Query(default=None, max_length=256),
+  date_created: datetime | None = None,
+  is_admin: bool | None = None,
+  is_disabled: bool | None = None,
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=100, ge=1, le=100),
+):
   """Retrieve the users in the database."""
   query = select(User).order_by(User.date_created.desc(), User.id)
   for column, value in (
@@ -369,7 +457,7 @@ def get_tickets(session: SessionDep, id: uuid.UUID | None = None, event_title: s
 
 
 @router.get("/tickets/{ticket_id}")
-def preview_ticket(session: SessionDep, ticket_id: uuid.UUID):
+def preview_ticket(session: SessionDep, ticket_id: uuid.UUID, version: int | None = Query(default=None, ge=0), sig: str | None = Query(default=None, max_length=128)):
   """Get a particular ticket"""
   row = session.exec(
     select(Ticket, Event, Transaction)
@@ -383,6 +471,10 @@ def preview_ticket(session: SessionDep, ticket_id: uuid.UUID):
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
 
   ticket, event, transaction = row
+  if version is not None and ticket.delivery_version != version:
+    raise HTTPException(409, "This QR code was replaced. Ask the guest to open their latest ticket.")
+  if version is not None:
+    validate_ticket_qr(ticket.id, version, sig)
   return {
     "id": ticket.id,
     "event_id": event.id,
@@ -391,6 +483,7 @@ def preview_ticket(session: SessionDep, ticket_id: uuid.UUID):
     "event_end_date": as_utc(event.end_date),
     "location": event.location,
     "ticket_type": ticket.ticket_type,
+    "delivery_version": ticket.delivery_version,
     "attendee_firstname": ticket.attendee_firstname,
     "attendee_lastname": ticket.attendee_lastname,
     "attendee_email": ticket.attendee_email,
@@ -467,40 +560,35 @@ def _ticket_and_event(session: Session, ticket_id: uuid.UUID) -> tuple[Ticket, E
   return row
 
 
-def _change_ticket_state(session: Session, ticket: Ticket, admin: User, state: TicketStateEnum, reason: str | None = None) -> datetime:
+def _change_ticket_state(session: Session, ticket: Ticket, admin: User, state: TicketStateEnum, reason: str | None = None, delivery_version: int | None = None) -> datetime:
   """Change the state of a ticket."""
   now = datetime.now(UTC)
-  conditions = [Ticket.id == ticket.id, Ticket.alread_used.is_not(True)]
+  conditions = [Ticket.id == ticket.id, Ticket.alread_used.is_not(True), Ticket.checked_in_at.is_(None)]
   values = {}
   if state == TicketStateEnum.REVOKED:
     conditions.append(Ticket.revoked.is_not(True))
     values["revoked"] = True
   else:
-    conditions.extend(
-      [
-        Ticket.event_id.in_(
-          select(Event.id).where(Event.is_active.is_(True), Event.end_date > now)
-        ),
-        Ticket.transaction_id.in_(
-          select(Transaction.id).where(
-            Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL,
-          )
-        ),
-      ]
-    )
+    conditions.extend([
+      Ticket.event_id.in_(select(Event.id).where(Event.is_active.is_(True), Event.end_date > now)),
+      Ticket.transaction_id.in_(select(Transaction.id).where(Transaction.transaction_status == TransactionStatusEnum.SUCCESSFUL)),
+    ])
+
     if state == TicketStateEnum.REISSUED:
       conditions.append(Ticket.revoked.is_(True))
       values["revoked"] = False
     else:
       conditions.append(Ticket.revoked.is_not(True))
+      conditions.append(Ticket.delivery_version == (delivery_version if delivery_version is not None else ticket.delivery_version))
       values.update(alread_used=True, checked_in_at=now)
 
-  result = session.exec(
-    update(Ticket).where(*conditions).values(**values).execution_options(synchronize_session=False)
-  )
+  result = session.exec(update(Ticket).where(*conditions).values(**values).execution_options(synchronize_session=False))
   if result.rowcount != 1:
     session.rollback()
-    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ticket state changed or this action is no longer allowed",)
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT,
+      detail="Ticket state changed or this action is no longer allowed",
+    )
   session.add(
     TicketHistory(
       ticket_id=ticket.id,
@@ -515,19 +603,23 @@ def _change_ticket_state(session: Session, ticket: Ticket, admin: User, state: T
 
 def _require_valid_event(ticket: Ticket, event: Event) -> None:
   """Validate ticket and event."""
-  if ticket.alread_used:
+  if ticket.alread_used or ticket.checked_in_at is not None:
     raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This ticket has already been used")
   if not event.is_active or as_utc(event.end_date) <= datetime.now(UTC):
     raise HTTPException(status_code=403, detail="This event is inactive or has ended")
 
 
 @router.post("/verify-ticket/{ticket_id}")
-def verify_ticket_admin(session: SessionDep, ticket_id: uuid.UUID, admin_user: AdminUser):
+def verify_ticket_admin(session: SessionDep, ticket_id: uuid.UUID, admin_user: AdminUser, version: int = Query(default=0, ge=0), sig: str | None = Query(default=None, max_length=128), manual: bool = False):
   ticket, event = _ticket_and_event(session, ticket_id)
+  if ticket.delivery_version != version:
+    raise HTTPException(409, "This QR code was replaced. Ask the guest to open their latest ticket.")
+  if not manual:
+    validate_ticket_qr(ticket.id, version, sig)
   _require_valid_event(ticket, event)
   if ticket.revoked:
     raise HTTPException(status_code=403, detail="This ticket has been revoked")
-  checked_in_at = _change_ticket_state(session, ticket, admin_user, TicketStateEnum.USED)
+  checked_in_at = _change_ticket_state(session, ticket, admin_user, TicketStateEnum.USED, "Manual staff admission" if manual else None, delivery_version=version)
   _commit(session)
   return {"detail": "Ticket verified successfully", "checked_in_at": checked_in_at}
 
@@ -542,6 +634,8 @@ def _notify_ticket_state(session: Session, ticket: Ticket, event: Event, reissue
       context={
         "firstname": ticket.attendee_firstname or "there",
         "event_name": event.title,
+        "ticket_url": recipient_ticket_url(ticket, event),
+        "delivery_version": ticket.delivery_version,
         "event_date": as_utc(event.start_date)
         .astimezone(ZoneInfo("Africa/Lagos"))
         .strftime(DATETIME_FORMAT),
@@ -554,10 +648,14 @@ def _notify_ticket_state(session: Session, ticket: Ticket, event: Event, reissue
 def revoke_ticket_admin(session: SessionDep, rev_payload: RevokeXReissueTicketIn, admin_user: AdminUser):
   ticket, event = _ticket_and_event(session, rev_payload.ticket_id)
   if ticket.alread_used:
-    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Used tickets cannot be revoked")
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="Used tickets cannot be revoked"
+    )
   if ticket.revoked:
-    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This ticket has already been revoked")
-  
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="This ticket has already been revoked"
+    )
+
   _change_ticket_state(session, ticket, admin_user, TicketStateEnum.REVOKED, rev_payload.reason)
   _notify_ticket_state(session, ticket, event, reissued=False)
   _commit(session)
@@ -569,8 +667,10 @@ def reissue_ticket(session: SessionDep, reissue_in: RevokeXReissueTicketIn, admi
   ticket, event = _ticket_and_event(session, reissue_in.ticket_id)
   _require_valid_event(ticket, event)
   if not ticket.revoked:
-    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only revoked tickets can be reissued")
-  
+    raise HTTPException(
+      status_code=status.HTTP_409_CONFLICT, detail="Only revoked tickets can be reissued"
+    )
+
   _change_ticket_state(session, ticket, admin_user, TicketStateEnum.REISSUED, reissue_in.reason)
   _notify_ticket_state(session, ticket, event, reissued=True)
   _commit(session)

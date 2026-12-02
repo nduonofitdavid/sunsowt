@@ -15,8 +15,8 @@ const stories: StoryPanelProps[] = [
       "The DJs, the sound, and the tracks that keep the dance floor moving.",
     caption: "Good music brings us together.",
     icon: AudioLines,
-    image: assets.ladydj,
-    imageAlt: "DJs sharing a moment behind the decks at a Sunsowt event",
+    image: assets.clearturntablenmic,
+    imageAlt: "DJs sharing the decks under warm red light at a Sunsowt night",
     tone: "dark",
   },
   {
@@ -29,8 +29,8 @@ const stories: StoryPanelProps[] = [
       "A shared favourite song. New faces that feel like your people.",
     caption: "A community, one night at a time.",
     icon: MoveUpRight,
-    image: assets.crazyGlasses,
-    imageAlt: "Friends celebrating together at a Sunsowt event",
+    image: assets.allrejoycing,
+    imageAlt: "A crowd raising their hands on the Sunsowt dance floor",
     tone: "orange",
   },
 ];

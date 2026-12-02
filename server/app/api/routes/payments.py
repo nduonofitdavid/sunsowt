@@ -28,9 +28,7 @@ def _release_provider_connection(session: SessionDep, transaction: Transaction) 
 @router.post("/buy-ticket")
 @limiter.limit("8/minute")
 async def purchase_ticket(request: Request, response: Response, session: SessionDep, buy_ticket_payload: BuyEventTicketIn, user_s: OptionalUserDep):
-  transaction, verification_token = await run_in_threadpool(
-    payments.reserve_tickets, session, buy_ticket_payload, user_s
-  )
+  transaction, verification_token = await run_in_threadpool(payments.reserve_tickets, session, buy_ticket_payload, user_s)
   # Do not hold an inventory lock while waiting for an external network request.
   reference = transaction.transaction_reference
   expires_at = transaction.reservation_expires_at
@@ -101,9 +99,8 @@ async def verify_payment_with_paystack(request: Request, response: Response, ses
     verified_data = await payments.verify_payment(reference)
   except payments.PaymentProviderError as exc:
     # A non-2xx response prompts Paystack to retry without discarding payment.
-    raise HTTPException(
-      status_code=502, detail="Payment verification is temporarily unavailable"
-    ) from exc
+    raise HTTPException(status_code=502, detail="Payment verification is temporarily unavailable") from exc
+
   await run_in_threadpool(payments.reconcile_payment, session, reference, verified_data)
   return {"message": "Payment processed"}
 
@@ -124,13 +121,9 @@ async def verify_payment_user(request: Request, response: Response, session: Ses
     try:
       verified_data = await payments.verify_payment(reference)
     except payments.PaymentProviderError as exc:
-      raise HTTPException(
-        status_code=502, detail="Payment verification is temporarily unavailable"
-      ) from exc
-    transaction = await run_in_threadpool(
-      payments.reconcile_payment, session, reference, verified_data
-    )
+      raise HTTPException(status_code=502, detail="Payment verification is temporarily unavailable") from exc
 
+    transaction = await run_in_threadpool(payments.reconcile_payment, session, reference, verified_data)
   return await run_in_threadpool(payments.transaction_result, session, transaction)
 
 @router.get("/verify/{reference}/tickets/{ticket_id}/qr", response_class=Response)
@@ -161,7 +154,7 @@ def get_transaction_ticket_qr(request: Request, session: SessionDep, reference: 
   ):
     raise HTTPException(status_code=409, detail="This ticket is no longer available for admission")
 
-  image = ticket_qr_image(ticket.id)
+  image = ticket_qr_image(ticket.id, delivery_version=ticket.delivery_version)
 
   return Response(
     content=image,

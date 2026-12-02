@@ -14,6 +14,8 @@ import { RequireAccount, RequireAdmin } from "./contexts/auth.context";
 import AccountPage from "./pages/account.page";
 import AuthPage from "./pages/auth.page";
 import TicketPage from "./pages/ticket.page";
+import OrderPage from "./pages/order.page";
+import TicketClaimPage from "./pages/ticketclaim.page";
 import LiveEventPage from "./pages/liveevent.page";
 import PaymentPage from "./pages/payment.page";
 import CheckInPage from "./pages/checkin.page";
@@ -22,7 +24,7 @@ import PasswordRecoveryPage from "./pages/password-recovery.page";
 const AdminDashboard = lazy(() => import("./pages/admin/dashboard.page"));
 
 const App = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const routePath = pathname.toLowerCase();
   const isAdmin = routePath === "/admin" || routePath.startsWith("/admin/");
   const Content = isAdmin ? "div" : "main";
@@ -61,7 +63,9 @@ const App = () => {
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/live/:id" element={<LiveEventPage />} />
-          <Route path="/events/:id" element={<Event />} />
+          <Route path="/events/:id/photos" element={<Event />} />
+          <Route path="/events/:id" element={<LiveEventPage />} />
+          <Route path="/tickets/claim" element={<TicketClaimPage key={hash} />} />
           <Route
             path="/tickets/verify/:id"
             element={
@@ -93,6 +97,14 @@ const App = () => {
             element={
               <RequireAccount>
                 <AccountPage />
+              </RequireAccount>
+            }
+          />
+          <Route
+            path="/account/orders/:id"
+            element={
+              <RequireAccount>
+                <OrderPage />
               </RequireAccount>
             }
           />

@@ -8,6 +8,9 @@ import { adminButton, adminModalBody, adminModalFooter, adminSecondaryButton } f
 import EventDetails from "./eventdetails.component";
 import EventPrices from "./eventprices.component";
 import type { EventPriceDraft } from "./eventprices.component";
+import EventGallery from "./eventgallery.component";
+import type { EventGalleryImage } from "./eventgallery.component";
+import { uploadEventGallery } from "../../lib/event-gallery";
 
 export default function EventForm({
   event,
@@ -37,7 +40,9 @@ export default function EventForm({
   );
   const [image, setImage] = useState<File | null>(null);
   const [uploadedImagePath, setUploadedImagePath] = useState("");
+  const [gallery, setGallery] = useState<EventGalleryImage[]>(() => (event?.gallery_images || []).map((imagePath) => ({ id: crypto.randomUUID(), imagePath })));
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const submit = async (submitEvent: FormEvent<HTMLFormElement>) => {
     submitEvent.preventDefault();
@@ -65,18 +70,24 @@ export default function EventForm({
     try {
       let imagePath = uploadedImagePath || event?.image_path || "";
       if (image && !uploadedImagePath) {
+        setProgress("Uploading the cover image…");
         const upload = new FormData();
         upload.set("image", image);
         const result = await api<{ image_path: string }>("/admin/events/upload-image", { method: "POST", body: upload });
         imagePath = result.image_path;
         setUploadedImagePath(imagePath);
       }
+      const galleryImages = await uploadEventGallery(gallery, (id, imagePath) => {
+        setGallery((current) => current.map((entry) => entry.id === id ? { ...entry, imagePath } : entry));
+      }, setProgress);
+      setProgress("Saving event details…");
       await adminMutation(
         event ? `events/edit/${event.id}` : "events/create",
         {
           title: String(form.get("title")).trim(),
           event_type: form.get("event_type"),
           image_path: imagePath,
+          gallery_images: galleryImages,
           description: String(form.get("description")).trim(),
           location: String(form.get("location")).trim(),
           start_date: start.toISOString(),
@@ -96,6 +107,7 @@ export default function EventForm({
       setError(errorMessage(error));
     } finally {
       setBusy(false);
+      setProgress("");
     }
   };
   return (
@@ -119,6 +131,7 @@ export default function EventForm({
             setImage(selected);
             setUploadedImagePath("");
           }} onError={setError} />
+          <EventGallery images={gallery} onChange={setGallery} onError={setError} />
           <EventPrices prices={prices} ticketTypes={ticketTypes} onChange={setPrices} />
           <div className="flex flex-col gap-5 [&>label]:flex [&>label]:items-start [&>label]:gap-3 [&_input]:mt-1 [&_input]:size-4 [&_input]:shrink-0 [&_input]:accent-primary [&_strong]:block [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:leading-relaxed [&_small]:text-subtle">
             <label>
@@ -148,6 +161,7 @@ export default function EventForm({
           </div>
           <Feedback error={error} />
         </fieldset>
+        {progress && <p className="px-5 pb-4 text-xs text-subtle sm:px-7" role="status" aria-live="polite">{progress}</p>}
         <div className={adminModalFooter}>
           <button
             className={adminSecondaryButton}

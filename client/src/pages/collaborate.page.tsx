@@ -28,8 +28,8 @@ const Collaborate = () => (
       </div>
       <div className="mt-12 grid gap-4 sm:grid-cols-[1.4fr_.6fr]">
         <img
-          src={assets.rbTwoGuys}
-          alt="Artists at the decks during a music event"
+          src={assets.waleXMofe}
+          alt="Two artists working together behind the DJ decks at a Sunsowt event"
           width={853}
           height={1280}
           className="h-80 w-full rounded-3xl object-cover object-[center_40%] sm:h-[460px]"
@@ -52,11 +52,8 @@ const Collaborate = () => (
       <div className="page-shell section-space">
         <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
-            <p className="eyebrow mb-4">Find your fit</p>
             <h2 className="section-heading">
-              Good things happen
-              <br />
-              when we get together.
+              Work with Sunsowt.
             </h2>
           </div>
           <p className="muted max-w-sm text-sm">

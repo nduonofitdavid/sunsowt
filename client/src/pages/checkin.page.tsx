@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, ScanLine } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import { api, errorMessage, formatDate } from "../lib/api";
 import { usePageTitle } from "../hooks/usePageTitle";
-import { isResourceId } from "../lib/resource-id";
+import { readTicketReference } from "../lib/qr-ticket";
 import NotFound from "./notfound.page";
 import { feedbackError, feedbackSuccess, feedbackWarning } from "../lib/ui-styles";
 
 interface AdmissionTicket {
   id: string;
+  delivery_version: number;
   event_id: string;
   event_title: string;
   event_start_date: string;
@@ -26,7 +27,7 @@ interface AdmissionTicket {
   is_payment_successful: boolean;
 }
 
-function CheckInTicket({ id }: { id: string }) {
+function CheckInTicket({ id, version, signature }: { id: string; version: number; signature: string | null }) {
   const {
     data: ticket,
     loading,
@@ -34,7 +35,7 @@ function CheckInTicket({ id }: { id: string }) {
     errorStatus,
     reload,
   } = useApiResource<AdmissionTicket>(
-    `/admin/tickets/${encodeURIComponent(id)}`,
+    `/admin/tickets/${encodeURIComponent(id)}?version=${version}${signature ? `&sig=${encodeURIComponent(signature)}` : ""}`,
   );
   usePageTitle(ticket ? `${ticket.event_title} · Verify admission` : undefined);
   const [busy, setBusy] = useState(false);
@@ -65,7 +66,7 @@ function CheckInTicket({ id }: { id: string }) {
     setCheckInError("");
     try {
       const result = await api<{ checked_in_at: string }>(
-        `/admin/verify-ticket/${encodeURIComponent(ticket.id)}`,
+        `/admin/verify-ticket/${encodeURIComponent(ticket.id)}?version=${ticket.delivery_version}${signature ? `&sig=${encodeURIComponent(signature)}` : ""}`,
         { method: "POST" },
       );
       setCheckedInAt(result.checked_in_at);
@@ -232,7 +233,8 @@ function CheckInTicket({ id }: { id: string }) {
 }
 
 export default function CheckInPage() {
-  const { id } = useParams();
-  if (!isResourceId(id)) return <NotFound title="This ticket link isn’t valid." message="Scan the QR code on the guest’s Sunsowt ticket, or enter its complete ticket ID." backTo="/admin/scan" backLabel="Open ticket scanner" />;
-  return <CheckInTicket key={id} id={id || ""} />;
+  const location = useLocation();
+  const reference = readTicketReference(location.pathname + location.search + location.hash, window.location.origin);
+  if (!reference || reference.version === null) return <NotFound title="This ticket link isn’t valid." message="Scan the current QR code on the guest’s Sunsowt ticket, or use the staff scanner for a manual lookup." backTo="/admin/scan" backLabel="Open ticket scanner" />;
+  return <CheckInTicket key={`${reference.id}:${reference.version}`} id={reference.id} version={reference.version} signature={reference.signature} />;
 }

@@ -1,5 +1,4 @@
 import { matchPath } from "react-router-dom";
-import { previousEvents } from "./events";
 
 const pageTitles: Record<string, string> = {
   "/": "Good nights. Great stories.",
@@ -14,6 +13,7 @@ const pageTitles: Record<string, string> = {
   "/auth/reset-password": "Reset your password",
   "/auth/password-setup": "Set your password",
   "/account": "Your account & tickets",
+  "/tickets/claim": "Accept your ticket",
   "/payment/verify": "Payment status",
   "/admin": "Admin overview",
   "/admin/events": "Manage events",
@@ -30,9 +30,10 @@ export function getPageTitle(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (pageTitles[path.toLowerCase()]) return pageTitles[path.toLowerCase()];
   if (matchPath("/events/live/:id", path)) return "Event & tickets";
+  if (matchPath("/events/:id/photos", path)) return "Event photos";
+  if (matchPath("/events/:id", path)) return "Event & tickets";
+  if (matchPath("/account/orders/:id", path)) return "Manage your tickets";
   if (matchPath("/account/tickets/:id", path) || matchPath("/tickets/:id", path)) return "Your ticket";
   if (matchPath("/tickets/verify/:id", path)) return "Verify guest admission";
-  const archive = matchPath("/events/:id", path);
-  if (archive) return previousEvents.find((event) => event.id === archive.params.id)?.title || "Event not found";
   return "Page not found";
 }

@@ -94,15 +94,13 @@ def test_public_single_event_returns_type_name(client, session, seed_event):
   assert "ticket_count" not in response.json()
 
 
-@pytest.mark.parametrize("visibility", ["missing", "inactive", "expired", "unpriced"])
+@pytest.mark.parametrize("visibility", ["missing", "inactive", "unpriced"])
 def test_unavailable_events_return_404(client, session, seed_event, visibility):
   event_id = seed_event.id
   if visibility == "missing":
     event_id = uuid.uuid4()
   elif visibility == "inactive":
     seed_event.is_active = False
-  elif visibility == "expired":
-    seed_event.end_date = datetime.now(UTC) - timedelta(days=1)
   else:
     for price in session.exec(
       select(TicketPrice).where(TicketPrice.event_id == seed_event.id)

@@ -3,10 +3,19 @@
 import uuid
 from datetime import UTC, datetime
 from enum import IntEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, EmailStr, field_validator, model_validator
+from pydantic import (
+  AwareDatetime,
+  BaseModel,
+  EmailStr,
+  HttpUrl,
+  TypeAdapter,
+  field_validator,
+  model_validator,
+)
 from sqlalchemy import JSON, Column, DateTime, Integer, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -25,6 +34,20 @@ def clean_name(value: str) -> str:
   if not value:
     raise ValueError("This field cannot be blank")
   return value
+
+
+def validate_image_url(value: str) -> str:
+  value = str(TypeAdapter(HttpUrl).validate_python(value))
+  if len(value) > 500:
+    raise ValueError("Image URLs must be no longer than 500 characters")
+  return value
+
+
+def validate_gallery_images(values: list[str]) -> list[str]:
+  urls = [validate_image_url(value) for value in values]
+  if len(urls) != len(set(urls)):
+    raise ValueError("Gallery photos must be unique")
+  return urls
 
 
 class TicketStateEnum(IntEnum):
@@ -76,6 +99,9 @@ class Event(SQLModel, table=True):
   id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
   event_type: uuid.UUID = Field(foreign_key="eventtype.id")
   image_path: str = Field(max_length=500)
+  gallery_images: list[str] = Field(
+    default_factory=list, sa_column=Column(JSONB, nullable=False, server_default="[]")
+  )
   title: str = Field(max_length=256, index=True)
   description: str = Field(max_length=2000)
   location: str = Field(max_length=256)
@@ -156,6 +182,8 @@ class Ticket(SQLModel, table=True):
   attendee_firstname: str | None = None
   attendee_lastname: str | None = None
   attendee_email: str | None = None
+  recipient_user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+  delivery_version: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
   date_created: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
   # Retain the legacy name so stored tickets and existing clients stay compatible.
   alread_used: bool = Field(default=False)
@@ -229,13 +257,15 @@ class UserStats(BaseModel):
 
 class TicketView(BaseModel):
   ticket_id: uuid.UUID
+  transaction_id: uuid.UUID
+  sequence_number: int
   event_id: uuid.UUID
   event_title: str
   event_image: str
   location: str
   ticket_type: str
   ticket_count: int = 1
-  total_price: int
+  total_price: int | None
   date_created: datetime
   start_date: datetime
   end_date: datetime
@@ -246,7 +276,9 @@ class TicketView(BaseModel):
   attendee_firstname: str | None
   attendee_lastname: str | None
   attendee_email: str | None
-  transaction_reference: str
+  transaction_reference: str | None
+  recipient_claimed: bool = False
+  can_assign: bool = False
   qr_url: str
 
 
@@ -255,6 +287,59 @@ class TicketPage(BaseModel):
   offset: int
   limit: int
   tickets: list[TicketView]
+
+
+class OrderSummary(BaseModel):
+  id: uuid.UUID
+  event_id: uuid.UUID
+  event_title: str
+  event_image: str
+  location: str
+  start_date: datetime
+  end_date: datetime
+  ticket_type: str
+  ticket_count: int
+  available_count: int
+  used_count: int
+  revoked_count: int
+  assigned_count: int
+  claimed_count: int
+  total_price: int | None
+  transaction_reference: str | None
+  date_created: datetime
+  is_buyer: bool
+
+
+class OrderDetail(OrderSummary):
+  tickets: list[TicketView]
+
+
+class OrderPage(BaseModel):
+  count: int
+  offset: int
+  limit: int
+  orders: list[OrderSummary]
+
+
+class AttendeeIn(SQLModel):
+  model_config = {"extra": "forbid"}
+  email: EmailStr | None = None
+  firstname: str | None = Field(default=None, max_length=100)
+  lastname: str | None = Field(default=None, max_length=100)
+
+  @field_validator("email", "firstname", "lastname", mode="before")
+  @classmethod
+  def trim_optional(cls, value):
+    return value.strip() or None if isinstance(value, str) else value
+
+  @field_validator("email")
+  @classmethod
+  def lowercase_email(cls, value):
+    return value.lower() if value else None
+
+
+class TicketClaimIn(BaseModel):
+  token: str = Field(min_length=32, max_length=2048)
 
 
 class TransactionView(BaseModel):
@@ -316,9 +401,18 @@ class TicketPriceOut(SQLModel):
   price: int
 
 
+class EventGalleryIn(SQLModel):
+  model_config = {"extra": "forbid"}
+  gallery_images: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(max_length=12)
+  _gallery = field_validator("gallery_images")(validate_gallery_images)
+
+
 class EventInPayload(SQLModel):
   event_type: str = Field(min_length=1, max_length=20)
   image_path: str = Field(min_length=1, max_length=500)
+  gallery_images: list[Annotated[str, Field(min_length=1, max_length=500)]] = Field(
+    default_factory=list, max_length=12
+  )
   title: str = Field(min_length=1, max_length=256)
   description: str = Field(min_length=1, max_length=2000)
   location: str = Field(min_length=1, max_length=256)
@@ -329,13 +423,8 @@ class EventInPayload(SQLModel):
   is_featured_event: bool = False
   prices: list[TicketPriceIn] = Field(min_length=1, max_length=50)
   _text = field_validator("event_type", "title", "description", "location")(clean_name)
-
-  @field_validator("image_path")
-  @classmethod
-  def image_url(cls, value: str) -> str:
-    from pydantic import HttpUrl, TypeAdapter
-
-    return str(TypeAdapter(HttpUrl).validate_python(value))
+  _image = field_validator("image_path")(validate_image_url)
+  _gallery = field_validator("gallery_images")(validate_gallery_images)
 
   @model_validator(mode="after")
   def validate_event(self):
@@ -353,6 +442,7 @@ class EventResponse(SQLModel):
   id: uuid.UUID
   event_type: str
   image_path: str
+  gallery_images: list[str] = Field(default_factory=list)
   title: str
   description: str
   location: str
@@ -385,11 +475,15 @@ class BuyEventTicketIn(SQLModel):
   lastname: str = Field(min_length=1, max_length=100)
   email: EmailStr | list[EmailStr]
   count: int = Field(ge=1, le=20)
+  delivery_mode: Literal["buyer", "individual"] = "buyer"
+  attendees: list[AttendeeIn] | None = Field(default=None, max_length=20)
   type: str = Field(min_length=1, max_length=256)
   _text = field_validator("firstname", "lastname", "type")(clean_name)
 
   @model_validator(mode="after")
   def validate_attendees(self):
+    if self.attendees is not None and len(self.attendees) != self.count:
+      raise ValueError("Provide one attendee entry per ticket, leaving unknown emails blank")
     if isinstance(self.email, list):
       if len(self.email) != self.count:
         raise ValueError("Provide one attendee email per ticket")
@@ -409,6 +503,7 @@ class RevokeXReissueTicketIn(SQLModel):
 TicketStatus = Literal["issued", "used", "revoked", "expired", "unavailable"]
 NotificationState = Literal["pending", "failed", "sent"]
 
+
 class ActivityView(BaseModel):
   id: uuid.UUID
   event_id: uuid.UUID
@@ -418,11 +513,13 @@ class ActivityView(BaseModel):
   performed_at: datetime
   actor_name: str | None
 
+
 class ActivityPage(BaseModel):
   total: int
   offset: int
   limit: int
   activity: list[ActivityView]
+
 
 class RecentTransaction(BaseModel):
   id: uuid.UUID
@@ -432,6 +529,7 @@ class RecentTransaction(BaseModel):
   ticket_count: int
   status: int
   created_at: datetime
+
 
 class UpcomingEvent(BaseModel):
   id: uuid.UUID
@@ -443,6 +541,7 @@ class UpcomingEvent(BaseModel):
   ticket_count: int
   sold_tickets: int
   checked_in_tickets: int
+
 
 class Overview(BaseModel):
   currency: Literal["NGN"] = "NGN"
@@ -462,6 +561,7 @@ class Overview(BaseModel):
   upcoming: list[UpcomingEvent]
   activity: list[ActivityView]
 
+
 class OperationalTicket(BaseModel):
   id: uuid.UUID
   event_id: uuid.UUID
@@ -475,11 +575,13 @@ class OperationalTicket(BaseModel):
   payment_successful: bool
   checked_in_at: datetime | None
 
+
 class OperationalTicketPage(BaseModel):
   total: int
   offset: int
   limit: int
   tickets: list[OperationalTicket]
+
 
 class NotificationView(BaseModel):
   id: uuid.UUID
@@ -491,6 +593,7 @@ class NotificationView(BaseModel):
   sent_at: datetime | None
   attempts: int
   state: NotificationState
+
 
 class NotificationPage(BaseModel):
   total: int

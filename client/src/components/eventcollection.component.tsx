@@ -1,8 +1,8 @@
-import type { PreviousEvent } from "../lib/events";
+import type { EventCardData } from "../lib/events";
 import EventCard from "./eventcard.component";
 
 interface EventCollectionProps {
-  events: PreviousEvent[];
+  events: EventCardData[];
   label: string;
 }
 

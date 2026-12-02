@@ -67,11 +67,11 @@ function TicketDetails({ id }: { id: string }) {
   return (
     <section className="page-shell section-space">
       <Link
-        to="/account"
+        to={ticket ? `/account/orders/${ticket.transaction_id}` : "/account"}
         className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-foreground/65"
       >
         <ArrowLeft size={17} aria-hidden="true" />
-        My tickets
+        {ticket ? "All tickets in this purchase" : "My tickets"}
       </Link>
       {loading && (
         <p role="status" className="muted py-10 text-sm">
@@ -133,12 +133,12 @@ function TicketDetails({ id }: { id: string }) {
                     {ticket.ticket_type} · 1 admission
                   </dd>
                 </div>
-                <div>
+                {ticket.total_price !== null && <div>
                   <dt className="text-xs text-foreground/55">Price</dt>
                   <dd className="mt-1.5 font-display">
                     {formatMoney(ticket.total_price)}
                   </dd>
-                </div>
+                </div>}
                 <div className="sm:col-span-2">
                   <dt className="text-xs text-foreground/55">Ticket holder</dt>
                   <dd className="mt-1.5 break-words font-display">
@@ -151,8 +151,7 @@ function TicketDetails({ id }: { id: string }) {
               </dl>
               <p className="mt-7 break-all text-[10px] leading-5 text-foreground/50">
                 Ticket ID: {ticket.ticket_id}
-                <br />
-                Payment reference: {ticket.transaction_reference}
+                {ticket.transaction_reference && <><br />Payment reference: {ticket.transaction_reference}</>}
               </p>
             </div>
           </div>

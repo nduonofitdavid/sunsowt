@@ -91,11 +91,80 @@ The migration changes the database backend and schema; it does not transfer data
 
 The legacy `Ticket.alread_used` column remains for compatibility. Account responses expose `already_used`. Pending legacy purchases without local attendee snapshots or secure guest verification secrets require administrator review.
 
+## Group purchases and guest delivery
+
+Apply migration `0007_ticket_recipients` with `uv run alembic upgrade head` before
+restarting the API. It adds nullable verified recipient ownership and a delivery
+revision to existing passes; existing tickets retain their purchase owner and QR.
+
+Checkout still creates one single-use pass per admission, with a maximum of 20.
+`POST /api/v1/payments/buy-ticket` accepts `delivery_mode` (`buyer` or `individual`)
+and an optional `attendees` array matching `count`. Each entry accepts optional
+`email`, `firstname`, and `lastname`; blank emails keep that pass with the buyer.
+The original string/list `email` input remains supported. The server determines
+prices and stores recipient details locally before payment initialization.
+
+Group purchases send one buyer confirmation and an individual QR email to each
+assigned guest. Buyer-held passes are available from the order; a single self
+purchase still sends its QR directly. Individual guest emails include an expiring
+invitation that can be accepted into an account with the same email. Possession
+of the signed link is required; matching an email alone grants no access. The QR
+in the email also works without account signup.
+
+- `GET /api/v1/users/my-orders` paginates purchases, keeping every pass in the same
+  group. `GET /api/v1/users/my-orders/{id}` returns the group and visible passes.
+- `PATCH /api/v1/users/my-orders/{id}/tickets/{ticket_id}/recipient` assigns an
+  unused, unclaimed pass. A null email returns it to the buyer. Each change
+  invalidates previous invitations and QR revisions and queues the current pass.
+- `POST /api/v1/users/claim-ticket` accepts `{ "token": "..." }` for the signed-in
+  recipient. Guests can see only their accepted passes, without buyer finances,
+  payment references, or other guests’ details.
+
+The buyer retains order management and access to every purchased pass. Accepted
+guest passes cannot be reassigned through self-service. Every code admits once,
+regardless of whether the buyer or guest presents it. Revised QR codes include a
+server signature, so changing the revision number cannot forge a replacement.
+Revision checks also guard the atomic check-in update. Staff can explicitly use
+manual admission after checking the guest; this override is recorded in ticket
+history. Old queued email is suppressed after recipient
+changes; an email already in flight may arrive with an invalidated code.
+
 ## Event disabling
 
 `PATCH /api/v1/admin/events/{id}/disable` requires an administrator and sets `is_active=false`. Existing POST and DELETE `/api/v1/admin/events/delete/{id}` URLs are deprecated aliases for the same non-destructive action; all return HTTP `200`.
 
 Disabling an event preserves its prices, tickets, purchases, creator, and audit records. It removes the event from public listings and blocks new bookings and admission while inactive. Account holders keep their historical ticket details; administrators retain access to the event. The status change and its `AdminAction.DISABLED` record commit together under a PostgreSQL row lock. Repeated or concurrent requests do not create duplicate disable records. Event creation, editing, and price changes also commit their audit entries in the same transaction.
+
+## Event photo galleries
+
+Administrators upload covers and gallery photos through `POST /api/v1/admin/events/upload-image`
+using multipart `image`. Each JPEG, PNG, or WebP is decoded, sanitized, limited to 5 MiB,
+and uploaded to Cloudinary. This authenticated endpoint allows 30 uploads per five minutes.
+Event create/edit payloads accept an ordered `gallery_images` array of up to 12 unique
+HTTP(S) image URLs. The public and admin event responses return the same ordered array.
+An edit that omits the field keeps existing photos; an explicit empty array clears it.
+`PATCH /api/v1/admin/events/{id}/gallery` accepts only `{ "gallery_images": [...] }`
+so administrators can manage an album without resubmitting ticket prices or event
+details. It requires admin access, allows 30 updates per five minutes, and commits
+the album and audit record together under an event row lock. An empty array clears
+the album; photos on disabled events can still be managed privately.
+Disabling an event retains its gallery. Migration `0006_event_gallery` adds the JSONB
+column and initializes existing events with an empty gallery; run the migration before
+restarting the updated API.
+
+`GET /api/v1/events/past` lists active, ended events newest first, with bounded
+`offset`/`limit` pagination. Active past events remain accessible by ID with their
+photos, including archived events without ticket prices. The upcoming catalogue
+continues to exclude ended events, and payment validation rejects booking an ended
+event. Disabled events remain private to administrators.
+
+`GET /api/v1/events/library` returns active events with nonempty galleries across
+all dates, newest event first. It accepts `title`/`event_type` text filters and bounded
+`offset`/`limit` pagination (default 24, maximum 100). Albums do not require ticket
+prices; an active upcoming event with photos can also be opened by ID before sales
+begin. `GET /api/v1/events/library/categories` returns sorted category names drawn
+only from these published albums. Clearing an album or disabling its event removes
+it from the public photo library.
 
 ## Account and ticket flow
 
