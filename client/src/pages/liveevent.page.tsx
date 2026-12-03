@@ -11,6 +11,7 @@ import { cardSurface } from "../lib/ui-styles";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { isResourceId } from "../lib/resource-id";
 import NotFound from "./notfound.page";
+import { eventResourceMaxAge } from "../lib/events";
 
 export default function LiveEventPage() {
   const { id } = useParams();
@@ -21,7 +22,7 @@ export default function LiveEventPage() {
     error,
     errorStatus,
     reload,
-  } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null);
+  } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null, { maxAge: eventResourceMaxAge });
   usePageTitle(event?.title);
   const now = useNow();
   const eventEnded = event ? new Date(event.end_date).getTime() <= now : false;

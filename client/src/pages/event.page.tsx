@@ -8,10 +8,11 @@ import type { LiveEvent } from "../lib/api";
 import { isResourceId } from "../lib/resource-id";
 import { cardSurface } from "../lib/ui-styles";
 import NotFound from "./notfound.page";
+import { eventResourceMaxAge } from "../lib/events";
 
 export default function EventPhotosPage() {
   const { id } = useParams();
-  const { data: event, loading, error, errorStatus, reload } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null);
+  const { data: event, loading, error, errorStatus, reload } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null, { maxAge: eventResourceMaxAge });
   usePageTitle(event ? `${event.title} · Photos` : undefined);
   if (!isResourceId(id) || errorStatus === 404) return <NotFound title="This photo library couldn’t be found." message="This event may no longer be available. Browse the published Sunsowt photo collections instead." backTo="/events#photo-library" backLabel="Photo library" />;
   return (

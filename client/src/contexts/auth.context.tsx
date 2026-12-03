@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { AuthContext } from "./auth-state";
-import type { AuthStatus } from "./auth-state";
+import { AuthContext, type AuthRefreshOptions, type AuthStatus } from "./auth-state";
 import { useAuth } from "../hooks/useAuth";
-import {
-  api,
-  errorMessage,
-  hasAccessToken,
-  sessionExpiredEvent,
-  setAccessToken,
-} from "../lib/api";
+import { api, errorMessage, hasAccessToken, sessionExpiredEvent, setAccessToken } from "../lib/api";
 import type { AccountUser } from "../lib/api";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -23,64 +16,75 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profileSaving = useRef(false);
   const authAction = useRef<"sign-in" | "sign-out" | null>(null);
   const lastValidated = useRef(0);
-  const refresh = useCallback(async (options?: { silent?: boolean }) => {
-    if (profileSaving.current || authAction.current) return;
-    const current = ++operation.current;
+  const [validatedAt, setValidatedAt] = useState(0);
+  const refreshRequest = useRef<{ operation: number; controller: AbortController; promise: Promise<void> } | null>(null);
+  const cancelRefresh = useCallback(() => {
+    refreshRequest.current?.controller.abort();
+    refreshRequest.current = null;
+  }, []);
+  const refresh = useCallback((options?: AuthRefreshOptions) => {
+    if (profileSaving.current || authAction.current) return Promise.resolve();
     if (!hasAccessToken()) {
+      operation.current += 1;
+      cancelRefresh();
+      lastValidated.current = 0;
+      setValidatedAt(0);
       setUser(null);
       setStatus("anonymous");
       setError("");
-      return;
+      return Promise.resolve();
     }
+    if (options?.maxAge && lastValidated.current > 0 && Date.now() - lastValidated.current < options.maxAge) return Promise.resolve();
     if (!options?.silent) setStatus("loading");
-    setError("");
-    try {
-      const account = await api<AccountUser>("/users/me");
-      if (current !== operation.current) return;
-      setUser(account);
-      setStatus("authenticated");
-      lastValidated.current = Date.now();
-    } catch (error) {
-      if (current !== operation.current) return;
-      setUser(null);
-      setError(errorMessage(error));
-      setStatus(hasAccessToken() ? "unavailable" : "anonymous");
-    }
-  }, []);
-
-  useEffect(() => {
+    if (refreshRequest.current?.operation === operation.current) return refreshRequest.current.promise;
     const current = ++operation.current;
     const controller = new AbortController();
-    if (hasAccessToken()) {
-      api<AccountUser>("/users/me", { signal: controller.signal })
-        .then((account) => {
-          if (controller.signal.aborted || current !== operation.current)
-            return;
-          setUser(account);
-          setStatus("authenticated");
-          lastValidated.current = Date.now();
-        })
-        .catch((error) => {
-          if (controller.signal.aborted || current !== operation.current)
-            return;
-          setUser(null);
-          setError(errorMessage(error));
-          setStatus(hasAccessToken() ? "unavailable" : "anonymous");
-        });
-    }
+    setError("");
+    const promise = api<AccountUser>("/users/me", { signal: controller.signal })
+      .then((account) => {
+        if (controller.signal.aborted || current !== operation.current) return;
+        setUser(account);
+        setStatus("authenticated");
+        lastValidated.current = Date.now();
+        setValidatedAt(lastValidated.current);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted || current !== operation.current) return;
+        lastValidated.current = 0;
+        setValidatedAt(0);
+        setUser(null);
+        setError(errorMessage(error));
+        setStatus(hasAccessToken() ? "unavailable" : "anonymous");
+      })
+      .finally(() => {
+        if (refreshRequest.current?.operation === current) refreshRequest.current = null;
+      });
+    refreshRequest.current = { operation: current, controller, promise };
+    return promise;
+  }, [cancelRefresh]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active && hasAccessToken()) void refresh({ silent: true });
+    });
     const expired = () => {
       operation.current += 1;
+      cancelRefresh();
+      lastValidated.current = 0;
+      setValidatedAt(0);
       setUser(null);
       setStatus("anonymous");
       setError("Your session expired. Please sign in again.");
     };
     window.addEventListener(sessionExpiredEvent, expired);
     return () => {
-      controller.abort();
+      active = false;
       operation.current += 1;
+      cancelRefresh();
       window.removeEventListener(sessionExpiredEvent, expired);
     };
-  }, []);
+  }, [cancelRefresh, refresh]);
 
   useEffect(() => {
     const revalidate = () => {
@@ -88,11 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         document.visibilityState === "visible" &&
         hasAccessToken() &&
         !profileSaving.current &&
-        !authAction.current &&
-        Date.now() - lastValidated.current > 30_000
+        !authAction.current
       ) {
-        lastValidated.current = Date.now();
-        void refresh({ silent: true });
+        void refresh({ silent: true, maxAge: 30_000 });
       }
     };
     window.addEventListener("focus", revalidate);
@@ -110,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
     authAction.current = "sign-in";
     const current = ++operation.current;
+    cancelRefresh();
     try {
       const body = new URLSearchParams({
         username: email.trim().toLowerCase(),
@@ -129,10 +132,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError("");
       setStatus("authenticated");
       lastValidated.current = Date.now();
+      setValidatedAt(lastValidated.current);
       return account;
     } catch (error) {
       if (current === operation.current) {
         setAccessToken(null);
+        lastValidated.current = 0;
+        setValidatedAt(0);
         setUser(null);
         setStatus("anonymous");
       }
@@ -149,6 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("Your profile is already being saved.");
     profileSaving.current = true;
     const current = ++operation.current;
+    cancelRefresh();
     try {
       const account = await api<AccountUser>("/users/edit-profile", {
         method: "PUT",
@@ -162,6 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("authenticated");
       setError("");
       lastValidated.current = Date.now();
+      setValidatedAt(lastValidated.current);
       return account;
     } finally {
       profileSaving.current = false;
@@ -172,6 +180,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (authAction.current === "sign-out") return;
     authAction.current = "sign-out";
     const current = ++operation.current;
+    cancelRefresh();
+    lastValidated.current = 0;
+    setValidatedAt(0);
     // Capture the authenticated request before clearing this device immediately.
     const revocation = api("/auth/logout", { method: "POST" });
     setAccessToken(null);
@@ -193,7 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, status, error, refresh, signIn, signOut, updateProfile }}
+      value={{ user, status, error, validatedAt, refresh, signIn, signOut, updateProfile }}
     >
       {children}
     </AuthContext.Provider>
@@ -236,11 +247,11 @@ export function RequireAccount({ children }: { children: ReactNode }) {
 }
 
 function AdministratorAccess({ children }: { children: ReactNode }) {
-  const { user, refresh } = useAuth();
-  const [checking, setChecking] = useState(true);
+  const { user, validatedAt, refresh } = useAuth();
+  const [checking, setChecking] = useState(() => Date.now() - validatedAt >= 30_000);
   useEffect(() => {
     let active = true;
-    void refresh({ silent: true }).finally(() => {
+    void refresh({ silent: true, maxAge: 30_000 }).finally(() => {
       if (active) setChecking(false);
     });
     return () => {

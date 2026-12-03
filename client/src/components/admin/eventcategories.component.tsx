@@ -16,7 +16,7 @@ export default function EventCategories({
   eventTypes: EventCategory[];
   ticketTypes: TicketCategory[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (kind: "event" | "ticket") => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -45,7 +45,7 @@ export default function EventCategories({
         `${kind === "event" ? "Event category" : "Ticket type"} created.`,
       );
       element.reset();
-      onSaved();
+      onSaved(kind);
     } catch (error) {
       setError(errorMessage(error));
     } finally {

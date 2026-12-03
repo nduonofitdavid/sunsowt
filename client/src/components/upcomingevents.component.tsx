@@ -4,9 +4,11 @@ import { useApiResource } from "../hooks/useApiResource";
 import { formatDate, formatMoney } from "../lib/api";
 import type { LiveEvent } from "../lib/api";
 import { cardSurface, interactiveCardSurface } from "../lib/ui-styles";
+import { eventResourceMaxAge } from "../lib/events";
+import { rememberResource } from "../lib/resource-cache";
 
 export default function UpcomingEvents() {
-  const { data: events, loading, error, reload } = useApiResource<LiveEvent[]>("/events/");
+  const { data: events, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>("/events/", { maxAge: eventResourceMaxAge });
   return (
     <section
       id="upcoming-events"
@@ -60,6 +62,7 @@ export default function UpcomingEvents() {
             <li key={event.id} className="min-w-0 snap-start">
               <Link
                 to={`/events/live/${event.id}`}
+                onClick={() => rememberResource(`/events/${event.id}`, event, updatedAt, scope, revision)}
                 className={`${interactiveCardSurface} group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl`}
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-ink">

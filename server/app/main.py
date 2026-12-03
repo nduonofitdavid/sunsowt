@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 def initialise_db(database_engine):
   if database_engine.dialect.name != "postgresql":
     raise RuntimeError("Sunsowt requires a Supabase PostgreSQL connection")
+  
   required = {
     "user": {"auth_version"},
     "transaction": {
@@ -51,6 +52,7 @@ def initialise_db(database_engine):
       "provider_message_id",
     },
   }
+  
   try:
     with database_engine.connect() as connection:
       schema = inspect(connection)
@@ -64,8 +66,10 @@ def initialise_db(database_engine):
           )
   except OperationalError as error:
     raise RuntimeError(database_connection_hint(error)) from None
+  
   if not settings.ADMIN_USER:
     return
+  
   credentials = json.loads(settings.ADMIN_USER)
   validated = UserIn.model_validate(credentials)
   with Session(database_engine) as session:
@@ -80,6 +84,7 @@ def initialise_db(database_engine):
         session.add(existing)
         session.commit()
       return
+    
     session.add(
       User(
         firstname=validated.firstname,
@@ -130,6 +135,7 @@ class RequestSafetyMiddleware:
       multipart = b"multipart/form-data" in headers.get(b"content-type", b"")
       maximum = 6 * 1024 * 1024 if multipart else 1024 * 1024
       frames, size = [], 0
+      
       while True:
         frame = await receive()
         if frame["type"] == "http.disconnect":

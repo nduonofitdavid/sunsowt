@@ -4,12 +4,14 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { api, ApiError, errorMessage, jsonBody, type AccountTicket } from "../lib/api";
 import { captureTicketClaim, clearTicketClaim } from "../lib/ticket-claim";
+import { getResourceRevision, getResourceScope, rememberResource } from "../lib/resource-cache";
 import { cardSurface, feedbackError, feedbackSuccess } from "../lib/ui-styles";
 
 export default function TicketClaimPage() {
   const { user, status, refresh, signOut, error: authError } = useAuth();
   const [token, setToken] = useState(captureTicketClaim);
-  const [ticket, setTicket] = useState<AccountTicket | null>(null);
+  const [accepted, setAccepted] = useState<{ ticket: AccountTicket; updatedAt: number; scope: number; revision: number } | null>(null);
+  const ticket = accepted?.scope === getResourceScope() ? accepted.ticket : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const switchAccount = async () => {
@@ -20,11 +22,13 @@ export default function TicketClaimPage() {
     if (!token || busy) return;
     setBusy(true);
     setError("");
+    const scope = getResourceScope();
     try {
       const result = await api<AccountTicket>("/users/claim-ticket", jsonBody({ token }));
+      if (scope !== getResourceScope()) return;
       clearTicketClaim(token);
       setToken("");
-      setTicket(result);
+      setAccepted({ ticket: result, updatedAt: Date.now(), scope, revision: getResourceRevision() });
     } catch (error) {
       setError(errorMessage(error));
       if (error instanceof ApiError && [400, 410].includes(error.status)) { clearTicketClaim(token); setToken(""); }
@@ -40,7 +44,7 @@ export default function TicketClaimPage() {
         <h1 className="mt-5 font-display text-2xl leading-tight tracking-tight">{ticket ? "Your ticket is ready." : "A ticket with your name on it."}</h1>
         {ticket ? <>
           <p role="status" className={`${feedbackSuccess} mt-5 flex items-start gap-2 rounded-xl border p-4 text-sm leading-6`}><Check size={18} className="mt-1 shrink-0" aria-hidden="true" />{ticket.event_title} has been added to your account.</p>
-          <Link to={`/account/tickets/${ticket.ticket_id}`} className="button-primary mt-6 w-full">View my ticket</Link>
+          <Link to={`/account/tickets/${ticket.ticket_id}`} onClick={() => accepted && rememberResource(`/users/my-tickets/${encodeURIComponent(ticket.ticket_id)}`, ticket, accepted.updatedAt, accepted.scope, accepted.revision)} className="button-primary mt-6 w-full">View my ticket</Link>
           <Link to="/account" className="mt-3 inline-flex min-h-11 w-full items-center justify-center text-xs text-subtle">My tickets</Link>
         </> : <>
           <p className="mt-4 text-sm leading-7 text-subtle">Add the ticket to your Sunsowt account to keep its QR code close. Use the same email address that received the invitation.</p>

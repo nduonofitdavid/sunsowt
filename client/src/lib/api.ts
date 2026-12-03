@@ -1,3 +1,5 @@
+import { clearResourceCache } from "./resource-cache";
+
 const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const apiBase = (configuredBase || "/api/v1").replace(/\/$/, "");
 const storageKey = "sunsowt.access-token";
@@ -13,6 +15,7 @@ try {
 
 export function setAccessToken(value: string | null) {
   sessionRevision += 1;
+  clearResourceCache(true);
   token = value;
   try {
     if (value) sessionStorage.setItem(storageKey, value);
@@ -80,6 +83,8 @@ async function apiResponse(path: string, init: RequestInit = {}) {
     }
     throw new ApiError(message, response.status);
   }
+  const changesSession = path === "/auth/login/access-token" || path === "/auth/logout";
+  if (!changesSession && !["GET", "HEAD"].includes((init.method || "GET").toUpperCase())) clearResourceCache();
   return response;
 }
 
