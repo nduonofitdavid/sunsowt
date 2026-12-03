@@ -120,6 +120,35 @@ invitation and recipient email; the guest sees only accepted passes. A ticket
 already accepted by a guest cannot be reassigned. Apply backend migration
 `0007_ticket_recipients` before deploying this flow.
 
+## Reusing loaded data
+
+Event cards retain their full API event object and pass it to the detail/photo
+route through a small in-memory handoff. The destination renders that object
+without another detail request when it was fetched within 30 seconds. Public
+event lists and photo categories use the same brief reuse window when navigating
+back. Direct links, new tabs, expired data, and full browser reloads fetch normally.
+Clicks keep the original fetch time rather than extending the data’s lifetime.
+
+Order pages similarly pass individual ticket metadata to the ticket view, with a
+15-second reuse window. Successful claims can do the same. Private data stays
+in memory and is cleared when accounts change; ticket objects are not written to
+browser history or persistent storage. QR images, payment verification, scanner
+previews, and admission actions still use the backend. The server remains
+responsible for price, capacity, ownership, and single-use admission checks.
+
+`useApiResource` shares concurrent reads, including React StrictMode remounts.
+Completed-response reuse is opt-in; other screens continue fetching on mount.
+The memory store is bounded to 100 responses. Successful mutations invalidate
+reusable data, and revision checks prevent an older card or in-flight read from
+restoring pre-mutation data. Account changes discard private data while preserving
+public event responses. Explicit reload bypasses a completed cached response.
+
+Admin photo forms use the event already passed by their parent. Focused event
+editors reuse a matching loaded row, and category creation refreshes only the
+changed category list. The admin guard reuses a profile validated within 30
+seconds; stale roles, manual permission refresh, and session checks still query
+the server.
+
 No frontend tests have been added.
 
 See [DEPLOYMENT.md](../DEPLOYMENT.md) for connecting this frontend to your separately deployed backend.

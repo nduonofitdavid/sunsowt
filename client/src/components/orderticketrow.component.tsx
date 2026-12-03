@@ -3,10 +3,11 @@ import { ChevronDown, Mail, QrCode } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, errorMessage, type AccountTicket } from "../lib/api";
 import { ticketStatuses } from "../lib/ticket-status";
+import { rememberResource } from "../lib/resource-cache";
 import { cardSurface, feedbackError, feedbackSuccess } from "../lib/ui-styles";
 import TicketRecipient from "./ticketrecipient.component";
 
-export default function OrderTicketRow({ ticket, orderId, buyerEmail, isBuyer, index, onSaved }: { ticket: AccountTicket; orderId: string; buyerEmail: string; isBuyer: boolean; index: number; onSaved: (ticket: AccountTicket) => void }) {
+export default function OrderTicketRow({ ticket, updatedAt, scope, revision, orderId, buyerEmail, isBuyer, index, onSaved }: { ticket: AccountTicket; updatedAt: number; scope: number; revision: number; orderId: string; buyerEmail: string; isBuyer: boolean; index: number; onSaved: (ticket: AccountTicket) => void }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +39,7 @@ export default function OrderTicketRow({ ticket, orderId, buyerEmail, isBuyer, i
       <div className="border-t border-line px-4 pb-5 pt-4 sm:px-5">
         <p className="text-xs leading-6 text-subtle">{ticket.ticket_type} · One admission{ticket.recipient_claimed ? " · Accepted by recipient" : ""}</p>
         <div className="mt-3 flex flex-wrap gap-3">
-          <Link to={`/account/tickets/${ticket.ticket_id}`} className="button-secondary text-xs"><QrCode size={15} aria-hidden="true" />View ticket</Link>
+          <Link to={`/account/tickets/${ticket.ticket_id}`} onClick={() => rememberResource(`/users/my-tickets/${encodeURIComponent(ticket.ticket_id)}`, ticket, updatedAt, scope, revision)} className="button-secondary text-xs"><QrCode size={15} aria-hidden="true" />View ticket</Link>
           {ticket.status === "issued" && <button type="button" disabled={busy} onClick={() => void resend()} className="button-secondary text-xs disabled:opacity-50"><Mail size={15} aria-hidden="true" />{busy ? "Queueing…" : "Resend email"}</button>}
         </div>
         {message && <p role="status" className={`${feedbackSuccess} mt-3 rounded-xl border p-3 text-xs leading-5`}>{message}</p>}

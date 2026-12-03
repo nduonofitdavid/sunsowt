@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Images } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { LiveEvent } from "../lib/api";
-import { toPhotoLibraryCard } from "../lib/events";
+import { eventResourceMaxAge, toPhotoLibraryCard } from "../lib/events";
 import { cardSurface } from "../lib/ui-styles";
 import EventCollection from "./eventcollection.component";
 import PhotoLibraryFilters from "./photolibraryfilters.component";
@@ -18,8 +18,8 @@ export default function PhotoLibrary({ compact = false }: { compact?: boolean })
   const params = new URLSearchParams({ limit: String(compact ? pageSize : pageSize + 1), offset: String(page * pageSize) });
   if (search) params.set("title", search);
   if (category) params.set("event_type", category);
-  const { data, loading, error, reload } = useApiResource<LiveEvent[]>(`/events/library?${params}`);
-  const categories = useApiResource<string[]>(compact ? null : "/events/library/categories");
+  const { data, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>(`/events/library?${params}`, { maxAge: eventResourceMaxAge });
+  const categories = useApiResource<string[]>(compact ? null : "/events/library/categories", { maxAge: eventResourceMaxAge });
   const events = (data || []).slice(0, pageSize).map(toPhotoLibraryCard);
   const filtered = Boolean(search || category);
   const clearFilters = () => { setQuery(""); setSearch(""); setCategory(""); setPage(0); };
@@ -39,7 +39,7 @@ export default function PhotoLibrary({ compact = false }: { compact?: boolean })
       ) : error ? (
         <div className={`${cardSurface} rounded-2xl p-6`}><h3 className="text-lg">Photos couldn’t be loaded.</h3><p role="alert" className="mt-3 text-xs leading-6 text-subtle">{error}</p><button type="button" onClick={reload} className="button-secondary mt-5 text-xs">Try again</button></div>
       ) : events.length ? (
-        <EventCollection events={events} label="Published event photo libraries" />
+        <EventCollection events={events} label="Published event photo libraries" updatedAt={updatedAt} scope={scope} revision={revision} />
       ) : (
         <div className={`${cardSurface} rounded-2xl p-6 sm:p-8`}>
           <Images size={24} className="mb-4 text-subtle" aria-hidden="true" />

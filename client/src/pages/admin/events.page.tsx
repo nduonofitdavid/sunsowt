@@ -46,13 +46,15 @@ export default function EventsPage() {
     "/admin/events/ticket-types",
   );
   const focusedId = params.get("event");
+  const listedEvent = events.data?.find((event) => event.id === focusedId);
   const focused = useApiResource<AdminEvent>(
-    focusedId && !editing
+    focusedId && !editing && !listedEvent && !events.loading
       ? `/admin/events/${encodeURIComponent(focusedId)}`
       : null,
   );
-  const formEvent = editing === "new" ? null : editing || focused.data;
-  const formOpen = Boolean(editing || focused.data);
+  const formEvent = editing === "new" ? null : editing || listedEvent || focused.data;
+  const formOpen = Boolean(editing || formEvent);
+  const focusedLoading = Boolean(focusedId && !editing && !listedEvent && (events.loading || focused.loading));
   const closeForm = () => {
     setEditing(null);
     if (focusedId) setParams({}, { replace: true });
@@ -151,7 +153,7 @@ export default function EventsPage() {
           </button>
         </div>
       )}
-      {focused.loading && (
+      {focusedLoading && (
         <p className={adminHint} role="status">
           Opening event details…
         </p>
@@ -352,7 +354,7 @@ export default function EventsPage() {
           eventTypes={eventTypes.data || []}
           ticketTypes={ticketTypes.data || []}
           onClose={() => setCategoriesOpen(false)}
-          onSaved={reloadCategories}
+          onSaved={(kind) => kind === "event" ? eventTypes.reload() : ticketTypes.reload()}
         />
       )}
       {disabling && (

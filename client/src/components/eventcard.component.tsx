@@ -2,10 +2,12 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { EventCardData } from "../lib/events";
 import { interactiveCardSurface } from "../lib/ui-styles";
+import { rememberResource } from "../lib/resource-cache";
 
-const EventCard = ({ event }: { event: EventCardData }) => (
+const EventCard = ({ event, updatedAt, scope, revision }: { event: EventCardData; updatedAt: number; scope: number; revision: number }) => (
   <Link
     to={event.href}
+    onClick={() => rememberResource(`/events/${event.id}`, event.resource, updatedAt, scope, revision)}
     className={`${interactiveCardSurface} group flex h-full min-w-0 flex-col rounded-2xl`}
     aria-label={`${event.action}: ${event.title}`}
   >

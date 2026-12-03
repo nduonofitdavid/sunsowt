@@ -6,11 +6,17 @@ export type AuthStatus =
   | "authenticated"
   | "anonymous"
   | "unavailable";
+export interface AuthRefreshOptions {
+  silent?: boolean;
+  maxAge?: number;
+}
+
 export interface AuthContextValue {
   user: AccountUser | null;
   status: AuthStatus;
   error: string;
-  refresh: (options?: { silent?: boolean }) => Promise<void>;
+  validatedAt: number;
+  refresh: (options?: AuthRefreshOptions) => Promise<void>;
   signIn: (email: string, password: string) => Promise<AccountUser>;
   signOut: () => Promise<void>;
   updateProfile: (form: FormData) => Promise<AccountUser>;

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useApiResource } from "../../hooks/useApiResource";
 import { errorMessage } from "../../lib/api";
 import { adminMutation } from "../../lib/admin-api";
 import type { AdminEvent } from "../../lib/admin-api";
@@ -11,19 +10,11 @@ import { Feedback, Modal } from "./index";
 import EventGallery from "./eventgallery.component";
 
 export default function EventPhotoLibrary({ event, onClose, onSaved }: { event: AdminEvent; onClose: () => void; onSaved: () => void }) {
-  const resource = useApiResource<AdminEvent>(`/admin/events/${encodeURIComponent(event.id)}`);
   const [busy, setBusy] = useState(false);
 
   return (
     <Modal wide title="Event photo library" description={`Manage photos for “${event.title}”. Published events appear in the website’s photo library.`} busy={busy} onClose={onClose}>
-      {resource.loading && <p className={`${adminModalBody} ${adminHint}`} role="status">Loading event photos…</p>}
-      {resource.error && (
-        <div className={`${adminModalBody} space-y-4`}>
-          <Feedback error={resource.error} />
-          <button type="button" className={adminSecondaryButton} onClick={resource.reload}>Try again</button>
-        </div>
-      )}
-      {resource.data && <PhotoLibraryForm event={resource.data} busy={busy} setBusy={setBusy} onClose={onClose} onSaved={onSaved} />}
+      <PhotoLibraryForm event={event} busy={busy} setBusy={setBusy} onClose={onClose} onSaved={onSaved} />
     </Modal>
   );
 }

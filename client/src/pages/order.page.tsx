@@ -8,17 +8,22 @@ import { usePageTitle } from "../hooks/usePageTitle";
 import { formatDate, formatMoney, type AccountTicket } from "../lib/api";
 import type { TicketOrder } from "../lib/order-types";
 import { isResourceId } from "../lib/resource-id";
+import { getResourceRevision, getResourceScope } from "../lib/resource-cache";
 import { cardSurface } from "../lib/ui-styles";
 import NotFound from "./notfound.page";
 
 function OrderDetails({ id }: { id: string }) {
   const { user } = useAuth();
-  const { data: order, loading, error, errorStatus, reload } = useApiResource<TicketOrder>(`/users/my-orders/${encodeURIComponent(id)}`);
-  const [updates, setUpdates] = useState<Record<string, AccountTicket>>({});
+  const { data: order, loading, error, errorStatus, reload, updatedAt, scope, revision } = useApiResource<TicketOrder>(`/users/my-orders/${encodeURIComponent(id)}`);
+  const [updates, setUpdates] = useState<Record<string, { ticket: AccountTicket; updatedAt: number; scope: number; revision: number }>>({});
   usePageTitle(order ? `${order.event_title} · Your tickets` : undefined);
-  const onSaved = (ticket: AccountTicket) => setUpdates((current) => ({ ...current, [ticket.ticket_id]: ticket }));
-  const tickets = order?.tickets.map((ticket) => updates[ticket.ticket_id] || ticket) || [];
-  const assignedCount = tickets.filter((ticket) => ticket.attendee_email && ticket.attendee_email.toLowerCase() !== user?.email.toLowerCase()).length;
+  const onSaved = (ticket: AccountTicket) => {
+    if (scope !== getResourceScope()) return;
+    const update = { ticket, updatedAt: Date.now(), scope, revision: getResourceRevision() };
+    setUpdates((current) => ({ ...current, [ticket.ticket_id]: update }));
+  };
+  const tickets = order?.tickets.map((ticket) => updates[ticket.ticket_id]?.scope === scope ? updates[ticket.ticket_id] : { ticket, updatedAt, scope, revision }) || [];
+  const assignedCount = tickets.filter(({ ticket }) => ticket.attendee_email && ticket.attendee_email.toLowerCase() !== user?.email.toLowerCase()).length;
   if (errorStatus === 404) return <NotFound title="We couldn’t find this purchase." message="This purchase isn’t available in your account. Open My tickets to find your purchases and tickets shared with you." backTo="/account" backLabel="My tickets" />;
   return (
     <section className="page-shell section-space">
@@ -47,7 +52,7 @@ function OrderDetails({ id }: { id: string }) {
         <div className="mb-5 mt-9 flex flex-wrap items-end justify-between gap-3">
           <div><h2 className="text-xl">{order.is_buyer ? "Manage your tickets" : "Your tickets"}</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-subtle">{order.is_buyer ? "Each pass has its own QR code, so guests can arrive separately. Open a ticket to send it to a guest or view its code. You can add guest emails whenever you’re ready." : "These are the tickets you’ve accepted. Each QR code admits one person and can be checked in once."}</p></div>
         </div>
-        <div className="space-y-3">{tickets.map((ticket, index) => <OrderTicketRow key={ticket.ticket_id} ticket={ticket} orderId={order.id} buyerEmail={user?.email || ""} isBuyer={order.is_buyer} index={index} onSaved={onSaved} />)}</div>
+        <div className="space-y-3">{tickets.map(({ ticket, updatedAt, scope, revision }, index) => <OrderTicketRow key={ticket.ticket_id} ticket={ticket} updatedAt={updatedAt} scope={scope} revision={revision} orderId={order.id} buyerEmail={user?.email || ""} isBuyer={order.is_buyer} index={index} onSaved={onSaved} />)}</div>
         {order.transaction_reference && <p className="mt-6 break-all text-[10px] leading-6 text-subtle">Payment reference: {order.transaction_reference}</p>}
       </div>}
     </section>

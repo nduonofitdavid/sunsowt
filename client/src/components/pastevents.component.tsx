@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { LiveEvent } from "../lib/api";
-import { toPastEventCard } from "../lib/events";
+import { eventResourceMaxAge, toPastEventCard } from "../lib/events";
 import EventCollection from "./eventcollection.component";
 
 export default function PastEvents({ compact = false }: { compact?: boolean }) {
@@ -11,7 +11,7 @@ export default function PastEvents({ compact = false }: { compact?: boolean }) {
   const [page, setPage] = useState(0);
   const pageSize = compact ? 4 : 12;
   const offset = compact ? 0 : page * pageSize;
-  const { data, loading, error, reload } = useApiResource<LiveEvent[]>(`/events/past?limit=${compact ? pageSize : pageSize + 1}&offset=${offset}`);
+  const { data, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>(`/events/past?limit=${compact ? pageSize : pageSize + 1}&offset=${offset}`, { maxAge: eventResourceMaxAge });
   if (!loading && !error && !data?.length && page === 0) return null;
 
   const events = (data || []).slice(0, pageSize).map(toPastEventCard);
@@ -37,7 +37,7 @@ export default function PastEvents({ compact = false }: { compact?: boolean }) {
       ) : !events.length ? (
         <p className="text-sm text-subtle">There are no more past events on this page. Return to the previous page to keep browsing.</p>
       ) : (
-        <EventCollection events={events} label="Past Sunsowt events" />
+        <EventCollection events={events} label="Past Sunsowt events" updatedAt={updatedAt} scope={scope} revision={revision} />
       )}
       {!compact && (page > 0 || (data?.length || 0) > pageSize) && (
         <nav className="mt-7 flex flex-wrap items-center justify-between gap-3" aria-label="Past events pages">

@@ -11,7 +11,7 @@ import { isResourceId } from "../lib/resource-id";
 import NotFound from "./notfound.page";
 
 function TicketDetails({ id }: { id: string }) {
-  const {data: ticket, loading, error, errorStatus, reload} = useApiResource<AccountTicket>(`/users/my-tickets/${encodeURIComponent(id)}`);
+  const {data: ticket, loading, error, errorStatus, reload, scope} = useApiResource<AccountTicket>(`/users/my-tickets/${encodeURIComponent(id)}`, { maxAge: 15_000 });
   usePageTitle(ticket ? `${ticket.event_title} · Your ticket` : undefined);
   const [qr, setQr] = useState({ key: "", image: "", error: "" });
   const [qrAttempt, setQrAttempt] = useState(0);
@@ -20,7 +20,7 @@ function TicketDetails({ id }: { id: string }) {
   const [emailError, setEmailError] = useState("");
   const ticketId = ticket?.ticket_id;
   const ticketStatus = ticket?.status;
-  const qrKey = `${ticketId}:${ticketStatus}:${qrAttempt}`;
+  const qrKey = `${scope}:${ticketId}:${ticketStatus}:${qrAttempt}`;
   const image = qr.key === qrKey ? qr.image : "";
   const qrError = qr.key === qrKey ? qr.error : "";
 
@@ -28,9 +28,12 @@ function TicketDetails({ id }: { id: string }) {
     const controller = new AbortController();
     let objectUrl = "";
     if (ticketId && ticketStatus === "issued") {
-      apiBlob(`/users/my-tickets/${encodeURIComponent(ticketId)}/qr`, controller.signal)
+      void Promise.resolve().then(async () => {
+        if (controller.signal.aborted) return;
+        return apiBlob(`/users/my-tickets/${encodeURIComponent(ticketId)}/qr`, controller.signal);
+      })
       .then((blob) => {
-        if (!controller.signal.aborted) {
+        if (blob && !controller.signal.aborted) {
           objectUrl = URL.createObjectURL(blob);
           setQr({ key: qrKey, image: objectUrl, error: "" });
         }

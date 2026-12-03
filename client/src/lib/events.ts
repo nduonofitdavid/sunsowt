@@ -1,7 +1,10 @@
 import { formatDate } from "./api";
 import type { LiveEvent } from "./api";
 
+export const eventResourceMaxAge = 30_000;
+
 export interface EventCardData {
+  resource: LiveEvent;
   id: string;
   href: string;
   title: string;
@@ -14,6 +17,7 @@ export interface EventCardData {
 
 export function toPastEventCard(event: LiveEvent): EventCardData {
   return {
+    resource: event,
     id: event.id,
     href: `/events/${event.id}`,
     title: event.title,
