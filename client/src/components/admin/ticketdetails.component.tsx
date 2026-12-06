@@ -88,7 +88,7 @@ export default function TicketDetails({
               <div className="mb-5 flex items-center gap-4 rounded-xl border border-line bg-surface-muted p-4 sm:p-5">
                 <Ticket
                   size={27}
-                  className="shrink-0 text-[#a48750]"
+                  className="shrink-0 text-deep-primary"
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
@@ -199,7 +199,7 @@ export default function TicketDetails({
                   ) : (
                     <button
                       type="button"
-                      className={`${adminSecondaryButton} text-[#a84132]! dark:text-red-300! dark:hover:text-red-200! hover:text-[#873328]!`}
+                      className={adminSecondaryButton}
                       onClick={() => {
                         setAction("revoke");
                         setError("");
@@ -213,7 +213,7 @@ export default function TicketDetails({
                 <div className="mt-6 rounded-xl bg-surface-muted p-5">
                   <ShieldCheck
                     size={22}
-                    className="mb-3 text-[#b78c52]"
+                    className="mb-3 text-deep-primary"
                     aria-hidden="true"
                   />
                   <h3 className="mb-2 font-display text-lg font-medium">

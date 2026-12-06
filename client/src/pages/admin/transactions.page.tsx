@@ -1,3 +1,4 @@
+import Reveal from "../../components/reveal.component";
 import { useState } from "react";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -39,13 +40,13 @@ export default function TransactionsPage() {
         <span className="hidden max-w-66 items-start gap-2 text-[10px] leading-relaxed text-subtle min-[1181px]:flex">
           <ShieldCheck
             size={17}
-            className="mt-0.5 shrink-0 text-[#9c6a42]"
+            className="mt-0.5 shrink-0 text-deep-primary"
             aria-hidden="true"
           />
           Payment verification is handled securely by the server.
         </span>
       </PageHeading>
-      <div className={adminPanel}>
+      <Reveal delay={0.08} className={adminPanel}>
         <SearchForm
           placeholder={
             searchBy === "email"
@@ -167,7 +168,7 @@ export default function TransactionsPage() {
           onChange={setOffset}
           loading={resource.loading}
         />
-      </div>
+      </Reveal>
       {selected && (
         <TransactionDetails
           transaction={selected}

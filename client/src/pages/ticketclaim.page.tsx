@@ -6,6 +6,7 @@ import { api, ApiError, errorMessage, jsonBody, type AccountTicket } from "../li
 import { captureTicketClaim, clearTicketClaim } from "../lib/ticket-claim";
 import { getResourceRevision, getResourceScope, rememberResource } from "../lib/resource-cache";
 import { cardSurface, feedbackError, feedbackSuccess } from "../lib/ui-styles";
+import Reveal from "../components/reveal.component";
 
 export default function TicketClaimPage() {
   const { user, status, refresh, signOut, error: authError } = useAuth();
@@ -40,8 +41,10 @@ export default function TicketClaimPage() {
   return (
     <section className="page-shell section-space">
       <div className={`${cardSurface} mx-auto max-w-lg rounded-3xl p-6 sm:p-9`}>
-        <Ticket size={28} className="text-deep-primary" aria-hidden="true" />
-        <h1 className="mt-5 font-display text-2xl leading-tight tracking-tight">{ticket ? "Your ticket is ready." : "A ticket with your name on it."}</h1>
+        <Reveal immediate>
+          <Ticket size={28} className="text-deep-primary" aria-hidden="true" />
+          <h1 className="mt-5 font-display text-2xl leading-tight tracking-tight">{ticket ? "Your ticket is ready." : "A ticket with your name on it."}</h1>
+        </Reveal>
         {ticket ? <>
           <p role="status" className={`${feedbackSuccess} mt-5 flex items-start gap-2 rounded-xl border p-4 text-sm leading-6`}><Check size={18} className="mt-1 shrink-0" aria-hidden="true" />{ticket.event_title} has been added to your account.</p>
           <Link to={`/account/tickets/${ticket.ticket_id}`} onClick={() => accepted && rememberResource(`/users/my-tickets/${encodeURIComponent(ticket.ticket_id)}`, ticket, accepted.updatedAt, accepted.scope, accepted.revision)} className="button-primary mt-6 w-full">View my ticket</Link>

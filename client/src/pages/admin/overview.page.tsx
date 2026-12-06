@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useApiResource } from "../../hooks/useApiResource";
 import { formatDate, formatMoney } from "../../lib/api";
-import { adminButton, adminTextLink } from "../../lib/admin-styles";
+import { adminButton, adminFeedbackWarning, adminTextLink } from "../../lib/admin-styles";
 import SalesChart from "../../components/admin/saleschart.component";
 import StatCard from "../../components/admin/statcard.component";
 import type { AdminOverview } from "../../lib/admin-api";
@@ -30,16 +30,16 @@ export default function OverviewPage() {
           <>
             {(data.review_required_orders > 0 ||
               data.failed_notifications > 0) && (
-              <div className="flex items-center gap-3 rounded-[10px] border border-[#f3e1c2] bg-[#fff1dd] px-4 py-3.5 sm:px-5">
+              <div className={`${adminFeedbackWarning} items-center! sm:px-5`}>
                 <span
-                  className="size-2 shrink-0 rounded-full bg-[#d29a40]"
+                  className="size-2 shrink-0 rounded-full bg-current"
                   aria-hidden="true"
                 />
                 <div className="flex-1">
-                  <strong className="font-display text-[11px] font-medium text-[#684619] sm:text-xs">
+                  <strong className="font-display text-[11px] font-medium sm:text-xs">
                     A few things need your attention
                   </strong>
-                  <p className="mt-0.5 text-[9px] text-[#8e6c3b] [&_a]:underline [&_a]:underline-offset-3 sm:text-[10px]">
+                  <p className="mt-1 text-[11px] leading-relaxed [&_a]:underline [&_a]:underline-offset-3">
                     {data.review_required_orders > 0 && (
                       <Link to="/admin/transactions?status=5">
                         {data.review_required_orders}{" "}
@@ -77,6 +77,7 @@ export default function OverviewPage() {
               </StatCard>
               <StatCard
                 icon={Ticket}
+                delay={0.05}
                 label="Tickets issued"
                 value={data.total_tickets.toLocaleString()}
               >
@@ -84,6 +85,7 @@ export default function OverviewPage() {
               </StatCard>
               <StatCard
                 icon={CalendarDays}
+                delay={0.1}
                 label="Upcoming events"
                 value={data.upcoming_events.toLocaleString()}
               >
@@ -92,6 +94,7 @@ export default function OverviewPage() {
               </StatCard>
               <StatCard
                 icon={Users}
+                delay={0.15}
                 label="Your community"
                 value={data.total_users.toLocaleString()}
               >
@@ -117,7 +120,7 @@ export default function OverviewPage() {
                 className="!border-line !bg-surface-muted"
               >
                 <div className="flex items-center gap-3.5 px-4.5 pt-2.5 pb-4.5 sm:px-6">
-                  <span className="inline-flex size-13 shrink-0 items-center justify-center rounded-full border border-[#d4dac5] bg-[#e8eddc] text-[#788d52] sm:size-16 [&>svg]:size-6.5 sm:[&>svg]:size-8">
+                  <span className="inline-flex size-13 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-deep-primary sm:size-16 [&>svg]:size-6.5 sm:[&>svg]:size-8">
                     <CheckCheck size={32} aria-hidden="true" />
                   </span>
                   <strong className="font-display text-[28px] font-medium tracking-[-0.03em] sm:text-[32px]">
@@ -129,7 +132,7 @@ export default function OverviewPage() {
                   </strong>
                 </div>
                 <div
-                  className="mx-4.5 h-1.5 overflow-hidden rounded-full bg-[#e1e5d7] sm:mx-6"
+                  className="mx-4.5 h-1.5 overflow-hidden rounded-full bg-line sm:mx-6"
                   role="progressbar"
                   aria-label="Checked-in tickets"
                   aria-valuemin={0}
@@ -137,7 +140,7 @@ export default function OverviewPage() {
                   aria-valuenow={data.checked_in_tickets}
                 >
                   <span
-                    className="block h-full rounded-full bg-[#8b9d6a]"
+                    className="block h-full rounded-full bg-deep-primary"
                     style={{
                       width: `${data.total_tickets ? Math.min(100, (data.checked_in_tickets / data.total_tickets) * 100) : 0}%`,
                     }}
@@ -151,7 +154,7 @@ export default function OverviewPage() {
                 </Link>
                 <Link
                   to="/admin/emails"
-                  className="flex items-center gap-2 border-t border-[#e1e4d5] px-4.5 py-4 text-[9px] text-subtle sm:px-6 [&>svg:last-child]:ml-auto"
+                  className="flex items-center gap-2 bg-surface-muted px-4.5 py-4 text-[10px] text-subtle sm:px-6 [&>svg:last-child]:ml-auto"
                 >
                   <Mail size={17} aria-hidden="true" />
                   <span>
@@ -172,7 +175,7 @@ export default function OverviewPage() {
               }
             >
               {data.upcoming.length ? (
-                <div className="divide-y divide-line border-t border-line">
+                <div className="divide-y divide-line">
                   {data.upcoming.map((event) => (
                     <Link
                       to={`/admin/events?event=${encodeURIComponent(event.id)}`}
@@ -206,9 +209,9 @@ export default function OverviewPage() {
                             / {event.ticket_count.toLocaleString()} sold
                           </small>
                         </span>
-                        <div className="mt-1.5 h-1 max-w-44 overflow-hidden rounded-full bg-[#ecece3] sm:mt-2 sm:h-1.25 sm:max-w-none">
+                        <div className="mt-1.5 h-1 max-w-44 overflow-hidden rounded-full bg-line sm:mt-2 sm:h-1.25 sm:max-w-none">
                           <span
-                            className="block h-full rounded-full bg-[#e58a4e]"
+                            className="block h-full rounded-full bg-deep-primary"
                             style={{
                               width: `${event.ticket_count ? Math.min(100, (event.sold_tickets / event.ticket_count) * 100) : 0}%`,
                             }}
@@ -216,7 +219,7 @@ export default function OverviewPage() {
                         </div>
                       </div>
                       <ArrowUpRight
-                        className="ml-2 hidden shrink-0 text-[#9a9d90] sm:block"
+                        className="ml-2 hidden shrink-0 text-subtle sm:block"
                         size={18}
                         aria-hidden="true"
                       />
@@ -227,7 +230,7 @@ export default function OverviewPage() {
                 <div className="px-4.5 pt-4 pb-7.5 text-[11px] leading-loose text-subtle sm:px-6">
                   Your next great night starts with a new event.{" "}
                   <Link
-                    className="ml-1 inline-flex items-center gap-2 text-[#b35c27]"
+                    className="ml-1 inline-flex items-center gap-2 text-deep-primary"
                     to="/admin/events"
                   >
                     Create one <ArrowRight size={14} aria-hidden="true" />
@@ -287,11 +290,11 @@ export default function OverviewPage() {
                   <ol className="m-0 list-none px-4.5 pb-2 sm:px-5.5">
                     {data.activity.slice(0, 5).map((record) => (
                       <li
-                        className="relative flex gap-3 pb-5.5 not-last:before:absolute not-last:before:top-2 not-last:before:bottom-0 not-last:before:left-1 not-last:before:w-px not-last:before:bg-[#e6e8dc]"
+                        className="relative flex gap-3 pb-5.5 not-last:before:absolute not-last:before:top-2 not-last:before:bottom-0 not-last:before:left-1 not-last:before:w-px not-last:before:bg-line"
                         key={record.id}
                       >
                         <span
-                          className="relative z-1 mt-1.5 size-2.25 shrink-0 rounded-full border-2 border-[#f6f7f0] bg-[#b6bd9f] outline outline-[#dce1ce]"
+                          className="relative z-1 mt-1.5 size-2.25 shrink-0 rounded-full border-2 border-surface bg-subtle outline outline-line"
                           aria-hidden="true"
                         />
                         <div>

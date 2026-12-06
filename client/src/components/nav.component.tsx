@@ -41,10 +41,10 @@ const Nav = () => {
     menuButton.current?.setAttribute("aria-expanded", "true");
   };
   return (
-    <header className="fixed inset-x-0 top-0 z-50 bg-black text-white">
+    <header className="fixed inset-x-[var(--nav-inset)] top-[var(--nav-inset)] z-50 mx-auto max-w-[1360px] text-white [--focus-color:var(--color-primary)]">
       <nav
         aria-label="Main navigation"
-        className="page-shell flex h-20 items-center justify-between gap-3 sm:gap-5"
+        className="flex h-[var(--nav-height)] items-center justify-between gap-3 rounded-full bg-black px-3 shadow-lg shadow-black/15 sm:gap-5 sm:px-6 lg:px-8"
       >
         <Brand light />
         <div className="hidden items-center gap-5 lg:flex xl:gap-7">
@@ -54,7 +54,7 @@ const Nav = () => {
               to={path}
               end={path === "/"}
               className={({ isActive }) =>
-                `relative py-3 font-display text-[13px] font-medium transition-colors hover:text-primary ${isActive ? "text-primary after:absolute after:inset-x-0 after:bottom-1 after:mx-auto after:h-1 after:w-1 after:rounded-full after:bg-primary" : "text-white/75"}`
+                `relative py-3 font-display text-[13px] font-medium transition-colors hover:text-primary ${isActive ? "text-primary after:absolute after:bottom-1 after:left-1/2 after:h-px after:w-3 after:-translate-x-1/2 after:rounded-full after:bg-primary" : "text-white/75"}`
               }
             >
               {label}
@@ -62,7 +62,7 @@ const Nav = () => {
           ))}
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="hidden sm:inline-flex"><ThemePicker compact /></span>
+          <span className="hidden sm:inline-flex"><ThemePicker compact inverted /></span>
           <ProfileMenu />
           <button
             ref={menuButton}
@@ -87,7 +87,7 @@ const Nav = () => {
           menuButton.current?.setAttribute("aria-expanded", "false");
           menuButton.current?.focus();
         }}
-        className="mobile-menu fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-black p-6 text-white sm:p-10"
+        className="mobile-menu fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col border-0 bg-black p-6 text-white [--focus-color:var(--color-primary)] sm:p-10"
       >
         <div className="flex items-center justify-between gap-4">
           <Brand light />
@@ -110,7 +110,7 @@ const Nav = () => {
                 end={path === "/"}
                 onClick={closeMenu}
                 className={({ isActive }) =>
-                  `flex min-h-11 w-full shrink-0 items-center justify-center px-4 py-2 font-display text-lg font-medium tracking-tight sm:text-xl ${isActive ? "text-primary" : "text-white"}`
+                  `flex min-h-11 w-full shrink-0 items-center justify-center px-4 py-2 font-display text-lg font-medium tracking-tight sm:text-xl ${isActive ? "text-primary" : "text-white/75"}`
                 }
               >
                 {label}

@@ -1,7 +1,6 @@
 import { Children, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
-const STACK_TOP = 96;
 const STACK_STEP = 12;
 const STACK_BOTTOM_SPACE = 24;
 
@@ -16,8 +15,9 @@ const ScrollStack = ({ children }: { children: ReactNode }) => {
     const cards = Array.from(stack.children) as HTMLElement[];
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const measure = () => {
+      const stackTop = (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-clearance")) || 88) + 8;
       const tallestCard = Math.max(0, ...cards.map((card) => card.offsetHeight));
-      const lastOffset = STACK_TOP + Math.max(0, cards.length - 1) * STACK_STEP;
+      const lastOffset = stackTop + Math.max(0, cards.length - 1) * STACK_STEP;
       const viewportHeight = Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight);
       // Short viewports and enlarged text keep every card in normal flow.
       setCanStack(!motionPreference.matches && tallestCard + lastOffset + STACK_BOTTOM_SPACE <= viewportHeight);
@@ -46,7 +46,7 @@ const ScrollStack = ({ children }: { children: ReactNode }) => {
           className="story-stack-card relative"
           style={
             {
-              "--stack-offset": `${STACK_TOP + index * STACK_STEP}px`,
+              "--stack-offset": `calc(var(--nav-clearance) + ${8 + index * STACK_STEP}px)`,
               zIndex: index + 1,
             } as CSSProperties
           }

@@ -125,7 +125,7 @@ export default function EventForm({
       <form onSubmit={(submitEvent) => void submit(submitEvent)}>
         <fieldset
           disabled={busy}
-          className={`${adminModalBody} space-y-7 disabled:opacity-70 [&>div+div]:border-t [&>div+div]:border-line [&>div+div]:pt-6`}
+          className={`${adminModalBody} space-y-9 disabled:opacity-70`}
         >
           <EventDetails event={event} eventTypes={eventTypes} onImageChange={(selected) => {
             setImage(selected);
@@ -133,7 +133,7 @@ export default function EventForm({
           }} onError={setError} />
           <EventGallery images={gallery} onChange={setGallery} onError={setError} />
           <EventPrices prices={prices} ticketTypes={ticketTypes} onChange={setPrices} />
-          <div className="flex flex-col gap-5 [&>label]:flex [&>label]:items-start [&>label]:gap-3 [&_input]:mt-1 [&_input]:size-4 [&_input]:shrink-0 [&_input]:accent-primary [&_strong]:block [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:leading-relaxed [&_small]:text-subtle">
+          <div className="flex flex-col gap-5 [&>label]:flex [&>label]:items-start [&>label]:gap-3 [&_input]:mt-1 [&_input]:size-4 [&_input]:shrink-0 [&_input]:accent-deep-primary [&_strong]:block [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:leading-relaxed [&_small]:text-subtle">
             <label>
               <input
                 type="checkbox"

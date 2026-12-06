@@ -36,7 +36,7 @@ export default function OrderTicketRow({ ticket, updatedAt, scope, revision, ord
         <span className="shrink-0 text-[10px] text-subtle">{ticketStatuses[ticket.status]}</span>
         <ChevronDown size={16} className="shrink-0 text-subtle transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="border-t border-line px-4 pb-5 pt-4 sm:px-5">
+      <div className="rounded-b-2xl bg-surface-muted px-4 pb-5 pt-4 sm:px-5">
         <p className="text-xs leading-6 text-subtle">{ticket.ticket_type} · One admission{ticket.recipient_claimed ? " · Accepted by recipient" : ""}</p>
         <div className="mt-3 flex flex-wrap gap-3">
           <Link to={`/account/tickets/${ticket.ticket_id}`} onClick={() => rememberResource(`/users/my-tickets/${encodeURIComponent(ticket.ticket_id)}`, ticket, updatedAt, scope, revision)} className="button-secondary text-xs"><QrCode size={15} aria-hidden="true" />View ticket</Link>

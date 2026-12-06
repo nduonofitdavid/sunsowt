@@ -17,7 +17,7 @@ export function Pagination({
   loading?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-line px-4 py-3 font-display text-xs text-subtle sm:px-6">
+    <div className="flex items-center justify-between gap-4 bg-surface-muted px-4 py-4 font-display text-xs text-subtle sm:px-6">
       <p>
         {count ? `${offset + 1}–${offset + count}` : "0 results"}
         {total !== undefined ? ` of ${total}` : ""}

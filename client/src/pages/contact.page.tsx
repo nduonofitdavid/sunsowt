@@ -1,16 +1,12 @@
-import {
-  ArrowUpRight,
-  AudioLines,
-  CalendarDays,
-  Handshake,
-  MessageCircle,
-} from "lucide-react";
+import { ArrowUpRight, AudioLines, CalendarDays, Handshake, MessageCircle } from "lucide-react";
 import ContactForm from "../components/contactform.component";
 import { assets } from "../assets/assets";
+import { cardSurface } from "../lib/ui-styles";
+import Reveal from "../components/reveal.component";
 
 const Contact = () => (
   <>
-    <section className="page-shell section-space pb-12">
+    <Reveal as="section" immediate className="page-shell section-space pb-12">
       <p className="eyebrow mb-6">Get in touch</p>
       <h1 className="display-heading">
         Good things start
@@ -21,13 +17,13 @@ const Contact = () => (
         Coming to one of our events, planning your own, or looking to partner
         with us? Tell us what you have in mind and let’s bring it to life.
       </p>
-    </section>
+    </Reveal>
     <section
-      className="page-shell grid gap-8 pb-20 lg:grid-cols-[.8fr_1.2fr] lg:gap-12 lg:pb-28"
+      className="page-shell grid gap-8 pb-12 lg:grid-cols-[.8fr_1.2fr] lg:gap-10 lg:pb-16"
       aria-label="Contact Sunsowt"
     >
       <div className="flex min-w-0 flex-col gap-6">
-        <figure className="relative overflow-hidden rounded-3xl bg-ink">
+        <Reveal as="figure" className="relative overflow-hidden rounded-3xl bg-ink">
           <img
             src={assets.london}
             alt="A performer at the microphone during an event"
@@ -41,8 +37,8 @@ const Contact = () => (
             <br />
             some noise.
           </figcaption>
-        </figure>
-        <div className="rounded-3xl border border-line p-6 sm:p-8">
+        </Reveal>
+        <Reveal className={`${cardSurface} rounded-3xl p-6 sm:p-8`}>
           <p className="eyebrow mb-5">Find your people</p>
           <div className="space-y-5">
             {[
@@ -81,12 +77,12 @@ const Contact = () => (
               </div>
             ))}
           </div>
-        </div>
+        </Reveal>
         <a
           href="https://www.instagram.com/sunsowt/"
           target="_blank"
           rel="noreferrer"
-          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-surface-muted px-6 py-4 font-display text-sm text-foreground hover:bg-surface"
+          className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-surface-muted px-6 py-4 font-display text-sm text-foreground transition-colors hover:text-deep-primary"
         >
           <span>
             Follow the energy <span className="text-subtle">@sunsowt</span>
@@ -94,9 +90,9 @@ const Contact = () => (
           <ArrowUpRight size={18} aria-hidden="true" />
         </a>
       </div>
-      <div className="min-w-0">
+      <Reveal delay={0.1} className="min-w-0">
         <ContactForm />
-      </div>
+      </Reveal>
     </section>
   </>
 );

@@ -30,7 +30,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={`m-auto max-h-[calc(100dvh-20px)] max-w-none overflow-y-auto rounded-xl border border-line bg-surface p-0 text-foreground shadow-2xl backdrop:bg-[#10170d]/80 backdrop:backdrop-blur-sm sm:max-h-[calc(100dvh-40px)] sm:rounded-2xl ${wide ? "w-[min(780px,calc(100%-20px))] sm:w-[min(780px,calc(100%-30px))]" : "w-[min(540px,calc(100%-20px))] sm:w-[min(540px,calc(100%-30px))]"}`}
+      className={`m-auto max-h-[calc(100dvh-20px)] max-w-none overflow-y-auto rounded-xl border border-line bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/65 backdrop:backdrop-blur-sm sm:max-h-[calc(100dvh-40px)] sm:rounded-2xl ${wide ? "w-[min(780px,calc(100%-20px))] sm:w-[min(780px,calc(100%-30px))]" : "w-[min(540px,calc(100%-20px))] sm:w-[min(540px,calc(100%-30px))]"}`}
       aria-labelledby={id}
       aria-describedby={description ? `${id}-description` : undefined}
       onCancel={(event) => {
@@ -38,7 +38,7 @@ export function Modal({
         if (!busy) onClose();
       }}
     >
-      <div className="flex items-start gap-4 border-b border-line px-5 py-6 sm:px-7">
+      <div className="flex items-start gap-4 bg-surface-muted px-5 py-6 sm:px-7">
         <div className="min-w-0 flex-1">
           <p className="mb-2 font-display text-[10px] font-medium tracking-[0.13em] text-subtle uppercase">
             Sunsowt operations

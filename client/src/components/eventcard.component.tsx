@@ -34,13 +34,13 @@ const EventCard = ({ event, updatedAt, scope, revision }: { event: EventCardData
       <p className="mb-1.5 font-display text-[10px] tracking-[.1em] text-deep-primary uppercase">
         {event.label}
       </p>
-      <h3 className="min-h-[2.5em] line-clamp-2 font-display text-[15px] leading-[1.25] tracking-[-.025em] sm:text-[17px]">
+      <h3 className="line-clamp-2 font-display text-[15px] leading-[1.25] tracking-[-.025em] sm:text-[17px]">
         {event.title}
       </h3>
       <p className="mt-2 line-clamp-2 text-[11px] leading-[1.6] text-subtle sm:text-xs">
         {event.description}
       </p>
-      <span className="mt-auto inline-flex items-center gap-2 pt-3 font-display text-[10px] font-medium sm:pt-4 sm:text-[11px]">
+      <span className="mt-auto inline-flex items-center gap-2 pt-3 font-display text-[11px] font-medium text-deep-primary sm:pt-4 sm:text-xs">
         {event.action} <ArrowUpRight size={14} aria-hidden="true" />
       </span>
     </div>

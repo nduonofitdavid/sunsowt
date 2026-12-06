@@ -1,3 +1,4 @@
+import Reveal from "../../components/reveal.component";
 import { useState } from "react";
 import { ShieldCheck, UserRoundCheck, UserRoundX } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
@@ -58,14 +59,14 @@ export default function CustomersPage() {
         <span className="hidden max-w-66 items-start gap-2 text-[10px] leading-relaxed text-subtle min-[1181px]:flex">
           <ShieldCheck
             size={17}
-            className="mt-0.5 shrink-0 text-[#9c6a42]"
+            className="mt-0.5 shrink-0 text-deep-primary"
             aria-hidden="true"
           />
           Account changes keep orders and ticket history intact.
         </span>
       </PageHeading>
       <Feedback success={success} />
-      <div className={adminPanel}>
+      <Reveal delay={0.08} className={adminPanel}>
         <SearchForm
           placeholder="Find an exact customer email…"
           onSearch={(value) => {
@@ -120,7 +121,7 @@ export default function CustomersPage() {
                     <td data-label="Customer">
                       <div className="flex items-center gap-2.5">
                         <span
-                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[#edf0e3] font-display text-[11px] font-semibold text-[#76895b]"
+                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-muted font-display text-[11px] font-semibold text-subtle"
                           aria-hidden="true"
                         >
                           {customer.firstname.charAt(0)}
@@ -153,7 +154,7 @@ export default function CustomersPage() {
                     <td data-label="Action">
                       <button
                         type="button"
-                        className={`${adminTextLink} ${customer.is_disabled ? "" : "text-[#a84132]! dark:text-red-300! dark:hover:text-red-200! hover:text-[#873328]!"}`}
+                        className={adminTextLink}
                         disabled={customer.id === user?.id}
                         onClick={() => {
                           setSelected(customer);
@@ -182,7 +183,7 @@ export default function CustomersPage() {
           onChange={setOffset}
           loading={resource.loading}
         />
-      </div>
+      </Reveal>
       {selected && (
         <ConfirmAction
           title={

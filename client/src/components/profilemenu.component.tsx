@@ -70,7 +70,7 @@ export default function ProfileMenu() {
     return (
       <Link
         to="/account"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-amber-400/50 px-3 text-xs text-amber-200"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-3 text-xs text-white"
         aria-label="Account unavailable. Open your account to try again."
       >
         <AlertCircle size={18} aria-hidden="true" />
@@ -82,7 +82,7 @@ export default function ProfileMenu() {
     return (
       <Link
         to={`/auth/login?next=${encodeURIComponent(location.pathname + location.search)}`}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-display text-xs font-semibold text-ink transition-colors hover:bg-orange-300 sm:px-5"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-display text-xs font-semibold text-ink transition-colors hover:bg-[#ff914d] sm:px-5"
       >
         <LogIn size={16} aria-hidden="true" className="hidden xs:block" /> Sign
         in
@@ -149,7 +149,7 @@ export default function ProfileMenu() {
       >
         <span className="relative inline-flex size-9 shrink-0">
           <ProfileAvatar user={user} className="size-9 text-xs" />
-          <span aria-hidden="true" className="absolute right-0.5 bottom-0.5 size-2 rounded-full border border-black bg-emerald-400" />
+          <span aria-hidden="true" className="absolute right-0.5 bottom-0.5 size-2 rounded-full border border-black bg-white" />
         </span>
         <span className="hidden text-left sm:block">
           <span className="block max-w-28 truncate font-display text-xs font-medium leading-4 text-white">
@@ -171,9 +171,9 @@ export default function ProfileMenu() {
           id={`${id}-panel`}
           role="region"
           aria-label="Your account"
-          className="absolute right-0 top-[calc(100%+14px)] z-[70] max-h-[calc(100dvh-88px)] w-[min(22rem,calc(100vw-40px))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface text-foreground shadow-[0_16px_60px_rgba(0,0,0,0.25)] max-sm:fixed max-sm:top-[72px] max-sm:right-5"
+          className="absolute right-0 top-[calc(100%+24px)] z-[70] max-h-[calc(100dvh-var(--nav-clearance)-12px)] w-[min(22rem,calc(100vw-40px))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface text-foreground shadow-card-hover [--focus-color:var(--accent)] max-sm:fixed max-sm:top-[var(--nav-clearance)] max-sm:right-5"
         >
-          <div className="flex items-center gap-3 border-b border-line bg-surface-muted px-5 py-5">
+          <div className="flex items-center gap-3 bg-surface-muted px-5 py-5">
             <ProfileAvatar user={user} className="size-12 text-sm" />
             <div className="min-w-0">
               <p className="truncate font-display text-sm font-semibold">
@@ -206,10 +206,10 @@ export default function ProfileMenu() {
               </Link>
             ))}
           </nav>
-          <div className="border-t border-line px-3 py-3">
+          <div className="px-3 py-3">
             <ThemePicker />
           </div>
-          <div className="border-t border-line p-2">
+          <div className="bg-surface-muted p-2">
             <button
               type="button"
               data-profile-action

@@ -61,7 +61,7 @@ export default function EventCategories({
     >
       <div className={adminModalBody}>
         <form
-          className="flex min-w-0 flex-col gap-4 [&+form]:mt-6 [&+form]:border-t [&+form]:border-line [&+form]:pt-6 [&>h3]:text-base [&>h3]:font-medium [&>h3]:tracking-tight [&>button]:self-start"
+          className="flex min-w-0 flex-col gap-4 [&+form]:mt-9 [&>h3]:text-base [&>h3]:font-medium [&>h3]:tracking-tight [&>button]:self-start"
           onSubmit={(event) => void create(event, "event")}
         >
           <h3>Event categories</h3>
@@ -89,7 +89,7 @@ export default function EventCategories({
           {feedbackKind === "event" && <Feedback error={error} success={success} />}
         </form>
         <form
-          className="flex min-w-0 flex-col gap-4 [&+form]:mt-6 [&+form]:border-t [&+form]:border-line [&+form]:pt-6 [&>h3]:text-base [&>h3]:font-medium [&>h3]:tracking-tight [&>button]:self-start"
+          className="flex min-w-0 flex-col gap-4 [&+form]:mt-9 [&>h3]:text-base [&>h3]:font-medium [&>h3]:tracking-tight [&>button]:self-start"
           onSubmit={(event) => void create(event, "ticket")}
         >
           <h3>Ticket types</h3>

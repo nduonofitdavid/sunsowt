@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowUpRight, Disc3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { usePageTitle } from "../hooks/usePageTitle";
+import Reveal from "../components/reveal.component";
 
 interface NotFoundProps {
   title?: string;
@@ -14,7 +15,7 @@ export default function NotFound({ title = "This page missed the party.", messag
   usePageTitle("Page not found");
   return (
     <section className={`${embedded ? "py-8 sm:py-12" : "page-shell section-space"} flex min-h-[60svh] items-center justify-center`} aria-labelledby="not-found-title">
-      <div className="w-full max-w-2xl rounded-3xl border border-line bg-surface px-6 py-10 text-center sm:px-12 sm:py-14">
+      <Reveal immediate className="w-full max-w-2xl rounded-3xl border border-line bg-surface px-6 py-10 text-center sm:px-12 sm:py-14">
         <div className="mx-auto mb-7 flex size-16 items-center justify-center rounded-2xl bg-primary/12 text-deep-primary">
           <Disc3 size={32} strokeWidth={1.4} aria-hidden="true" />
         </div>
@@ -25,7 +26,7 @@ export default function NotFound({ title = "This page missed the party.", messag
           <Link to={backTo} className="button-primary">{backLabel} <ArrowUpRight size={16} aria-hidden="true" /></Link>
           {backTo !== "/" && <Link to="/" className="button-secondary"><ArrowLeft size={16} aria-hidden="true" /> Back to home</Link>}
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

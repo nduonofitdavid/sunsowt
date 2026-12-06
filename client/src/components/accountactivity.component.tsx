@@ -6,6 +6,7 @@ import type { TicketOrderPage } from "../lib/order-types";
 import { cardSurface } from "../lib/ui-styles";
 import AccountPurchases from "./accountpurchases.component";
 import AccountTicketCard from "./accountticketcard.component";
+import Reveal from "./reveal.component";
 
 interface TransactionPage { count: number; transactions: AccountTransaction[] }
 const pageSize = 12;
@@ -20,13 +21,13 @@ export default function AccountActivity({ section, page, onPageChange }: { secti
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <Reveal className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl tracking-tight">{section === "tickets" ? "My tickets" : "Purchase history"}</h2>
           <p className="mt-2 text-xs leading-6 text-subtle">{section === "tickets" ? "One card per purchase. Open it to manage your guests and individual passes." : "Every purchase, payment, and reference in one place."}</p>
         </div>
         <Link to="/events" className="inline-flex min-h-11 items-center gap-2 font-display text-xs font-semibold text-deep-primary">Explore events <ArrowUpRight size={15} aria-hidden="true" /></Link>
-      </div>
+      </Reveal>
       {loading && <p className={`${cardSurface} rounded-2xl p-7 text-sm text-subtle`} role="status">Loading your {section === "tickets" ? "tickets" : "purchases"}…</p>}
       {error && (
         <div className={`${cardSurface} rounded-2xl p-6`}>
@@ -35,15 +36,15 @@ export default function AccountActivity({ section, page, onPageChange }: { secti
         </div>
       )}
       {!loading && !error && empty && (
-        <div className={`${cardSurface} rounded-2xl p-7 sm:p-10`}>
+        <Reveal className={`${cardSurface} rounded-2xl p-7 sm:p-10`}>
           <Ticket size={28} className="mb-5 text-deep-primary" aria-hidden="true" />
           <h3 className="text-xl">{data.count > 0 ? "You’ve reached the end." : section === "tickets" ? "Your next great night is waiting." : "Your purchases will appear here."}</h3>
           <p className="mt-3 max-w-lg text-xs leading-6 text-subtle">{data.count > 0 ? "Go back a page to see your account activity." : section === "tickets" ? "After payment, your purchase appears here with every individual ticket inside. Tickets you accept from friends appear here too." : "Keep track of payments and check the status of a pending purchase."}</p>
           {data.count === 0 && <Link to="/events" className="button-primary mt-6">Explore events <ArrowUpRight size={17} aria-hidden="true" /></Link>}
-        </div>
+        </Reveal>
       )}
       {!loading && !error && orders.length > 0 && (
-        <ul className="event-collection" aria-label="Your ticket purchases">{orders.map((order) => <li key={order.id} className="min-w-0 snap-start"><AccountTicketCard order={order} /></li>)}</ul>
+        <ul className="event-collection" aria-label="Your ticket purchases">{orders.map((order, index) => <Reveal as="li" key={order.id} delay={Math.min(index, 3) * 0.04} className="min-w-0 snap-start"><AccountTicketCard order={order} /></Reveal>)}</ul>
       )}
       {!loading && !error && transactions.length > 0 && <AccountPurchases transactions={transactions} />}
       {!loading && !error && data && (data.count > pageSize || offset > 0) && (

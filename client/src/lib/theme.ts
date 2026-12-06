@@ -14,5 +14,5 @@ export const systemTheme = (): "light" | "dark" => window.matchMedia("(prefers-c
 export function applyTheme(theme: "light" | "dark") {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111310" : "#f7f4ed");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111111" : "#f7f7f7");
 }

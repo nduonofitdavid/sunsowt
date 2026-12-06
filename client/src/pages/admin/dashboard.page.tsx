@@ -53,7 +53,7 @@ export default function AdminDashboard() {
       >
         Skip to workspace
       </a>
-      <aside className="relative z-25 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 bg-[#191b17] px-4 pt-4 text-[#ededdf] sm:px-6 min-[960px]:fixed min-[960px]:inset-y-0 min-[960px]:left-0 min-[960px]:flex min-[960px]:w-52 min-[960px]:flex-col min-[960px]:items-stretch min-[960px]:overflow-y-auto min-[960px]:px-3.5 min-[960px]:pt-8 min-[960px]:pb-5 xl:w-58 xl:px-4.5 min-[1600px]:w-63 min-[1600px]:px-5.5">
+      <aside className="relative z-25 [--focus-color:var(--color-primary)] grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 bg-[#171717] px-4 pt-4 text-[#f5f5f5] sm:px-6 min-[960px]:fixed min-[960px]:inset-y-0 min-[960px]:left-0 min-[960px]:flex min-[960px]:w-52 min-[960px]:flex-col min-[960px]:items-stretch min-[960px]:overflow-y-auto min-[960px]:px-3.5 min-[960px]:pt-8 min-[960px]:pb-5 xl:w-58 xl:px-4.5 min-[1600px]:w-63 min-[1600px]:px-5.5">
         <Link
           to="/admin"
           className="flex min-w-0 items-center gap-3 pb-4 min-[960px]:flex-col min-[960px]:items-start min-[960px]:gap-2.5 min-[960px]:px-3.5 min-[960px]:pb-8"
@@ -66,11 +66,11 @@ export default function AdminDashboard() {
             height={30}
             className="h-auto w-28 shrink-0 sm:w-31 min-[960px]:w-33"
           />
-          <span className="hidden font-display text-[9px] tracking-[0.2em] text-[#dbb99e] uppercase md:block min-[960px]:text-[10px] min-[960px]:text-[#a2a596]">
+          <span className="hidden font-display text-[9px] tracking-[0.2em] text-[#b6b6b6] uppercase md:block min-[960px]:text-[10px]">
             Backstage
           </span>
         </Link>
-        <p className="hidden px-3.5 pb-3 text-[9px] tracking-[0.14em] text-[#858b7c] uppercase min-[960px]:block">
+        <p className="hidden px-3.5 pb-3 text-[9px] tracking-[0.14em] text-[#b0b0b0] uppercase min-[960px]:block">
           Your workspace
         </p>
         <nav
@@ -83,35 +83,35 @@ export default function AdminDashboard() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `group relative flex min-h-11 shrink-0 items-center gap-2 rounded-t-lg px-3 pt-3 pb-4 text-[10px] whitespace-nowrap transition-colors motion-reduce:transition-none min-[960px]:min-h-11.5 min-[960px]:gap-3 min-[960px]:rounded-lg min-[960px]:px-3.5 min-[960px]:py-3 min-[960px]:text-[11px] ${isActive ? "bg-[#303125] text-[#fff1e5] before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-full before:bg-primary min-[960px]:bg-[#3a2b1e] min-[960px]:before:inset-x-auto min-[960px]:before:bottom-auto min-[960px]:before:left-0 min-[960px]:before:h-5 min-[960px]:before:w-0.75 [&>svg:first-child]:text-[#ff944f]" : "text-[#afb2a6] hover:bg-[#262923] hover:text-white"}`
+                `group relative flex min-h-11 shrink-0 items-center gap-2 rounded-t-lg px-3 pt-3 pb-4 text-[10px] whitespace-nowrap transition-colors motion-reduce:transition-none min-[960px]:min-h-11.5 min-[960px]:gap-3 min-[960px]:rounded-lg min-[960px]:px-3.5 min-[960px]:py-3 min-[960px]:text-[11px] ${isActive ? "bg-[#2b2b2b] text-white before:absolute before:inset-x-3 before:bottom-0 before:h-0.5 before:rounded-full before:bg-primary min-[960px]:before:inset-x-auto min-[960px]:before:bottom-auto min-[960px]:before:left-0 min-[960px]:before:h-5 min-[960px]:before:w-0.75" : "text-[#c4c4c4] hover:bg-[#252525] hover:text-white"}`
               }
             >
               <Icon
                 size={19}
                 aria-hidden="true"
-                className="size-4 shrink-0 min-[960px]:size-4.75"
+                className="size-4 shrink-0 group-aria-[current=page]:text-primary min-[960px]:size-4.75"
               />
               <span>{label}</span>
               <ChevronRight
                 size={14}
                 aria-hidden="true"
-                className="ml-auto hidden text-[#e59661] opacity-0 group-aria-[current=page]:opacity-100 min-[960px]:block"
+                className="ml-auto hidden text-primary opacity-0 group-aria-[current=page]:opacity-100 min-[960px]:block"
               />
             </NavLink>
           ))}
         </nav>
         <div className="order-2 flex flex-wrap justify-end gap-x-3 pb-4 min-[960px]:order-none min-[960px]:mt-auto min-[960px]:block min-[960px]:px-2.5 min-[960px]:pt-8 min-[960px]:pb-0">
-          <div className="relative mb-5 hidden overflow-hidden rounded-xl border border-[#33382b] bg-[#252820] px-3.5 py-4 min-[960px]:block">
-            <h3 className="max-w-30 text-sm leading-normal font-medium text-[#f0f1e8]">
+          <div className="relative mb-5 hidden overflow-hidden rounded-xl border border-[#3a3a3a] bg-[#222222] px-3.5 py-4 min-[960px]:block">
+            <h3 className="max-w-30 text-sm leading-normal font-medium text-[#f5f5f5]">
               Great nights start here.
             </h3>
-            <p className="mt-2 text-[9px] text-[#929a84]">
+            <p className="mt-2 text-[9px] text-[#b6b6b6]">
               A little planning. A lot of energy.
             </p>
           </div>
           <Link
             to="/"
-            className="flex min-h-9 items-center gap-1.5 p-1 text-[9px] text-[#b3b7a8] transition-colors hover:text-white motion-reduce:transition-none min-[960px]:min-h-9.5 min-[960px]:w-full min-[960px]:gap-2.5 min-[960px]:text-[10px]"
+            className="flex min-h-9 items-center gap-1.5 p-1 text-[9px] text-[#c4c4c4] transition-colors hover:text-white motion-reduce:transition-none min-[960px]:min-h-9.5 min-[960px]:w-full min-[960px]:gap-2.5 min-[960px]:text-[10px]"
           >
             <span className="hidden sm:inline">Visit the website</span>
             <span className="sm:hidden">Website</span>{" "}
@@ -124,7 +124,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             disabled={signingOut}
-            className="flex min-h-9 items-center gap-1.5 p-1 text-[9px] text-[#b3b7a8] transition-colors hover:text-white disabled:opacity-45 motion-reduce:transition-none min-[960px]:min-h-9.5 min-[960px]:w-full min-[960px]:gap-2.5 min-[960px]:text-[10px]"
+            className="flex min-h-9 items-center gap-1.5 p-1 text-[9px] text-[#c4c4c4] transition-colors hover:text-white disabled:opacity-45 motion-reduce:transition-none min-[960px]:min-h-9.5 min-[960px]:w-full min-[960px]:gap-2.5 min-[960px]:text-[10px]"
             onClick={() => void logout()}
           >
             <LogOut
@@ -135,14 +135,14 @@ export default function AdminDashboard() {
             {signingOut ? "Signing out…" : "Sign out"}
           </button>
           {signOutError && (
-            <p role="alert" className="max-w-44 text-[10px] text-[#ffc0aa]">
+            <p role="alert" className="max-w-44 rounded-md border border-white/40 px-2 py-1.5 text-[10px] text-white">
               {signOutError}
             </p>
           )}
         </div>
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-col min-[960px]:ml-52 xl:ml-58 min-[1600px]:ml-63">
-        <header className="flex min-h-16 items-center justify-between gap-4 border-b border-line bg-surface px-4 py-3 sm:px-6 min-[960px]:min-h-20 xl:px-[clamp(24px,3.5vw,54px)]">
+        <header className="flex min-h-16 items-center justify-between gap-4 bg-surface px-4 py-3 sm:px-6 min-[960px]:min-h-20 xl:px-[clamp(24px,3.5vw,54px)]">
           <div className="flex min-w-0 items-center gap-1.5 text-[9px] text-subtle sm:gap-3 sm:text-[10px]">
             Workspace <ChevronRight size={13} aria-hidden="true" />
             <span className="truncate text-foreground">
@@ -184,7 +184,7 @@ export default function AdminDashboard() {
             <Route path="*" element={<NotFound title="This workspace page isn’t available." message="Check the address, or return to your dashboard to manage events, tickets, and customers." backTo="/admin" backLabel="Back to dashboard" embedded />} />
           </Routes>
         </main>
-        <footer className="flex items-center justify-between gap-3.5 border-t border-line px-4 py-4 text-[9px] text-subtle sm:px-6 xl:px-[clamp(24px,3.5vw,54px)]">
+        <footer className="flex items-center justify-between gap-3.5 bg-canvas px-4 py-5 text-[9px] text-subtle sm:px-6 xl:px-[clamp(24px,3.5vw,54px)]">
           <span>Sunsowt Entertainment</span>
           <span className="hidden sm:inline">
             Made for the moments that matter.

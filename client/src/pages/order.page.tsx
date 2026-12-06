@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import OrderTicketRow from "../components/orderticketrow.component";
+import Reveal from "../components/reveal.component";
 import { useApiResource } from "../hooks/useApiResource";
 import { useAuth } from "../hooks/useAuth";
 import { usePageTitle } from "../hooks/usePageTitle";
@@ -31,7 +32,7 @@ function OrderDetails({ id }: { id: string }) {
       {loading && <p role="status" className="py-10 text-sm text-subtle">Opening your tickets…</p>}
       {error && <div className={`${cardSurface} rounded-2xl p-6`}><h1 className="text-xl">We couldn’t open this purchase.</h1><p role="alert" className="mt-3 text-sm text-subtle">{error}</p><button type="button" onClick={reload} className="button-primary mt-5">Try again</button></div>}
       {order && <div className="mx-auto max-w-5xl">
-        <div className={`${cardSurface} overflow-hidden rounded-3xl sm:grid sm:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]`}>
+        <Reveal immediate className={`${cardSurface} overflow-hidden rounded-3xl sm:grid sm:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]`}>
           <img src={order.event_image} alt="" className="aspect-[16/9] h-full w-full object-cover sm:aspect-auto" />
           <div className="p-5 sm:p-7">
             <p className="text-xs text-deep-primary">{order.is_buyer ? "Your purchase" : "Shared with you"} · {order.ticket_type}</p>
@@ -48,10 +49,10 @@ function OrderDetails({ id }: { id: string }) {
               {order.total_price !== null && <div><dt className="text-subtle">Total paid</dt><dd className="mt-1 font-display text-lg">{formatMoney(order.total_price)}</dd></div>}
             </dl>
           </div>
-        </div>
-        <div className="mb-5 mt-9 flex flex-wrap items-end justify-between gap-3">
+        </Reveal>
+        <Reveal className="mb-5 mt-9 flex flex-wrap items-end justify-between gap-3">
           <div><h2 className="text-xl">{order.is_buyer ? "Manage your tickets" : "Your tickets"}</h2><p className="mt-2 max-w-2xl text-xs leading-6 text-subtle">{order.is_buyer ? "Each pass has its own QR code, so guests can arrive separately. Open a ticket to send it to a guest or view its code. You can add guest emails whenever you’re ready." : "These are the tickets you’ve accepted. Each QR code admits one person and can be checked in once."}</p></div>
-        </div>
+        </Reveal>
         <div className="space-y-3">{tickets.map(({ ticket, updatedAt, scope, revision }, index) => <OrderTicketRow key={ticket.ticket_id} ticket={ticket} updatedAt={updatedAt} scope={scope} revision={revision} orderId={order.id} buyerEmail={user?.email || ""} isBuyer={order.is_buyer} index={index} onSaved={onSaved} />)}</div>
         {order.transaction_reference && <p className="mt-6 break-all text-[10px] leading-6 text-subtle">Payment reference: {order.transaction_reference}</p>}
       </div>}

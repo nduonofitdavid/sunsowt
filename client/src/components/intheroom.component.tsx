@@ -1,7 +1,7 @@
 import PhotoLibrary from "./photolibrary.component";
 
 const InTheRoom = () => (
-  <div id="in-the-room" className="bg-surface-muted">
+  <div id="in-the-room">
     <PhotoLibrary compact />
   </div>
 );

@@ -22,10 +22,10 @@ export function SearchForm({
   };
   return (
     <form
-      className="flex flex-wrap items-center gap-2.5 px-4 py-5 sm:px-6 [&>select]:min-h-11 [&>select]:min-w-0 [&>select]:flex-1 [&>select]:rounded-lg [&>select]:border [&>select]:border-line [&>select]:bg-surface [&>select]:py-2 [&>select]:pr-7 [&>select]:pl-3 [&>select]:text-sm [&>select]:text-subtle md:[&>select]:max-w-56 md:[&>select]:flex-none md:[&>select]:text-sm"
+      className="flex flex-wrap items-center gap-2.5 px-4 py-5 sm:px-6 [&>select]:min-h-11 [&>select]:min-w-0 [&>select]:flex-1 [&>select]:rounded-lg [&>select]:border [&>select]:border-control-line [&>select]:bg-field [&>select]:py-2 [&>select]:pr-7 [&>select]:pl-3 [&>select]:text-sm [&>select]:text-subtle md:[&>select]:max-w-56 md:[&>select]:flex-none md:[&>select]:text-sm"
       onSubmit={submit}
     >
-      <div className="flex min-h-11 min-w-0 flex-1 basis-full items-center gap-2.5 rounded-lg border border-line bg-surface pr-1 pl-3 text-subtle focus-within:border-deep-primary md:min-w-48 md:basis-0">
+      <div className="flex min-h-11 min-w-0 flex-1 basis-full items-center gap-2.5 rounded-lg border border-control-line bg-field pr-1 pl-3 text-subtle focus-within:border-deep-primary md:min-w-48 md:basis-0">
         <Search size={17} aria-hidden="true" />
         <label className="sr-only text-sm" htmlFor={id}>
           {placeholder}

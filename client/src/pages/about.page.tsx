@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { assets } from "../assets/assets";
 import ScrollStack from "../components/scrollstack.component";
 import StoryPanel, { type StoryPanelProps } from "../components/storypanel.component";
-import useScrollReveal from "../hooks/useScrollReveal";
+import Reveal from "../components/reveal.component";
 
 const chapters: StoryPanelProps[] = [
   {
@@ -16,9 +16,9 @@ const chapters: StoryPanelProps[] = [
       "DJ sets that keep the dance floor moving, from first track to last.",
     caption: "Good music brings the room together.",
     icon: AudioLines,
-    image: assets.waleTurnTableXRed,
-    imageAlt: "A DJ raising a hand behind the decks at a Sunsowt event",
-    tone: "dark",
+    image: assets.waleTurnTable,
+    imageAlt: "A black and white portrait of a DJ at the decks during a Sunsowt set",
+    tone: "surface",
   },
   {
     label: "The people",
@@ -30,9 +30,9 @@ const chapters: StoryPanelProps[] = [
       "Good music, familiar faces, and new people to share the night with.",
     caption: "A community, one night at a time.",
     icon: Users,
-    image: assets.ikpeDancing,
-    imageAlt: "Guests dancing together under red lights at a Sunsowt night",
-    tone: "orange",
+    image: assets.rednightdance,
+    imageAlt: "Guests sharing the dance floor at a Sunsowt night",
+    tone: "contrast",
   },
   {
     label: "The atmosphere",
@@ -46,7 +46,7 @@ const chapters: StoryPanelProps[] = [
     icon: Lightbulb,
     image: assets.ladyRaisingHandsInBack,
     imageAlt: "Guests raising their hands in a warmly lit Sunsowt venue",
-    tone: "soft",
+    tone: "canvas",
   },
 ];
 
@@ -73,53 +73,51 @@ const services = [
   },
 ];
 
-const About = () => {
-  const revealRef = useScrollReveal();
-
-  return (
-    <div ref={revealRef}>
-      <section className="page-shell section-space">
-        <div data-reveal>
-          <p className="eyebrow mb-6">Our story</p>
-          <div className="grid gap-5 lg:grid-cols-[1.3fr_.7fr] lg:items-end lg:gap-16">
-            <h1 className="display-heading">
-              We bring the night
-              <br />
-              <span className="text-deep-primary">to life.</span>
-            </h1>
-            <p className="muted max-w-md text-sm">
-              Sunsowt is an entertainment company bringing music, nightlife, and
-              people together. We host our own events and work with individuals
-              and brands to plan and host theirs.
-            </p>
-          </div>
-        </div>
-        <figure
-          data-reveal
-          className="gallery-tile relative mt-7 overflow-hidden rounded-2xl bg-ink sm:mt-10 lg:rounded-3xl"
-        >
-          <img
-            src={assets.lookFromBehindGirl}
-            alt="A crowd sharing the energy of a Sunsowt night"
-            width={864}
-            height={1080}
-            className="h-56 w-full object-cover object-[center_40%] sm:h-72 md:h-[440px]"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-black/65 to-transparent" />
-          <figcaption className="absolute right-6 bottom-6 left-6 font-display text-sm text-white sm:bottom-9 sm:left-9 sm:text-lg">
-            The crowd makes the night.
+const About = () => (
+  <>
+    <section className="page-shell section-space">
+      <Reveal immediate>
+        <p className="eyebrow mb-6">Our story</p>
+        <div className="grid gap-5 lg:grid-cols-[1.3fr_.7fr] lg:items-end lg:gap-16">
+          <h1 className="display-heading">
+            We bring the night
             <br />
-            We set the stage.
-          </figcaption>
-        </figure>
-      </section>
-
-      <section
-        className="page-shell pb-16 sm:pb-24"
-        aria-labelledby="story-chapters-title"
+            <span className="text-deep-primary">to life.</span>
+          </h1>
+          <p className="muted max-w-md text-sm">
+            Sunsowt is an entertainment company bringing music, nightlife, and
+            people together. We host our own events and work with individuals
+            and brands to plan and host theirs.
+          </p>
+        </div>
+      </Reveal>
+      <Reveal
+        as="figure"
+        delay={0.1}
+        className="gallery-tile relative mt-7 overflow-hidden rounded-2xl bg-ink sm:mt-10 lg:rounded-3xl"
       >
-        <div
-          data-reveal
+        <img
+          src={assets.ladydj}
+          alt="An outdoor crowd raising their hands towards a brightly lit stage"
+          width={2200}
+          height={1468}
+          className="h-56 w-full object-cover object-[center_50%] sm:h-72 md:h-[440px]"
+        />
+        <div className="absolute inset-0 bg-linear-to-t from-black/65 to-transparent" />
+        <figcaption className="absolute right-6 bottom-6 left-6 font-display text-sm text-white sm:bottom-9 sm:left-9 sm:text-lg">
+          The crowd makes the night.
+          <br />
+          We set the stage.
+        </figcaption>
+      </Reveal>
+    </section>
+
+    <section
+      className="bg-canvas"
+      aria-labelledby="story-chapters-title"
+    >
+      <div className="page-shell py-10 sm:py-12">
+        <Reveal
           className="mb-8 grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-20"
         >
           <div>
@@ -134,74 +132,74 @@ const About = () => {
             Good music, the right crowd, and the details that make the night.
             That’s the Sunsowt way.
           </p>
-        </div>
+        </Reveal>
         <ScrollStack>
           {chapters.map((chapter) => (
-            <StoryPanel key={chapter.label} {...chapter} reveal />
+            <StoryPanel key={chapter.label} {...chapter} />
           ))}
         </ScrollStack>
-        <div className="mt-10 flex justify-center">
+        <Reveal className="mt-10 flex justify-center">
           <Link to="/events" className="button-primary">
             Explore our events <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
-        </div>
-      </section>
+        </Reveal>
+      </div>
+    </section>
 
-      <section className="bg-surface-muted" aria-labelledby="event-formats-title">
-        <div className="page-shell section-space grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
-          <div data-reveal>
-            <Building2
-              size={28}
-              strokeWidth={1.5}
-              className="mb-6 text-deep-primary"
-              aria-hidden="true"
-            />
-            <p className="eyebrow mb-4">What we create</p>
-            <h2 id="event-formats-title" className="section-heading">
-              Our events.
-              <br />
-              Your ideas.
-            </h2>
-            <p className="muted mt-5 max-w-sm text-[13px]">
-              Come to a Sunsowt night or create an event with us. We bring the
-              same care and creative energy to both.
-            </p>
-            <Link to="/collaborate" className="button-secondary mt-7">
-              Plan with us <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="space-y-3">
-            {services.map(({ title, text, icon: Icon }, index) => (
-              <details
-                key={title}
-                open={index === 0}
-                className="group rounded-2xl bg-surface/65 p-5 sm:p-6"
-              >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-                  <span className="flex items-center gap-3">
-                    <Icon
-                      size={20}
-                      strokeWidth={1.5}
-                      className="shrink-0 text-deep-primary"
-                      aria-hidden="true"
-                    />
-                    <span className="font-display text-sm font-medium sm:text-base">
-                      {title}
-                    </span>
-                  </span>
-                  <ChevronDown
-                    size={18}
+    <section className="bg-canvas" aria-labelledby="event-formats-title">
+      <div className="page-shell grid gap-10 py-10 sm:py-12 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
+        <Reveal>
+          <Building2
+            size={28}
+            strokeWidth={1.5}
+            className="mb-6 text-deep-primary"
+            aria-hidden="true"
+          />
+          <p className="eyebrow mb-4">What we create</p>
+          <h2 id="event-formats-title" className="section-heading">
+            Our events.
+            <br />
+            Your ideas.
+          </h2>
+          <p className="muted mt-5 max-w-sm text-[13px]">
+            Come to a Sunsowt night or create an event with us. We bring the
+            same care and creative energy to both.
+          </p>
+          <Link to="/collaborate" className="button-secondary mt-7">
+            Plan with us <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        </Reveal>
+        <Reveal delay={0.1} className="space-y-3">
+          {services.map(({ title, text, icon: Icon }, index) => (
+            <details
+              key={title}
+              open={index === 0}
+              className="group rounded-2xl border border-line bg-surface p-5 sm:p-6"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center gap-3">
+                  <Icon
+                    size={20}
+                    strokeWidth={1.5}
+                    className="shrink-0 text-deep-primary"
                     aria-hidden="true"
-                    className="shrink-0 text-foreground/60 transition-transform duration-300 group-open:rotate-180"
                   />
-                </summary>
-                <p className="muted mt-3 text-[13px] sm:pl-8">{text}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-};
+                  <span className="font-display text-sm font-medium sm:text-base">
+                    {title}
+                  </span>
+                </span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-subtle transition-transform duration-300 group-open:rotate-180"
+                />
+              </summary>
+              <p className="muted mt-3 text-[13px] sm:pl-8">{text}</p>
+            </details>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  </>
+);
 export default About;

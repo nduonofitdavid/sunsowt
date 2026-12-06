@@ -48,13 +48,13 @@ export default function AccountPage() {
       <AccountStats />
       <nav className={`${cardSurface} mt-8 mb-7 flex gap-1 overflow-x-auto rounded-xl p-1.5 sm:w-fit`} aria-label="Account sections">
         {sections.map(({ value, label, icon: Icon }) => (
-          <button key={value} type="button" aria-current={section === value ? "page" : undefined} onClick={() => setParams({ section: value })} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 font-display text-xs font-medium transition-colors sm:px-5 ${section === value ? "bg-ink text-white" : "text-subtle hover:bg-surface-muted hover:text-foreground"}`}>
+          <button key={value} type="button" aria-current={section === value ? "page" : undefined} onClick={() => setParams({ section: value })} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 font-display text-xs font-medium transition-colors sm:px-5 ${section === value ? "bg-primary text-ink" : "text-subtle hover:bg-surface-muted hover:text-foreground"}`}>
             <Icon size={15} aria-hidden="true" /> {label}
           </button>
         ))}
       </nav>
       {section === "profile" ? <ProfileForm key={user.id} user={user} /> : <AccountActivity section={section} page={page} onPageChange={(nextPage) => setParams({ section, page: String(nextPage) })} />}
-      <div className="mt-9 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+      <div className="mt-9 flex flex-wrap items-center justify-between gap-3 pt-5">
         <p className="text-[11px] leading-5 text-subtle">Signed in as {user.firstname} {user.lastname}</p>
         <button type="button" onClick={() => void logout()} disabled={signingOut} className="inline-flex min-h-11 items-center gap-2 font-display text-xs text-subtle disabled:opacity-50">
           <LogOut size={15} aria-hidden="true" /> {signingOut ? "Signing out…" : "Sign out of all devices"}
