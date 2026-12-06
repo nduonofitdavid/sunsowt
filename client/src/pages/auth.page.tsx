@@ -5,6 +5,7 @@ import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { api, errorMessage, jsonBody } from "../lib/api";
 import { cardSurface, feedbackError } from "../lib/ui-styles";
+import Reveal from "../components/reveal.component";
 
 export default function AuthPage({ signup = false }: { signup?: boolean }) {
   const { signIn, status, user, error: sessionError } = useAuth();
@@ -59,7 +60,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
   };
   return (
     <section className="page-shell section-space grid gap-10 lg:grid-cols-2 lg:gap-24">
-      <div className="max-w-md">
+      <Reveal immediate className="max-w-md">
         <p className="eyebrow mb-5">Your Sunsowt account</p>
         <h1 className="display-heading">
           {signup ? "Good nights start here." : "Welcome back."}
@@ -68,7 +69,7 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
           Your next night out, all in one place. Book events, keep your tickets
           close, and find your purchase history.
         </p>
-        <div className="mt-8 flex items-start gap-3 rounded-2xl bg-surface/60 p-5 text-xs leading-6">
+        <div className="mt-8 flex items-start gap-3 rounded-2xl border border-line bg-surface-muted p-5 text-xs leading-6">
           <LockKeyhole
             size={20}
             className="mt-0.5 shrink-0 text-deep-primary"
@@ -79,9 +80,9 @@ export default function AuthPage({ signup = false }: { signup?: boolean }) {
             payment is confirmed.
           </p>
         </div>
-      </div>
+      </Reveal>
       <div className={`${cardSurface} rounded-3xl p-6 sm:p-9`}>
-        <h2 className="text-2xl">{signup ? "Create an account" : "Sign in"}</h2>
+        <Reveal immediate delay={0.08}><h2 className="text-2xl">{signup ? "Create an account" : "Sign in"}</h2></Reveal>
         <form onSubmit={submit} className="mt-7 space-y-5">
           {signup && (
             <div className="grid gap-5 sm:grid-cols-2">

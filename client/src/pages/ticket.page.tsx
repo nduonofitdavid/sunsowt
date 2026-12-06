@@ -9,6 +9,7 @@ import { cardSurface, feedbackError, feedbackSuccess } from "../lib/ui-styles";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { isResourceId } from "../lib/resource-id";
 import NotFound from "./notfound.page";
+import Reveal from "../components/reveal.component";
 
 function TicketDetails({ id }: { id: string }) {
   const {data: ticket, loading, error, errorStatus, reload, scope} = useApiResource<AccountTicket>(`/users/my-tickets/${encodeURIComponent(id)}`, { maxAge: 15_000 });
@@ -71,7 +72,7 @@ function TicketDetails({ id }: { id: string }) {
     <section className="page-shell section-space">
       <Link
         to={ticket ? `/account/orders/${ticket.transaction_id}` : "/account"}
-        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-foreground/65"
+        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-subtle"
       >
         <ArrowLeft size={17} aria-hidden="true" />
         {ticket ? "All tickets in this purchase" : "My tickets"}
@@ -100,7 +101,7 @@ function TicketDetails({ id }: { id: string }) {
         <div
           className={`${cardSurface} mx-auto grid max-w-5xl overflow-hidden rounded-3xl lg:grid-cols-[1fr_340px]`}
         >
-          <div>
+          <Reveal immediate>
             <img
               src={ticket.event_image}
               alt=""
@@ -119,45 +120,45 @@ function TicketDetails({ id }: { id: string }) {
               </p>
               <dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-foreground/55">Starts</dt>
+                  <dt className="text-xs text-subtle">Starts</dt>
                   <dd className="mt-1.5 font-display">
                     {formatDate(ticket.start_date)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-foreground/55">Ends</dt>
+                  <dt className="text-xs text-subtle">Ends</dt>
                   <dd className="mt-1.5 font-display">
                     {formatDate(ticket.end_date)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-foreground/55">Ticket</dt>
+                  <dt className="text-xs text-subtle">Ticket</dt>
                   <dd className="mt-1.5 font-display">
                     {ticket.ticket_type} · 1 admission
                   </dd>
                 </div>
                 {ticket.total_price !== null && <div>
-                  <dt className="text-xs text-foreground/55">Price</dt>
+                  <dt className="text-xs text-subtle">Price</dt>
                   <dd className="mt-1.5 font-display">
                     {formatMoney(ticket.total_price)}
                   </dd>
                 </div>}
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-foreground/55">Ticket holder</dt>
+                  <dt className="text-xs text-subtle">Ticket holder</dt>
                   <dd className="mt-1.5 break-words font-display">
                     {ticket.attendee_firstname} {ticket.attendee_lastname}
-                    <span className="mt-1 block break-all text-xs text-foreground/60">
+                    <span className="mt-1 block break-all text-xs text-subtle">
                       {ticket.attendee_email}
                     </span>
                   </dd>
                 </div>
               </dl>
-              <p className="mt-7 break-all text-[10px] leading-5 text-foreground/50">
+              <p className="mt-7 break-all text-[10px] leading-5 text-subtle">
                 Ticket ID: {ticket.ticket_id}
                 {ticket.transaction_reference && <><br />Payment reference: {ticket.transaction_reference}</>}
               </p>
             </div>
-          </div>
+          </Reveal>
           <aside className="flex flex-col items-center justify-center bg-surface-muted p-6 text-center sm:p-9">
             <Ticket
               size={25}
@@ -182,7 +183,7 @@ function TicketDetails({ id }: { id: string }) {
                       alt="Your private ticket QR code for entry"
                       width={260}
                       height={260}
-                      className="mt-6 w-full max-w-[260px] rounded-xl bg-surface p-2"
+                      className="mt-6 w-full max-w-[260px] rounded-xl bg-white p-2"
                     />
                     <a
                       href={image}

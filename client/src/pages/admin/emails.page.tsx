@@ -1,3 +1,4 @@
+import Reveal from "../../components/reveal.component";
 import { useState } from "react";
 import { Play, RefreshCw, RotateCcw } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -90,7 +91,7 @@ export default function EmailsPage() {
         </button>
       </PageHeading>
       <Feedback error={error} success={success} />
-      <div className={adminPanel}>
+      <Reveal delay={0.08} className={adminPanel}>
         <SearchForm
           placeholder="Search recipients or subjects…"
           onSearch={(value) => {
@@ -206,7 +207,7 @@ export default function EmailsPage() {
           onChange={setOffset}
           loading={resource.loading}
         />
-      </div>
+      </Reveal>
       <p className={`${adminHint} -mt-2.5`}>
         “Sent to provider” means Mailgun accepted the message. Final delivery
         depends on the recipient’s mail server.

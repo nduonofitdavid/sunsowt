@@ -1,3 +1,4 @@
+import Reveal from "../../components/reveal.component";
 import { useState } from "react";
 import { CalendarDays, Images, Pencil, Plus, Settings2, Square } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -14,7 +15,7 @@ import EventForm from "../../components/admin/eventform.component";
 import EventCategories from "../../components/admin/eventcategories.component";
 import EventPhotoLibrary from "../../components/admin/eventphotolibrary.component";
 import { useNow } from "../../hooks/useNow";
-import { adminButton, adminFeedbackError, adminHint, adminIconButton, adminInput, adminPanel, adminSecondaryButton, adminTable, adminTableWrap, adminTextLink, } from "../../lib/admin-styles";
+import { adminButton, adminFeedbackError, adminFeedbackWarning, adminHint, adminIconButton, adminInput, adminPanel, adminSecondaryButton, adminTable, adminTableWrap, adminTextLink, } from "../../lib/admin-styles";
 
 const pageSize = 15;
 
@@ -125,7 +126,7 @@ export default function EventsPage() {
       {!typesLoading &&
         !typesError &&
         (!eventTypes.data?.length || !ticketTypes.data?.length) && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#f3e1c2] bg-[#fff1dd] p-4 text-[#684619] sm:px-5 [&>div]:min-w-0 [&>div]:flex-1 [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_p]:mt-1 [&_p]:text-xs [&_p]:leading-relaxed [&_p]:text-[#8e6c3b]">
+          <div className={`${adminFeedbackWarning} flex-wrap items-center! p-4 sm:px-5 [&>div]:min-w-0 [&>div]:flex-1 [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_p]:mt-1 [&_p]:text-xs [&_p]:leading-relaxed`}>
             <CalendarDays size={20} aria-hidden="true" />
             <div>
               <strong>Set the stage first</strong>
@@ -158,7 +159,7 @@ export default function EventsPage() {
           Opening event details…
         </p>
       )}
-      <div className={`${adminPanel} overflow-hidden`}>
+      <Reveal delay={0.08} className={`${adminPanel} overflow-hidden`}>
         <SearchForm
           placeholder="Search event names…"
           onSearch={(value) => {
@@ -292,7 +293,7 @@ export default function EventsPage() {
                         </button>
                         <button
                           type="button"
-                          className={`${adminIconButton} text-[#a84132]! dark:text-red-300! dark:hover:text-red-200! hover:text-[#923326]!`}
+                          className={adminIconButton}
                           title={`Disable ${event.title}`}
                           aria-label={`Disable ${event.title}`}
                           disabled={!event.is_active}
@@ -318,7 +319,7 @@ export default function EventsPage() {
           onChange={setOffset}
           loading={events.loading}
         />
-      </div>
+      </Reveal>
       {formOpen && !typesLoading && !typesError && (
         <EventForm
           key={formEvent?.id || "new"}

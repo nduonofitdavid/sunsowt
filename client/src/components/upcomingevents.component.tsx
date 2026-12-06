@@ -6,18 +6,17 @@ import type { LiveEvent } from "../lib/api";
 import { cardSurface, interactiveCardSurface } from "../lib/ui-styles";
 import { eventResourceMaxAge } from "../lib/events";
 import { rememberResource } from "../lib/resource-cache";
+import Reveal from "./reveal.component";
 
 export default function UpcomingEvents() {
   const { data: events, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>("/events/", { maxAge: eventResourceMaxAge });
   return (
     <section
       id="upcoming-events"
-      className="page-shell pb-14"
+      className="page-shell pb-10 sm:pb-12"
       aria-labelledby="upcoming-events-heading"
     >
-      <h2 id="upcoming-events-heading" className="section-heading mb-6">
-        Upcoming events.
-      </h2>
+      <Reveal className="mb-6"><h2 id="upcoming-events-heading" className="section-heading">Upcoming events</h2></Reveal>
       {loading && (
         <p className="muted py-8 text-sm" role="status">
           Finding your next night out…
@@ -44,7 +43,7 @@ export default function UpcomingEvents() {
         <div
           className={`${cardSurface} flex flex-col items-start gap-4 rounded-3xl p-6 sm:flex-row sm:items-center sm:gap-5 sm:p-8`}
         >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-deep-primary">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-muted text-foreground">
             <Ticket size={22} strokeWidth={1.5} aria-hidden="true" />
           </span>
           <div>
@@ -58,8 +57,8 @@ export default function UpcomingEvents() {
       )}
       {!loading && !error && events && events.length > 0 && (
         <ul className="event-collection" aria-label="Upcoming events">
-          {events.map((event) => (
-            <li key={event.id} className="min-w-0 snap-start">
+          {events.map((event, index) => (
+            <Reveal as="li" key={event.id} delay={Math.min(index, 3) * 0.05} className="min-w-0 snap-start">
               <Link
                 to={`/events/live/${event.id}`}
                 onClick={() => rememberResource(`/events/${event.id}`, event, updatedAt, scope, revision)}
@@ -91,7 +90,7 @@ export default function UpcomingEvents() {
                   <p className="mt-1.5 line-clamp-2 text-[11px] leading-[1.6] text-subtle sm:text-xs">
                     {event.location}
                   </p>
-                  <span className="mt-auto flex items-center justify-between gap-2 pt-3 font-display text-[11px] sm:pt-4 sm:text-xs">
+                  <span className="mt-auto flex items-center justify-between gap-2 pt-3 font-display text-[11px] text-deep-primary sm:pt-4 sm:text-xs">
                     <span>
                       From{" "}
                       {formatMoney(
@@ -102,7 +101,7 @@ export default function UpcomingEvents() {
                   </span>
                 </div>
               </Link>
-            </li>
+            </Reveal>
           ))}
         </ul>
       )}

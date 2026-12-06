@@ -34,7 +34,7 @@ const BrandStrip = () => {
 
   return (
     <div
-      className="brand-strip flex items-center bg-primary"
+      className="flex items-center bg-primary text-ink"
       role="region"
       aria-label="The Sunsowt feeling"
     >

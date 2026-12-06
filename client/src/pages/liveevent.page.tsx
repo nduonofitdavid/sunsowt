@@ -12,6 +12,7 @@ import { usePageTitle } from "../hooks/usePageTitle";
 import { isResourceId } from "../lib/resource-id";
 import NotFound from "./notfound.page";
 import { eventResourceMaxAge } from "../lib/events";
+import Reveal from "../components/reveal.component";
 
 export default function LiveEventPage() {
   const { id } = useParams();
@@ -31,7 +32,7 @@ export default function LiveEventPage() {
     <section className="page-shell section-space">
       <Link
         to="/events"
-        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-foreground/65"
+        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-subtle"
       >
         <ArrowLeft size={17} aria-hidden="true" />
         All events
@@ -58,16 +59,20 @@ export default function LiveEventPage() {
       )}
       {event && (
         <>
-          <p className="eyebrow mb-4">{event.event_type}</p>
-          <h1 className="display-heading max-w-3xl">{event.title}</h1>
+          <Reveal immediate>
+            <p className="eyebrow mb-4">{event.event_type}</p>
+            <h1 className="display-heading max-w-3xl">{event.title}</h1>
+          </Reveal>
           <div className="mt-9 grid items-start gap-6 lg:grid-cols-[1fr_360px]">
             <div className="min-w-0">
-              <img
-                src={event.image_path}
-                alt=""
-                className="max-h-[560px] w-full rounded-3xl object-cover"
-              />
-              <div className="mt-7 space-y-4">
+              <Reveal delay={0.08}>
+                <img
+                  src={event.image_path}
+                  alt=""
+                  className="max-h-[560px] w-full rounded-3xl object-cover"
+                />
+              </Reveal>
+              <Reveal className="mt-7 space-y-4">
                 <p className="flex items-start gap-3 text-sm leading-6">
                   <CalendarDays
                     size={20}
@@ -92,7 +97,7 @@ export default function LiveEventPage() {
                 <p className="muted whitespace-pre-line pt-3 text-sm">
                   {event.description}
                 </p>
-              </div>
+              </Reveal>
             </div>
             <EventBooking key={`${event.id}:${user?.id || "guest"}`} event={event} ended={eventEnded} />
           </div>

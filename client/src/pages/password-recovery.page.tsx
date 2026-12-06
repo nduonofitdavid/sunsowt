@@ -4,7 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, CheckCircle2, Mail } from "lucide-react";
 import { api, errorMessage, jsonBody, setAccessToken } from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
-import { feedbackError, feedbackSuccess } from "../lib/ui-styles";
+import { cardSurface, feedbackError, feedbackSuccess } from "../lib/ui-styles";
+import Reveal from "../components/reveal.component";
 
 export default function PasswordRecoveryPage() {
   const { refresh } = useAuth();
@@ -58,16 +59,18 @@ export default function PasswordRecoveryPage() {
   };
   return (
     <section className="page-shell section-space">
-      <div className="mx-auto max-w-lg rounded-3xl bg-surface p-6 sm:p-10">
-        <p className="eyebrow mb-5">Your Sunsowt account</p>
-        <h1 className="section-heading">
-          {token ? "A fresh start." : "Forgot your password?"}
-        </h1>
-        <p className="muted mt-4 text-sm leading-7">
-          {token
-            ? "Choose a new, unique password. This link can be used once."
-            : "Enter your account email and we’ll send you a link to reset your password."}
-        </p>
+      <div className={`${cardSurface} mx-auto max-w-lg rounded-3xl p-6 sm:p-10`}>
+        <Reveal immediate>
+          <p className="eyebrow mb-5">Your Sunsowt account</p>
+          <h1 className="section-heading">
+            {token ? "A fresh start." : "Forgot your password?"}
+          </h1>
+          <p className="muted mt-4 text-sm leading-7">
+            {token
+              ? "Choose a new, unique password. This link can be used once."
+              : "Enter your account email and we’ll send you a link to reset your password."}
+          </p>
+        </Reveal>
         {message ? (
           <div
             role="status"

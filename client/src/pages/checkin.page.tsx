@@ -6,7 +6,8 @@ import { api, errorMessage, formatDate } from "../lib/api";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { readTicketReference } from "../lib/qr-ticket";
 import NotFound from "./notfound.page";
-import { feedbackError, feedbackSuccess, feedbackWarning } from "../lib/ui-styles";
+import { cardSurface, feedbackError, feedbackSuccess, feedbackWarning } from "../lib/ui-styles";
+import Reveal from "../components/reveal.component";
 
 interface AdmissionTicket {
   id: string;
@@ -79,20 +80,22 @@ function CheckInTicket({ id, version, signature }: { id: string; version: number
   if (errorStatus === 404) return <NotFound title="This ticket couldn’t be found." message="Ask the guest to open the QR code in their Sunsowt account, or return to the scanner to verify another ticket." backTo="/admin/scan" backLabel="Scan another ticket" />;
   return (
     <section className="page-shell section-space">
-      <div className="mx-auto max-w-lg rounded-3xl bg-surface p-6 sm:p-9">
-        <ScanLine
-          size={30}
-          className="mb-6 text-deep-primary"
-          aria-hidden="true"
-        />
-        <p className="eyebrow mb-4">Staff admission</p>
-        <h1 className="section-heading">
-          {checkedInAt ? "Guest checked in." : "Check a guest in."}
-        </h1>
-        <p className="muted mt-4 text-xs">
-          Only authorized Sunsowt staff can check in a ticket. Opening this page
-          does not mark it as used.
-        </p>
+      <div className={`${cardSurface} mx-auto max-w-lg rounded-3xl p-6 sm:p-9`}>
+        <Reveal immediate>
+          <ScanLine
+            size={30}
+            className="mb-6 text-deep-primary"
+            aria-hidden="true"
+          />
+          <p className="eyebrow mb-4">Staff admission</p>
+          <h1 className="section-heading">
+            {checkedInAt ? "Guest checked in." : "Check a guest in."}
+          </h1>
+          <p className="muted mt-4 text-xs">
+            Only authorized Sunsowt staff can check in a ticket. Opening this page
+            does not mark it as used.
+          </p>
+        </Reveal>
         {loading && (
           <p role="status" className="muted mt-6 text-sm">
             Checking staff access and loading this ticket…
@@ -126,17 +129,17 @@ function CheckInTicket({ id, version, signature }: { id: string; version: number
           <>
             <dl className="mt-7 space-y-5 text-sm">
               <div>
-                <dt className="text-xs text-foreground/55">Guest</dt>
+                <dt className="text-xs text-subtle">Guest</dt>
                 <dd className="mt-1.5 font-display">
                   {ticket.attendee_firstname || "Guest"}{" "}
                   {ticket.attendee_lastname}
-                  <span className="mt-1 block break-all text-xs text-foreground/60">
+                  <span className="mt-1 block break-all text-xs text-subtle">
                     {ticket.attendee_email}
                   </span>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-foreground/55">Event</dt>
+                <dt className="text-xs text-subtle">Event</dt>
                 <dd className="mt-1.5 font-display">
                   {ticket.event_title}
                   <span className="muted mt-1 block text-xs">
@@ -147,13 +150,13 @@ function CheckInTicket({ id, version, signature }: { id: string; version: number
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-foreground/55">Admission</dt>
+                <dt className="text-xs text-subtle">Admission</dt>
                 <dd className="mt-1.5 font-display">
                   {ticket.ticket_type} · 1 person
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-foreground/55">Ticket ID</dt>
+                <dt className="text-xs text-subtle">Ticket ID</dt>
                 <dd className="mt-1.5 break-all font-display text-xs">
                   {ticket.id}
                 </dd>

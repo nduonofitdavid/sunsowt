@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { PaymentResult } from "../lib/api";
 import { cardSurface } from "../lib/ui-styles";
+import Reveal from "../components/reveal.component";
 
 export default function PaymentPage() {
   const [params] = useSearchParams();
@@ -25,13 +26,15 @@ export default function PaymentPage() {
       <div
         className={`${cardSurface} mx-auto max-w-xl rounded-3xl p-6 sm:p-10`}
       >
-        <Icon
-          size={34}
-          strokeWidth={1.5}
-          className="mb-7 text-deep-primary"
-          aria-hidden="true"
-        />
-        <p className="eyebrow mb-4">Payment status</p>
+        <Reveal immediate>
+          <Icon
+            size={34}
+            strokeWidth={1.5}
+            className="mb-7 text-deep-primary"
+            aria-hidden="true"
+          />
+          <p className="eyebrow mb-4">Payment status</p>
+        </Reveal>
         <h1 className="section-heading">
           {loading
             ? "Checking your payment…"
@@ -103,7 +106,7 @@ export default function PaymentPage() {
           </p>
         )}
         {validReference && (
-          <p className="mt-6 break-all font-display text-[11px] leading-5 text-foreground/55">
+          <p className="mt-6 break-all font-display text-[11px] leading-5 text-subtle">
             Reference: {validReference}
           </p>
         )}

@@ -45,14 +45,14 @@ export default function SalesChart({
         className="flex min-w-0 flex-1 items-end justify-around gap-2 border-b border-line pt-1.5 sm:gap-3"
         aria-hidden="true"
       >
-        {paid.map((transaction, index) => (
+        {paid.map((transaction) => (
           <div
             className="flex h-full min-w-0 max-w-15 flex-1 flex-col items-center justify-end gap-2"
             key={transaction.id}
           >
             <div className="flex w-full max-w-9.25 flex-1 items-end">
               <span
-                className={`block min-h-1.25 w-full rounded-t-[5px] bg-linear-to-b ${index % 2 ? "from-[#77825c] to-[#bdc6a5]" : "from-[#f78b46] to-[#eac6a3]"}`}
+                className="block min-h-1.25 w-full rounded-t-[5px] bg-deep-primary"
                 style={{
                   height: `${Math.max(3, (transaction.total_price / maximum) * 100)}%`,
                 }}

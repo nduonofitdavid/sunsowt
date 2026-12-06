@@ -114,17 +114,17 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
         className={`${cardSurface} min-w-0 rounded-2xl p-5 sm:p-7`}
       >
         <h2 className="text-xl tracking-tight">Personal information</h2>
-        <p className="mt-2 text-xs leading-6 text-foreground/65">
+        <p className="mt-2 text-xs leading-6 text-subtle">
           Make yourself at home. Keep your details and profile photo up to date.
         </p>
         <fieldset disabled={busy} className="mt-6 min-w-0 disabled:opacity-70">
           <legend className="sr-only">Edit your profile</legend>
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#e5e0d7] bg-surface-muted/65 p-4">
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface-muted p-4">
             {preview ? (
               <img
                 src={preview}
                 alt="New profile photo preview"
-                className="size-16 shrink-0 rounded-full object-cover ring-2 ring-white"
+                className="size-16 shrink-0 rounded-full object-cover ring-2 ring-surface"
               />
             ) : (
               <ProfileAvatar
@@ -163,7 +163,7 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
                       setError("");
                       setSuccess("");
                     }}
-                    className="inline-flex min-h-11 items-center gap-1.5 font-display text-xs text-foreground/65"
+                    className="inline-flex min-h-11 items-center gap-1.5 font-display text-xs text-subtle"
                   >
                     <Trash2 size={14} aria-hidden="true" />
                     Remove
@@ -172,7 +172,7 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
               </div>
               <p
                 id={`${imageInputId}-help`}
-                className="text-[11px] leading-5 text-foreground/60"
+                className="text-[11px] leading-5 text-subtle"
               >
                 JPG, PNG, or WebP. Up to 5 MB.
               </p>
@@ -223,7 +223,7 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
                 placeholder="Choose a username"
                 className="field-input mt-2"
               />
-              <span className="mt-2 block font-sans text-[11px] leading-5 text-foreground/60">
+              <span className="mt-2 block font-sans text-[11px] leading-5 text-subtle">
                 Start with a letter or number. Use 3–50 letters, numbers,
                 periods, underscores, or hyphens.
               </span>
@@ -235,12 +235,12 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
                 autoComplete="email"
                 readOnly
                 value={user.email}
-                className="field-input mt-2 bg-surface-muted/70 text-foreground/65"
+                className="field-input mt-2 bg-surface-muted text-subtle"
                 aria-describedby="profile-email-help"
               />
               <span
                 id="profile-email-help"
-                className="mt-2 block font-sans text-[11px] leading-5 text-foreground/60"
+                className="mt-2 block font-sans text-[11px] leading-5 text-subtle"
               >
                 Your account email is used for sign-in and ticket delivery.
               </span>
@@ -264,7 +264,7 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
             {success}
           </p>
         )}
-        <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-[#e5e0d7] pt-5">
+        <div className="mt-7 flex flex-wrap items-center gap-3 pt-2">
           <button
             type="submit"
             disabled={busy || !hasChanges}
@@ -276,7 +276,7 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
             type="button"
             disabled={busy || !hasChanges}
             onClick={reset}
-            className="min-h-11 px-4 font-display text-xs font-medium text-foreground/65 disabled:opacity-40"
+            className="min-h-11 px-4 font-display text-xs font-medium text-subtle disabled:opacity-40"
           >
             Cancel changes
           </button>
@@ -287,7 +287,7 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
           <ShieldCheck size={20} aria-hidden="true" />
         </span>
         <h2 className="mt-4 text-lg">Account security</h2>
-        <p className="mt-3 text-xs leading-6 text-foreground/65">
+        <p className="mt-3 text-xs leading-6 text-subtle">
           Keep your account protected with a strong, unique password.
         </p>
         <Link

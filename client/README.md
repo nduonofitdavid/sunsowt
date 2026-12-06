@@ -57,24 +57,59 @@ lint findings have been fixed; run `npm run lint` for the frontend check.
 
 ## Design
 
-The shared theme, typography, buttons, and layout helpers live in `src/index.css`. Local fonts and photography are included in `src/assets`. The black navigation is shared across pages. The hero uses responsive versions of `homebg2.jpeg` on desktop and mobile. Story sections use compact image-first cards on phones and split panels on larger screens. Cards stack at every size when they fit below the header; short screens, enlarged text, and reduced-motion preferences use normal scrolling. The orange strip scrolls left to right only when its content overflows, with a static reduced-motion layout. Section labels use plain type without decorative orange dots.
+The shared theme, typography, buttons, and layout helpers live in `src/index.css`. Local fonts and photography are included in `src/assets`. The black navigation is shared across pages. The hero uses responsive versions of `homebg2.jpeg` on desktop and mobile. Story sections use compact image-first cards on phones and split panels on larger screens. Cards stack at every size when they fit below the header; short screens, enlarged text, and reduced-motion preferences use normal scrolling. The orange message strip scrolls left to right only when its content overflows, with a static reduced-motion layout. Section labels use plain type without decorative dots.
 
 WebP versions in `src/assets/images/optimized/` keep the new photography small
 enough for mobile while retaining the original uploads. Existing `assets` names
-point to the optimized versions. The photo library, story panels, and planning
-page use the new crowd and DJ photographs.
+point to the optimized versions. Editorial sections mix older blue-lit and
+monochrome DJ photographs with selected newer crowd photos. The original outdoor
+crowd image is used on Our Story; the supplied home hero remains `homebg2.jpeg`.
+Published photo albums continue to use the photos uploaded by administrators.
 
 The Our Story page shares the responsive photo stack, adds subtle scroll reveals, and uses expandable event-format sections.
 
+Motion powers shared entrance and scroll animations through
+`src/components/reveal.component.tsx`. Public pages, account flows, and admin
+pages use short, once-only reveals for headings, photos, panels, and card groups.
+Card delays are capped at 200ms, and only opacity and vertical translation are
+animated. `LazyMotion` loads the `domAnimation` feature set; components use the
+smaller `motion/react-m` entry point. Reduced-motion preferences make reveals
+immediately visible, including before the preference hook initializes. Keyboard
+focus also reveals content immediately. Sticky stack ancestors, live QR codes,
+camera previews, and route identities remain outside animation wrappers.
+Account, authentication, and ticket screens load as separate route chunks so
+their code is downloaded only when those screens are opened. The public event
+discovery pages remain available in the initial bundle, and route components
+keep their existing identities and form state.
+
 Event cards use a compact landscape image and short summaries. Shared event collections scroll horizontally on mobile with a partial next card and native scroll snapping, then become a three- or four-column grid on larger screens.
+
+Navigation is a floating black pill with responsive outer spacing and a short,
+centered active-link underline. Shared `--nav-*` values align page clearance,
+anchor scrolling, profile menus, and sticky cards with its height. The mobile
+navigation drawer remains full screen.
 
 Light and dark themes follow the operating system until a visitor uses the
 sun/moon toggle. The preference is saved per browser; the monitor icon in
 Appearance resets it to System. Theme controls are available from navigation, the
 profile menu, and the admin header. Public and admin surfaces share semantic
 Tailwind color tokens, including black feedback panels in dark mode.
+The brand palette is orange (`#f57527`), black, white, and neutral gray. Orange
+identifies primary actions, navigation states, and selected controls in both
+themes. Small orange text uses an accessible darker shade in light mode and a
+lighter shade in dark mode. Photography retains its original colors. Light mode
+uses a pale gray canvas and white cards; dark mode uses charcoal surfaces and
+light gray text. Sections share a continuous canvas and 40–72px
+vertical spacing, without divider lines or decorative background fades. Neutral
+panels group supporting content. The compact orange strip ends the photographic
+hero, and a contained, rounded black footer anchors the page without a transition
+spacer. Event discovery and planning content have separate, clear hierarchies,
+informed by reviewing Eventbrite, Resident Advisor, and Shotgun. Status labels and icons
+communicate success, warnings, and errors without depending on color. Input
+boundaries have a separate control color, and cards retain subtle borders and
+shadows. Theme-color metadata follows the palette before and after React starts.
 Mobile event and ticket collections use compact 174–210px cards with sideways
-scrolling. Text inputs retain a subtle focus border without the outer orange ring.
+scrolling. Text inputs retain a subtle focus border without a thick outer ring.
 
 Admin route pages live in `src/pages/admin/` and use `.page.tsx` filenames.
 Their reusable components live in `src/components/admin/` and use

@@ -9,6 +9,7 @@ import { isResourceId } from "../lib/resource-id";
 import { cardSurface } from "../lib/ui-styles";
 import NotFound from "./notfound.page";
 import { eventResourceMaxAge } from "../lib/events";
+import Reveal from "../components/reveal.component";
 
 export default function EventPhotosPage() {
   const { id } = useParams();
@@ -21,14 +22,14 @@ export default function EventPhotosPage() {
       {loading && <p role="status" className="py-8 text-sm text-subtle">Opening the event photos…</p>}
       {error && <div className={`${cardSurface} rounded-2xl p-6`}><h1 className="text-xl">We couldn’t load these photos.</h1><p role="alert" className="mt-3 text-sm text-subtle">{error}</p><button type="button" onClick={reload} className="button-secondary mt-5 text-xs">Try again</button></div>}
       {event && <>
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <Reveal immediate className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="min-w-0">
             <p className="mb-3 font-display text-xs text-subtle">{event.event_type}</p>
             <h1 className="display-heading max-w-3xl">{event.title}</h1>
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs leading-6 text-subtle"><span className="inline-flex items-center gap-2"><CalendarDays size={15} aria-hidden="true" />{formatDate(event.start_date)}</span><span className="inline-flex items-center gap-2"><MapPin size={15} aria-hidden="true" />{event.location}</span></div>
           </div>
           <Link to={`/events/${event.id}`} className="button-secondary shrink-0 self-start text-xs">Event details <ArrowUpRight size={15} aria-hidden="true" /></Link>
-        </div>
+        </Reveal>
         {event.gallery_images?.length ? <EventGallery photos={event.gallery_images.map((src, index) => ({ src, alt: `${event.title} · photo ${index + 1}` }))} title="Event photos" description="Photos selected and shared by Sunsowt for this event." /> : <p className={`${cardSurface} rounded-2xl p-6 text-sm text-subtle`}>No photos have been published for this event yet.</p>}
       </>}
     </section>

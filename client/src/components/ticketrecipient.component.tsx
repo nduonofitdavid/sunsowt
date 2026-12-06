@@ -31,7 +31,7 @@ export default function TicketRecipient({ ticket, orderId, buyerEmail, onSaved }
     }
   };
   return (
-    <form onSubmit={save} className="mt-4 border-t border-line pt-4">
+    <form onSubmit={save} className="mt-5 pt-2">
       <p className="text-xs leading-6 text-subtle">Send this pass to a guest, or leave the email blank to keep it yourself. Guests can use the emailed QR code or accept the ticket into an account with the same email.</p>
       <label className="mt-3 block text-xs font-medium">Guest email <span className="font-normal text-subtle">(optional)</span>
         <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="off" className="field-input mt-2 text-sm" placeholder="guest@example.com" disabled={busy} />

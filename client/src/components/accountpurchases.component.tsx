@@ -2,17 +2,18 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatDate, formatMoney, type AccountTransaction } from "../lib/api";
 import { cardSurface } from "../lib/ui-styles";
+import Reveal from "./reveal.component";
 
 const statuses: Record<number, string> = { 1: "Pending", 2: "Unsuccessful", 3: "Paid", 4: "Refunded", 5: "Needs review" };
 
 export default function AccountPurchases({ transactions }: { transactions: AccountTransaction[] }) {
   return (
     <ul className="space-y-4" aria-label="Purchase history">
-      {transactions.map((transaction) => (
-        <li key={transaction.transaction_id} className={`${cardSurface} rounded-2xl p-5 sm:p-6`}>
+      {transactions.map((transaction, index) => (
+        <Reveal as="li" key={transaction.transaction_id} delay={Math.min(index, 3) * 0.04} className={`${cardSurface} rounded-2xl p-5 sm:p-6`}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
-              <span className={`inline-flex rounded-full px-2.5 py-1 font-display text-[10px] font-medium ${transaction.transaction_status === 3 ? "bg-green-50 text-green-900" : transaction.transaction_status === 2 ? "bg-red-50 text-red-800" : "bg-surface-muted text-subtle"}`}>{statuses[transaction.transaction_status] || "Unknown status"}</span>
+              <span className={`inline-flex rounded-full border px-2.5 py-1 font-display text-[10px] font-medium ${transaction.transaction_status === 3 ? "border-foreground bg-foreground text-canvas" : "border-line bg-surface-muted text-foreground"}`}>{statuses[transaction.transaction_status] || "Unknown status"}</span>
               <h3 className="mt-3 break-words text-lg">{transaction.event_title}</h3>
               <p className="mt-2 text-xs leading-6 text-subtle">{transaction.ticket_count} × {transaction.ticket_type} · {formatDate(transaction.created_at)}</p>
             </div>
@@ -26,7 +27,7 @@ export default function AccountPurchases({ transactions }: { transactions: Accou
           {transaction.transaction_status === 5 && (
             <Link to="/contact-us" className="mt-3 inline-flex min-h-11 items-center gap-2 font-display text-xs font-medium text-deep-primary">Contact us with this reference <ArrowUpRight size={15} aria-hidden="true" /></Link>
           )}
-        </li>
+        </Reveal>
       ))}
     </ul>
   );

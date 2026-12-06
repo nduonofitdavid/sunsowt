@@ -45,7 +45,7 @@ export default function EventBooking({ event, ended }: { event: LiveEvent; ended
     }
   };
   return (
-    <aside className={`${cardSurface} rounded-3xl p-5 sm:p-7 lg:sticky lg:top-24`}>
+    <aside className={`${cardSurface} rounded-3xl p-5 sm:p-7 lg:sticky lg:top-[calc(var(--nav-clearance)+8px)]`}>
       <h2 className="text-xl">{ended ? "Ticket sales closed" : "Tickets"}</h2>
       <p className="mt-3 text-xs leading-6 text-subtle">{ended ? "This event has ended. Explore the event photos or find your next Sunsowt night out." : !price ? "Ticket details haven’t been announced yet. Check back for availability, and browse the event photos below." : "Choose your tickets and pay securely with Paystack. One order, a separate entry pass for every guest."}</p>
       {ended ? <Link to="/events#upcoming-events" className="button-primary mt-6 w-full text-xs">Browse upcoming events <ArrowUpRight size={16} aria-hidden="true" /></Link> : price && (
@@ -62,8 +62,8 @@ export default function EventBooking({ event, ended }: { event: LiveEvent; ended
               {([
                 ["buyer", "Keep all tickets", "One purchase in your account. Assign guests whenever you’re ready."],
                 ["individual", "Send tickets to guests", "Each guest receives their own pass by email."],
-              ] as const).map(([value, label, hint]) => <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 ${delivery === value ? "border-foreground/50 bg-surface-muted" : "border-line"}`}>
-                <input type="radio" name="ticket-delivery" value={value} checked={delivery === value} onChange={() => setDelivery(value)} className="mt-1 size-4 shrink-0 accent-primary" />
+              ] as const).map(([value, label, hint]) => <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 ${delivery === value ? "border-control-line bg-surface-muted" : "border-line"}`}>
+                <input type="radio" name="ticket-delivery" value={value} checked={delivery === value} onChange={() => setDelivery(value)} className="mt-1 size-4 shrink-0 accent-deep-primary" />
                 <span className="min-w-0 text-xs font-medium">{label}<span className="mt-1 block font-normal leading-5 text-subtle">{hint}</span></span>
               </label>)}
               {delivery === "individual" && <GuestRecipients guests={guests} onChange={(index, guest) => setRecipients((previous) => ({ ...previous, [index]: guest }))} />}

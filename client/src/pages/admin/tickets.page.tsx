@@ -1,3 +1,4 @@
+import Reveal from "../../components/reveal.component";
 import { useState } from "react";
 import { ArrowUpRight, ScanLine } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -50,7 +51,7 @@ export default function TicketsPage() {
           Scan tickets
         </Link>
       </PageHeading>
-      <div className={adminPanel}>
+      <Reveal delay={0.08} className={adminPanel}>
         <SearchForm
           placeholder="Search guest, email, or reference…"
           initialValue={search}
@@ -182,7 +183,7 @@ export default function TicketsPage() {
           onChange={setOffset}
           loading={tickets.loading}
         />
-      </div>
+      </Reveal>
       {activeId && (
         <TicketDetails
           key={activeId}

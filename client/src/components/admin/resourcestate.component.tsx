@@ -35,7 +35,7 @@ export function ResourceState({
     );
   if (error)
     return (
-      <div className="flex min-h-60 flex-col items-center gap-3 px-6 py-10 text-center [&>svg]:mb-1 [&>svg]:text-[#7c8966] [&>h3]:text-lg [&>h3]:font-medium [&>p]:max-w-md [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-subtle">
+      <div className="flex min-h-60 flex-col items-center gap-3 px-6 py-10 text-center [&>svg]:mb-1 [&>svg]:text-subtle [&>h3]:text-lg [&>h3]:font-medium [&>p]:max-w-md [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-subtle">
         <RefreshCw size={25} aria-hidden="true" />
         <h3>We couldn’t load this</h3>
         <p role="alert">{error}</p>
@@ -46,7 +46,7 @@ export function ResourceState({
     );
   if (empty)
     return (
-      <div className="flex min-h-60 flex-col items-center gap-3 px-6 py-10 text-center [&>svg]:mb-1 [&>svg]:text-[#7c8966] [&>h3]:text-lg [&>h3]:font-medium [&>p]:max-w-md [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-subtle">
+      <div className="flex min-h-60 flex-col items-center gap-3 px-6 py-10 text-center [&>svg]:mb-1 [&>svg]:text-subtle [&>h3]:text-lg [&>h3]:font-medium [&>p]:max-w-md [&>p]:text-xs [&>p]:leading-relaxed [&>p]:text-subtle">
         <Inbox size={28} aria-hidden="true" />
         <h3>{emptyTitle}</h3>
         <p>{emptyMessage}</p>

@@ -5,7 +5,7 @@ import { assets } from "../assets/assets";
 const Hero = () => (
   <section
     aria-labelledby="hero-title"
-    className="relative isolate flex min-h-[min(700px,calc(100svh-80px))] flex-col justify-end overflow-hidden bg-ink text-white sm:min-h-[640px] lg:min-h-[min(820px,calc(100svh-80px))]"
+    className="relative isolate flex min-h-[min(700px,100svh)] flex-col justify-end overflow-hidden bg-ink pt-[var(--nav-clearance)] text-white [--focus-color:var(--color-primary)] sm:min-h-[640px] lg:min-h-[min(820px,100svh)]"
   >
     <picture>
       <source media="(max-width: 767px)" srcSet={assets.homeBG2Mobile} width={960} height={1280} />
@@ -29,7 +29,7 @@ const Hero = () => (
         <br />
         the dance floor.
       </h1>
-      <p className="mt-6 max-w-[350px] text-[13px] leading-7 text-white/75">
+      <p className="mt-6 max-w-[350px] text-[13px] leading-7 text-white/90">
         DJ sets, late nights, and a room full of your people. Come to a Sunsowt
         event, or let’s plan and host one together.
       </p>
@@ -45,7 +45,7 @@ const Hero = () => (
         </Link>
       </div>
     </div>
-    <div className="page-shell flex flex-wrap items-center justify-between gap-3 py-6 font-display text-xs text-white/65">
+    <div className="page-shell flex flex-wrap items-center justify-between gap-3 py-6 font-display text-xs text-white/80">
       <span>Music, nightlife & culture</span>
       <Link to="/about" className="inline-flex min-h-11 items-center gap-2 hover:text-white">Meet Sunsowt <ArrowUpRight size={14} aria-hidden="true" /></Link>
     </div>

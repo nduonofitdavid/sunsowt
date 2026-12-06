@@ -1,18 +1,19 @@
 import type { LucideIcon } from "lucide-react";
+import Reveal from "./reveal.component";
 
 const themes = {
-  dark: {
-    surface: "border-white/10 bg-ink text-cream",
-    muted: "text-white/70",
-    accent: "text-primary",
-  },
-  orange: {
+  surface: {
     surface: "border-line bg-surface text-foreground",
     muted: "text-subtle",
     accent: "text-deep-primary",
   },
-  soft: {
-    surface: "border-line bg-surface-muted text-foreground",
+  contrast: {
+    surface: "border-white/15 bg-ink text-cream",
+    muted: "text-white/75",
+    accent: "text-primary",
+  },
+  canvas: {
+    surface: "border-line bg-canvas text-foreground",
     muted: "text-subtle",
     accent: "text-deep-primary",
   },
@@ -29,7 +30,6 @@ export interface StoryPanelProps {
   image: string;
   imageAlt: string;
   tone: keyof typeof themes;
-  reveal?: boolean;
 }
 
 const StoryPanel = ({
@@ -43,15 +43,14 @@ const StoryPanel = ({
   image,
   imageAlt,
   tone,
-  reveal = false,
 }: StoryPanelProps) => {
   const theme = themes[tone];
 
   return (
     <article
-      className={`group relative grid overflow-hidden rounded-2xl border shadow-[0_10px_32px_-24px_rgba(0,0,0,.45)] sm:min-h-72 sm:grid-cols-2 lg:min-h-[460px] lg:rounded-3xl ${theme.surface}`}
+      className={`group relative grid overflow-hidden rounded-2xl border shadow-card sm:min-h-72 sm:grid-cols-2 lg:min-h-[460px] lg:rounded-3xl ${theme.surface}`}
     >
-      <div className="relative overflow-hidden sm:order-2">
+      <Reveal className="relative overflow-hidden sm:order-2">
         <img
           src={image}
           alt={imageAlt}
@@ -60,9 +59,9 @@ const StoryPanel = ({
           height={1080}
           className="h-40 w-full object-cover object-[center_42%] transition-transform duration-700 motion-safe:group-hover:scale-[1.03] min-[400px]:h-44 sm:absolute sm:inset-0 sm:h-full"
         />
-      </div>
-      <div
-        data-reveal={reveal ? "" : undefined}
+      </Reveal>
+      <Reveal
+        delay={0.08}
         className="flex min-w-0 flex-col justify-between p-5 sm:order-1 sm:p-6 lg:p-10 xl:p-12"
       >
         <div className="flex items-center justify-between gap-4">
@@ -95,7 +94,7 @@ const StoryPanel = ({
         >
           {caption}
         </p>
-      </div>
+      </Reveal>
     </article>
   );
 };

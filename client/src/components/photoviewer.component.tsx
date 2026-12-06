@@ -24,7 +24,7 @@ export default function PhotoViewer({ photos, index, onChange, onClose }: {
     <dialog ref={dialog} aria-label="Event photos" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) close(); }} onKeyDown={(event) => {
       if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
       if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
-    }} className="fixed m-auto h-[min(90dvh,900px)] max-h-none w-[min(1100px,calc(100vw-24px))] max-w-none overflow-hidden rounded-2xl border border-white/20 bg-black p-0 text-white backdrop:bg-black/85">
+    }} className="fixed m-auto h-[min(90dvh,900px)] max-h-none w-[min(1100px,calc(100vw-24px))] max-w-none overflow-hidden rounded-2xl border border-white/20 bg-black p-0 text-white [--focus-color:var(--color-primary)] backdrop:bg-black/85">
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <p aria-live="polite" className="font-display text-xs text-white/75">Photo {index + 1} of {photos.length}</p>
