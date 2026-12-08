@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { LiveEvent } from "../lib/api";
 import { eventResourceMaxAge, toPastEventCard } from "../lib/events";
 import EventCollection from "./eventcollection.component";
+import EventPagination from "./eventpagination.component";
 import Reveal from "./reveal.component";
 
 export default function PastEvents({ compact = false }: { compact?: boolean }) {
@@ -41,13 +42,7 @@ export default function PastEvents({ compact = false }: { compact?: boolean }) {
         ) : (
           <EventCollection events={events} label="Past Sunsowt events" updatedAt={updatedAt} scope={scope} revision={revision} />
         )}
-        {!compact && (page > 0 || (data?.length || 0) > pageSize) && (
-          <nav className="mt-7 flex flex-wrap items-center justify-between gap-3" aria-label="Past events pages">
-            <button type="button" disabled={loading || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="button-secondary gap-2 text-xs disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft size={15} aria-hidden="true" /> Previous</button>
-            <span className="text-xs text-subtle" aria-live="polite">Page {page + 1}</span>
-            <button type="button" disabled={loading || (data?.length || 0) <= pageSize} onClick={() => setPage((value) => value + 1)} className="button-secondary gap-2 text-xs disabled:cursor-not-allowed disabled:opacity-40">Next <ArrowRight size={15} aria-hidden="true" /></button>
-          </nav>
-        )}
+        {!compact && <EventPagination label="Past events pages" page={page} hasNext={(data?.length || 0) > pageSize} loading={loading} onPageChange={setPage} />}
       </div>
     </section>
   );

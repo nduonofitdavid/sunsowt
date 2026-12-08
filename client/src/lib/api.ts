@@ -1,4 +1,5 @@
 import { clearResourceCache } from "./resource-cache";
+import { isPublicEventRead } from "./public-events";
 
 const configuredBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const apiBase = (configuredBase || "/api/v1").replace(/\/$/, "");
@@ -38,7 +39,11 @@ export class ApiError extends Error {
 
 async function apiResponse(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
-  const requestToken = token;
+  const method = (init.method || "GET").toUpperCase();
+  // Published events are public. Avoid an unnecessary Authorization preflight
+  // when the catalogue is served from a separate API origin.
+  const publicEventRead = isPublicEventRead(path, method);
+  const requestToken = publicEventRead ? null : token;
   const requestRevision = sessionRevision;
   if (requestToken) headers.set("Authorization", `Bearer ${requestToken}`);
   let response: Response;
@@ -84,7 +89,7 @@ async function apiResponse(path: string, init: RequestInit = {}) {
     throw new ApiError(message, response.status);
   }
   const changesSession = path === "/auth/login/access-token" || path === "/auth/logout";
-  if (!changesSession && !["GET", "HEAD"].includes((init.method || "GET").toUpperCase())) clearResourceCache();
+  if (!changesSession && !["GET", "HEAD"].includes(method)) clearResourceCache();
   return response;
 }
 
@@ -117,17 +122,17 @@ export function jsonBody(body: unknown): RequestInit {
 
 export const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Please try again.";
-export const formatMoney = (amount: number) =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
-  }).format(amount);
-export const formatDate = (date: string) =>
-  new Intl.DateTimeFormat("en-NG", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(date));
+const moneyFormatter = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  maximumFractionDigits: 0,
+});
+const dateFormatter = new Intl.DateTimeFormat("en-NG", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+export const formatMoney = (amount: number) => moneyFormatter.format(amount);
+export const formatDate = (date: string) => dateFormatter.format(new Date(date));
 
 export interface AccountUser {
   id: string;

@@ -1,11 +1,13 @@
 import Reveal from "../../components/reveal.component";
 import { useState } from "react";
-import { ArrowUpRight, ScanLine } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ScanLine } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApiResource } from "../../hooks/useApiResource";
 import { adminQuery } from "../../lib/admin-api";
-import type { AdminEvent, AdminTicket } from "../../lib/admin-api";
-import { adminInput, adminButton, adminPanel, adminTable, adminTableWrap, adminTextLink, } from "../../lib/admin-styles";
+import type { AdminTicket } from "../../lib/admin-api";
+import { adminInput, adminButton, adminSecondaryButton, adminPanel, adminTable, adminTableWrap, adminTextLink, } from "../../lib/admin-styles";
+import EventPicker from "../../components/admin/eventpicker.component";
+import type { EventOption } from "../../components/admin/eventpicker.component";
 import TicketDetails from "../../components/admin/ticketdetails.component";
 import { PageHeading, Pagination, ResourceState, SearchForm, StatusBadge, } from "../../components/admin";
 
@@ -21,7 +23,8 @@ export default function TicketsPage() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("search") || "");
   const [status, setStatus] = useState("");
-  const [eventId, setEventId] = useState("");
+  const [eventFilter, setEventFilter] = useState<EventOption | null>(null);
+  const [pickingEvent, setPickingEvent] = useState(false);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const activeId = selected || params.get("ticket");
@@ -29,12 +32,11 @@ export default function TicketsPage() {
     adminQuery("operations/tickets", {
       search,
       status,
-      event_id: eventId,
+      event_id: eventFilter?.id,
       offset,
       limit: pageSize,
     }),
   );
-  const events = useApiResource<AdminEvent[]>("/admin/events?limit=100");
   const close = () => {
     setSelected(null);
     if (params.has("ticket")) setParams({}, { replace: true });
@@ -60,25 +62,9 @@ export default function TicketsPage() {
             setOffset(0);
           }}
         >
-          <label className="sr-only" htmlFor="ticket-event-filter">
-            Filter event
-          </label>
-          <select
-            className={adminInput}
-            id="ticket-event-filter"
-            value={eventId}
-            onChange={(event) => {
-              setEventId(event.target.value);
-              setOffset(0);
-            }}
-          >
-            <option value="">All events</option>
-            {events.data?.map((event) => (
-              <option value={event.id} key={event.id}>
-                {event.title}
-              </option>
-            ))}
-          </select>
+          <button type="button" className={`${adminSecondaryButton} max-w-full md:max-w-64`} aria-label={`Filter by event: ${eventFilter?.title || "All events"}`} aria-haspopup="dialog" onClick={() => setPickingEvent(true)}>
+            <span className="truncate">{eventFilter?.title || "All events"}</span><ChevronDown size={15} className="shrink-0" aria-hidden="true" />
+          </button>
           <label className="sr-only" htmlFor="ticket-status-filter">
             Ticket status
           </label>
@@ -105,7 +91,7 @@ export default function TicketsPage() {
           empty={!tickets.data?.tickets.length}
           emptyTitle="No tickets found"
           emptyMessage={
-            search || eventId || status
+            search || eventFilter || status
               ? "Try another guest, event, or status."
               : "Tickets appear here when a guest’s payment is confirmed."
           }
@@ -184,6 +170,7 @@ export default function TicketsPage() {
           loading={tickets.loading}
         />
       </Reveal>
+      {pickingEvent && <EventPicker selected={eventFilter} onChange={(event) => { setEventFilter(event); setOffset(0); }} onClose={() => setPickingEvent(false)} />}
       {activeId && (
         <TicketDetails
           key={activeId}

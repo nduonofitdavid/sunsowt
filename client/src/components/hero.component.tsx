@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { assets } from "../assets/assets";
+import homeBG2 from "../assets/images/optimized/homebg2-wide.webp";
+import homeBG2Mobile from "../assets/images/optimized/homebg2-mobile.webp";
 
 const Hero = () => (
   <section
@@ -8,9 +9,9 @@ const Hero = () => (
     className="relative isolate flex min-h-[min(700px,100svh)] flex-col justify-end overflow-hidden bg-ink pt-[var(--nav-clearance)] text-white [--focus-color:var(--color-primary)] sm:min-h-[640px] lg:min-h-[min(820px,100svh)]"
   >
     <picture>
-      <source media="(max-width: 767px)" srcSet={assets.homeBG2Mobile} width={960} height={1280} />
+      <source media="(max-width: 767px)" srcSet={homeBG2Mobile} width={960} height={1280} />
       <img
-        src={assets.homeBG2}
+        src={homeBG2}
         alt="The dance floor at a Sunsowt night, filled with people beneath red stage lights"
         fetchPriority="high"
         width={2200}

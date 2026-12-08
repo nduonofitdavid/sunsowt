@@ -2,6 +2,8 @@
 
 The frontend for Sunsowt Entertainment, an entertainment company that creates and hosts its own events and plans and hosts events for individuals and brands, with music, nightlife, and culture at its heart. Built with React, TypeScript, Vite, and Tailwind CSS.
 
+See the [frontend performance audit](docs/frontend-performance-audit.md) for the data-flow review, changes, request comparisons, full source index, and remaining uncertainties.
+
 ## Development
 
 Use Node.js 24 LTS, matching `package.json` and `.nvmrc`.

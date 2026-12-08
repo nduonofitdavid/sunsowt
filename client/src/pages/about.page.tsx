@@ -1,6 +1,9 @@
 import { ArrowUpRight, AudioLines, Building2, ChevronDown, Lightbulb, Megaphone, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { assets } from "../assets/assets";
+import ladydj from "../assets/images/ladydj.jpeg";
+import ladyRaisingHandsInBack from "../assets/images/optimized/ladyraisinghandsinback.webp";
+import rednightdance from "../assets/images/rednightdance.jpeg";
+import waleTurnTable from "../assets/images/waleturntable.jpeg";
 import ScrollStack from "../components/scrollstack.component";
 import StoryPanel, { type StoryPanelProps } from "../components/storypanel.component";
 import Reveal from "../components/reveal.component";
@@ -16,7 +19,7 @@ const chapters: StoryPanelProps[] = [
       "DJ sets that keep the dance floor moving, from first track to last.",
     caption: "Good music brings the room together.",
     icon: AudioLines,
-    image: assets.waleTurnTable,
+    image: waleTurnTable,
     imageAlt: "A black and white portrait of a DJ at the decks during a Sunsowt set",
     tone: "surface",
   },
@@ -30,7 +33,7 @@ const chapters: StoryPanelProps[] = [
       "Good music, familiar faces, and new people to share the night with.",
     caption: "A community, one night at a time.",
     icon: Users,
-    image: assets.rednightdance,
+    image: rednightdance,
     imageAlt: "Guests sharing the dance floor at a Sunsowt night",
     tone: "contrast",
   },
@@ -44,7 +47,7 @@ const chapters: StoryPanelProps[] = [
       "The lights, the space, and the details that bring the night to life.",
     caption: "Every detail, in service of the feeling.",
     icon: Lightbulb,
-    image: assets.ladyRaisingHandsInBack,
+    image: ladyRaisingHandsInBack,
     imageAlt: "Guests raising their hands in a warmly lit Sunsowt venue",
     tone: "canvas",
   },
@@ -97,7 +100,7 @@ const About = () => (
         className="gallery-tile relative mt-7 overflow-hidden rounded-2xl bg-ink sm:mt-10 lg:rounded-3xl"
       >
         <img
-          src={assets.ladydj}
+          src={ladydj}
           alt="An outdoor crowd raising their hands towards a brightly lit stage"
           width={2200}
           height={1468}

@@ -1,19 +1,20 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ArrowUpRight, CalendarDays, ChevronRight, LayoutDashboard, LogOut, Mail, ReceiptText, ScanLine, Ticket, Users, } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, } from "react-router-dom";
-import { assets } from "../../assets/assets";
+import sunWhiteScale from "../../assets/icons/sunscale1.svg";
 import { useAuth } from "../../hooks/useAuth";
 import { errorMessage } from "../../lib/api";
 import ProfileAvatar from "../../components/profileavatar.component";
 import { ThemePicker } from "../../components/themepicker.component";
-import OverviewPage from "./overview.page";
-import EventsPage from "./events.page";
-import TicketsPage from "./tickets.page";
-import ScannerPage from "./scanner.page";
-import TransactionsPage from "./transactions.page";
-import CustomersPage from "./customers.page";
-import EmailsPage from "./emails.page";
 import NotFound from "../notfound.page";
+
+const OverviewPage = lazy(() => import("./overview.page"));
+const EventsPage = lazy(() => import("./events.page"));
+const TicketsPage = lazy(() => import("./tickets.page"));
+const ScannerPage = lazy(() => import("./scanner.page"));
+const TransactionsPage = lazy(() => import("./transactions.page"));
+const CustomersPage = lazy(() => import("./customers.page"));
+const EmailsPage = lazy(() => import("./emails.page"));
 
 const navigation = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -60,7 +61,7 @@ export default function AdminDashboard() {
           aria-label="Sunsowt admin overview"
         >
           <img
-            src={assets.sunWhiteScale}
+            src={sunWhiteScale}
             alt="Sunsowt"
             width={140}
             height={30}
@@ -173,16 +174,18 @@ export default function AdminDashboard() {
           className="mx-auto flex w-full max-w-390 flex-1 flex-col gap-4.5 px-4 pt-6 pb-9 outline-none sm:gap-6 sm:px-6 sm:pt-7 sm:pb-12 min-[960px]:pt-8 xl:px-[clamp(24px,3.5vw,54px)]"
           tabIndex={-1}
         >
-          <Routes>
-            <Route index element={<OverviewPage />} />
-            <Route path="events" element={<EventsPage />} />
-            <Route path="tickets" element={<TicketsPage />} />
-            <Route path="scan" element={<ScannerPage />} />
-            <Route path="transactions" element={<TransactionsPage />} />
-            <Route path="customers" element={<CustomersPage />} />
-            <Route path="emails" element={<EmailsPage />} />
-            <Route path="*" element={<NotFound title="This workspace page isn’t available." message="Check the address, or return to your dashboard to manage events, tickets, and customers." backTo="/admin" backLabel="Back to dashboard" embedded />} />
-          </Routes>
+          <Suspense fallback={<p role="status" className="py-6 text-xs text-subtle">Opening workspace…</p>}>
+            <Routes>
+              <Route index element={<OverviewPage />} />
+              <Route path="events" element={<EventsPage />} />
+              <Route path="tickets" element={<TicketsPage />} />
+              <Route path="scan" element={<ScannerPage />} />
+              <Route path="transactions" element={<TransactionsPage />} />
+              <Route path="customers" element={<CustomersPage />} />
+              <Route path="emails" element={<EmailsPage />} />
+              <Route path="*" element={<NotFound title="This workspace page isn’t available." message="Check the address, or return to your dashboard to manage events, tickets, and customers." backTo="/admin" backLabel="Back to dashboard" embedded />} />
+            </Routes>
+          </Suspense>
         </main>
         <footer className="flex items-center justify-between gap-3.5 bg-canvas px-4 py-5 text-[9px] text-subtle sm:px-6 xl:px-[clamp(24px,3.5vw,54px)]">
           <span>Sunsowt Entertainment</span>

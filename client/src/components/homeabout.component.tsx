@@ -1,6 +1,7 @@
 import { ArrowUpRight, AudioLines, MoveUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { assets } from "../assets/assets";
+import allrejoycing from "../assets/images/optimized/allrejoycing.webp";
+import ladydj from "../assets/images/ladydj.jpeg";
 import ScrollStack from "./scrollstack.component";
 import StoryPanel, { type StoryPanelProps } from "./storypanel.component";
 import Reveal from "./reveal.component";
@@ -16,7 +17,7 @@ const stories: StoryPanelProps[] = [
       "The DJs, the sound, and the tracks that keep the dance floor moving.",
     caption: "Good music brings us together.",
     icon: AudioLines,
-    image: assets.ladydj,
+    image: ladydj,
     imageAlt: "A DJ in a white cap playing a Sunsowt set with guests beside the decks",
     tone: "surface",
   },
@@ -30,7 +31,7 @@ const stories: StoryPanelProps[] = [
       "A shared favourite song. New faces that feel like your people.",
     caption: "A community, one night at a time.",
     icon: MoveUpRight,
-    image: assets.allrejoycing,
+    image: allrejoycing,
     imageAlt: "A crowd raising their hands on the Sunsowt dance floor",
     tone: "contrast",
   },

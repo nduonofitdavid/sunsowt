@@ -1,3 +1,5 @@
+import { isPublicEventRead } from "./public-events";
+
 export interface ResourceSnapshot<T> { data: T; updatedAt: number; revision: number }
 
 const resources = new Map<string, ResourceSnapshot<unknown>>();
@@ -14,7 +16,7 @@ export function clearResourceCache(resetSession = false) {
   for (const [path, snapshot] of resources) {
     // Published event data is identical for every account. Keep it available
     // when checkout sends a visitor through sign-in, without keeping private data.
-    if (resetSession && path.startsWith("/events/")) resources.set(path, { ...snapshot, revision: generation });
+    if (resetSession && isPublicEventRead(path)) resources.set(path, { ...snapshot, revision: generation });
     else resources.delete(path);
   }
   requests.clear();

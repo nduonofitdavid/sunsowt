@@ -1,6 +1,6 @@
 import { ArrowUpRight, AudioLines, CalendarDays, Handshake, MessageCircle } from "lucide-react";
 import ContactForm from "../components/contactform.component";
-import { assets } from "../assets/assets";
+import london from "../assets/images/london.jpeg";
 import { cardSurface } from "../lib/ui-styles";
 import Reveal from "../components/reveal.component";
 
@@ -25,7 +25,7 @@ const Contact = () => (
       <div className="flex min-w-0 flex-col gap-6">
         <Reveal as="figure" className="relative overflow-hidden rounded-3xl bg-ink">
           <img
-            src={assets.london}
+            src={london}
             alt="A performer at the microphone during an event"
             width={853}
             height={1280}

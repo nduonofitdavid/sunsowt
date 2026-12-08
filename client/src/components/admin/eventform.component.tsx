@@ -133,6 +133,7 @@ export default function EventForm({
           }} onError={setError} />
           <EventGallery images={gallery} onChange={setGallery} onError={setError} />
           <EventPrices prices={prices} ticketTypes={ticketTypes} onChange={setPrices} />
+          {!ticketTypes.length && <Feedback error="Create a ticket type in Categories before adding ticket prices. Close this form to set one up." />}
           <div className="flex flex-col gap-5 [&>label]:flex [&>label]:items-start [&>label]:gap-3 [&_input]:mt-1 [&_input]:size-4 [&_input]:shrink-0 [&_input]:accent-deep-primary [&_strong]:block [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:leading-relaxed [&_small]:text-subtle">
             <label>
               <input
