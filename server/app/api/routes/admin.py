@@ -34,6 +34,7 @@ from app.model import (
   Event,
   EventGalleryIn,
   EventInPayload,
+  EventOptionsPage,
   EventRecord,
   EventResponseAdmin,
   EventType,
@@ -162,6 +163,26 @@ def get_events_admin(
     query = query.where(EventType.name.icontains(event_type.strip(), autoescape=True))
 
   return [event_payload(*row) for row in session.exec(query.offset(offset).limit(limit)).all()]
+
+
+@router.get("/events/options", response_model=EventOptionsPage)
+def get_event_options(
+  session: SessionDep,
+  search: str | None = Query(default=None, max_length=256),
+  offset: int = Query(default=0, ge=0),
+  limit: int = Query(default=20, ge=1, le=50),
+):
+  """Search lightweight event labels, including disabled events used by past tickets."""
+  query = select(Event.id, Event.title).order_by(Event.start_date.desc(), Event.id)
+  if search and search.strip():
+    query = query.where(Event.title.icontains(search.strip(), autoescape=True))
+  rows = session.exec(query.offset(offset).limit(limit + 1)).all()
+  return {
+    "events": [{"id": row.id, "title": row.title} for row in rows[:limit]],
+    "offset": offset,
+    "limit": limit,
+    "has_more": len(rows) > limit,
+  }
 
 
 @router.get("/events/ticket-types", response_model=list[TicketType])

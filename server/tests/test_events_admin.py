@@ -122,9 +122,60 @@ def test_event_search_treats_wildcards_as_text(client, seed_event):
 
 
 def test_all_admin_routes_require_admin(client, user_headers):
-  for route in ("users", "events", "tickets", "transactions", "events/event-types"):
+  for route in (
+    "users",
+    "events",
+    "tickets",
+    "transactions",
+    "events/event-types",
+    "events/options",
+  ):
     assert client.get(f"/api/v1/admin/{route}").status_code == 401
     assert client.get(f"/api/v1/admin/{route}", headers=user_headers).status_code == 403
+
+
+def test_event_options_are_lightweight_and_reach_beyond_first_100(
+  client, session, seed_event, admin_headers
+):
+  events = [
+    Event(
+      **seed_event.model_dump(exclude={"id", "title", "start_date", "is_active"}),
+      title=f"Archived night {index:03}",
+      start_date=seed_event.start_date - timedelta(minutes=index),
+      is_active=False,
+    )
+    for index in range(101)
+  ]
+  session.add_all(events)
+  session.commit()
+  response = client.get(
+    "/api/v1/admin/events/options", params={"search": "Archived night"}, headers=admin_headers
+  )
+  assert response.status_code == 200
+  page = response.json()
+  assert page["has_more"] is True
+  assert len(page["events"]) == 20
+  assert set(page["events"][0]) == {"id", "title"}
+  last = client.get(
+    "/api/v1/admin/events/options",
+    params={"search": "Archived night", "offset": 100},
+    headers=admin_headers,
+  ).json()
+  assert last["events"] == [{"id": str(events[-1].id), "title": events[-1].title}]
+  assert last["has_more"] is False
+  assert (
+    client.get(
+      "/api/v1/admin/events/options", params={"search": "%"}, headers=admin_headers
+    ).json()["events"]
+    == []
+  )
+
+
+@pytest.mark.parametrize("query", ["offset=-1", "limit=0", "limit=51", "search=" + "x" * 257])
+def test_event_option_queries_are_bounded(client, admin_headers, query):
+  assert (
+    client.get(f"/api/v1/admin/events/options?{query}", headers=admin_headers).status_code == 422
+  )
 
 
 def test_admin_user_false_filters_and_privacy(client, admin_headers, user):

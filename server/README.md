@@ -238,6 +238,14 @@ assuming middleware is the sole cause.
 
 Sign in with an active administrator account and open `/admin` on the frontend. Normal users cannot access administrator endpoints. The dashboard provides overview totals and recent activity, event creation/editing/pricing, ticket admission and revoke/reissue actions, transaction reports, account disable/restore, and outbox delivery/retry controls. Event disabling retains all history. Notification lists expose delivery metadata without private template context, reset tokens, or provider response bodies.
 
+`GET /api/v1/admin/events/options` supplies the ticket filter with event IDs/titles,
+including disabled events. It accepts `search` (up to 256 characters), nonnegative
+`offset`, and `limit` (default 20, maximum 50), returning `events`, `offset`,
+`limit`, and `has_more`. Admin authorization and rate limiting remain enforced.
+Deploy this endpoint before or alongside the frontend's searchable event picker;
+no database migration is required. See the [frontend performance audit](../client/docs/frontend-performance-audit.md)
+for verification results, security decisions, and remaining deployment checks.
+
 When `ADMIN_USER` is configured, startup grants administrator access to that
 email's existing account as well as newly created bootstrap accounts. Existing
 passwords, profile details, and disabled status are preserved. Restart the backend

@@ -458,6 +458,18 @@ class EventResponseAdmin(EventResponse):
   ticket_count: int
 
 
+class EventOption(BaseModel):
+  id: uuid.UUID
+  title: str
+
+
+class EventOptionsPage(BaseModel):
+  events: list[EventOption]
+  offset: int
+  limit: int
+  has_more: bool
+
+
 class EventTypeIn(SQLModel):
   name: str = Field(min_length=1, max_length=20)
   _name = field_validator("name")(clean_name)
