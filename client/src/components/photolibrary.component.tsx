@@ -1,16 +1,19 @@
 import { useId, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Images } from "lucide-react";
+import { ArrowUpRight, Images } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
+import { useNearViewport } from "../hooks/useNearViewport";
 import type { LiveEvent } from "../lib/api";
 import { eventResourceMaxAge, toPhotoLibraryCard } from "../lib/events";
 import { cardSurface } from "../lib/ui-styles";
 import EventCollection from "./eventcollection.component";
+import EventPagination from "./eventpagination.component";
 import PhotoLibraryFilters from "./photolibraryfilters.component";
 import Reveal from "./reveal.component";
 
 export default function PhotoLibrary({ compact = false }: { compact?: boolean }) {
   const id = useId();
+  const { ref, near } = useNearViewport();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -19,14 +22,14 @@ export default function PhotoLibrary({ compact = false }: { compact?: boolean })
   const params = new URLSearchParams({ limit: String(compact ? pageSize : pageSize + 1), offset: String(page * pageSize) });
   if (search) params.set("title", search);
   if (category) params.set("event_type", category);
-  const { data, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>(`/events/library?${params}`, { maxAge: eventResourceMaxAge });
-  const categories = useApiResource<string[]>(compact ? null : "/events/library/categories", { maxAge: eventResourceMaxAge });
+  const { data, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>(near ? `/events/library?${params}` : null, { maxAge: eventResourceMaxAge });
+  const categories = useApiResource<string[]>(near && !compact ? "/events/library/categories" : null, { maxAge: eventResourceMaxAge });
   const events = (data || []).slice(0, pageSize).map(toPhotoLibraryCard);
   const filtered = Boolean(search || category);
   const clearFilters = () => { setQuery(""); setSearch(""); setCategory(""); setPage(0); };
 
   return (
-    <section id={compact ? "home-photo-library" : "photo-library"} className="bg-canvas" aria-labelledby={id} aria-busy={loading}>
+    <section ref={ref} id={compact ? "home-photo-library" : "photo-library"} className="bg-canvas" aria-labelledby={id} aria-busy={!near || loading}>
       <div className="page-shell py-10 sm:py-12">
         <Reveal className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -36,7 +39,8 @@ export default function PhotoLibrary({ compact = false }: { compact?: boolean })
           {compact && <Link to="/events#photo-library" className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start font-display text-xs text-deep-primary hover:underline hover:underline-offset-4">All event photos <ArrowUpRight size={16} aria-hidden="true" /></Link>}
         </Reveal>
         {!compact && <PhotoLibraryFilters categories={categories.data || []} category={category} query={query} onQueryChange={setQuery} filtered={filtered} onSearch={(value) => { setSearch(value); setPage(0); }} onCategoryChange={(value) => { setCategory(value); setPage(0); }} onReset={clearFilters} />}
-        {loading ? (
+        {!compact && categories.error && <p role="alert" className="mb-5 text-xs leading-6 text-subtle">Photo categories couldn’t load. <button type="button" onClick={categories.reload} className="min-h-11 font-display underline underline-offset-4">Retry categories</button></p>}
+        {!near || loading ? (
           <p role="status" className="py-8 text-sm text-subtle">Loading event photos…</p>
         ) : error ? (
           <div className={`${cardSurface} rounded-2xl p-6`}><h3 className="text-lg">Photos couldn’t be loaded.</h3><p role="alert" className="mt-3 text-xs leading-6 text-subtle">{error}</p><button type="button" onClick={reload} className="button-secondary mt-5 text-xs">Try again</button></div>
@@ -50,11 +54,7 @@ export default function PhotoLibrary({ compact = false }: { compact?: boolean })
             {filtered ? <button type="button" onClick={clearFilters} className="button-secondary mt-5 text-xs">Clear filters</button> : page === 0 && <Link to="/events#upcoming-events" className="button-secondary mt-5 text-xs">Explore events <ArrowUpRight size={15} aria-hidden="true" /></Link>}
           </div>
         )}
-        {!compact && (page > 0 || (data?.length || 0) > pageSize) && <nav className="mt-7 flex flex-wrap items-center justify-between gap-3" aria-label="Photo library pages">
-          <button type="button" disabled={loading || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} className="button-secondary text-xs disabled:opacity-40"><ArrowLeft size={15} aria-hidden="true" /> Previous</button>
-          <span className="text-xs text-subtle" aria-live="polite">Page {page + 1}</span>
-          <button type="button" disabled={loading || (data?.length || 0) <= pageSize} onClick={() => setPage((value) => value + 1)} className="button-secondary text-xs disabled:opacity-40">Next <ArrowRight size={15} aria-hidden="true" /></button>
-        </nav>}
+        {!compact && <EventPagination label="Photo library pages" page={page} hasNext={(data?.length || 0) > pageSize} loading={loading} onPageChange={setPage} />}
       </div>
     </section>
   );

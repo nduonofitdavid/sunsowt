@@ -7,6 +7,7 @@ import { cardSurface } from "../lib/ui-styles";
 import AccountPurchases from "./accountpurchases.component";
 import AccountTicketCard from "./accountticketcard.component";
 import Reveal from "./reveal.component";
+import ResourceRefresh from "./resourcerefresh.component";
 
 interface TransactionPage { count: number; transactions: AccountTransaction[] }
 const pageSize = 12;
@@ -14,7 +15,7 @@ const pageSize = 12;
 export default function AccountActivity({ section, page, onPageChange }: { section: "tickets" | "transactions"; page: number; onPageChange: (page: number) => void }) {
   const offset = (page - 1) * pageSize;
   const resource = section === "tickets" ? "orders" : "transactions";
-  const { data, loading, error, reload } = useApiResource<TicketOrderPage | TransactionPage>(`/users/my-${resource}?offset=${offset}&limit=${pageSize}`);
+  const { data, loading, error, reload } = useApiResource<TicketOrderPage | TransactionPage>(`/users/my-${resource}?offset=${offset}&limit=${pageSize}`, { maxAge: 30_000 });
   const orders = data && "orders" in data ? data.orders : [];
   const transactions = data && "transactions" in data ? data.transactions : [];
   const empty = data && !orders.length && !transactions.length;
@@ -26,7 +27,10 @@ export default function AccountActivity({ section, page, onPageChange }: { secti
           <h2 className="text-xl tracking-tight">{section === "tickets" ? "My tickets" : "Purchase history"}</h2>
           <p className="mt-2 text-xs leading-6 text-subtle">{section === "tickets" ? "One card per purchase. Open it to manage your guests and individual passes." : "Every purchase, payment, and reference in one place."}</p>
         </div>
-        <Link to="/events" className="inline-flex min-h-11 items-center gap-2 font-display text-xs font-semibold text-deep-primary">Explore events <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <ResourceRefresh loading={loading} onRefresh={reload} label={`Refresh ${section === "tickets" ? "ticket purchases" : "purchase history"}`} />
+          <Link to="/events" className="inline-flex min-h-11 items-center gap-2 font-display text-xs font-semibold text-deep-primary">Explore events <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        </div>
       </Reveal>
       {loading && <p className={`${cardSurface} rounded-2xl p-7 text-sm text-subtle`} role="status">Loading your {section === "tickets" ? "tickets" : "purchases"}…</p>}
       {error && (

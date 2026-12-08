@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowUpRight, CalendarDays, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
@@ -7,9 +8,14 @@ import { cardSurface, interactiveCardSurface } from "../lib/ui-styles";
 import { eventResourceMaxAge } from "../lib/events";
 import { rememberResource } from "../lib/resource-cache";
 import Reveal from "./reveal.component";
+import EventPagination from "./eventpagination.component";
+
+const pageSize = 12;
 
 export default function UpcomingEvents() {
-  const { data: events, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>("/events/", { maxAge: eventResourceMaxAge });
+  const [page, setPage] = useState(0);
+  const { data, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>(`/events/?limit=${pageSize + 1}&offset=${page * pageSize}`, { maxAge: eventResourceMaxAge });
+  const events = data?.slice(0, pageSize);
   return (
     <section
       id="upcoming-events"
@@ -47,10 +53,9 @@ export default function UpcomingEvents() {
             <Ticket size={22} strokeWidth={1.5} aria-hidden="true" />
           </span>
           <div>
-            <h3 className="text-lg">No upcoming events listed yet.</h3>
+            <h3 className="text-lg">{page > 0 ? "You’ve reached the end." : "No upcoming events listed yet."}</h3>
             <p className="muted mt-2 max-w-2xl text-[13px]">
-              New dates and ticket availability will appear here. In the
-              meantime, explore highlights from our previous events below.
+              {page > 0 ? "Return to the previous page to keep browsing." : "New dates and ticket availability will appear here. In the meantime, explore highlights from our previous events below."}
             </p>
           </div>
         </div>
@@ -69,6 +74,7 @@ export default function UpcomingEvents() {
                     src={event.image_path}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 motion-safe:group-hover:scale-105"
                   />
                   <span className="absolute top-2.5 left-2.5 rounded-full bg-black/70 px-2.5 py-1 font-display text-[10px] text-white">
@@ -105,6 +111,7 @@ export default function UpcomingEvents() {
           ))}
         </ul>
       )}
+      <EventPagination label="Upcoming events pages" page={page} hasNext={(data?.length || 0) > pageSize} loading={loading} onPageChange={setPage} />
     </section>
   );
 }

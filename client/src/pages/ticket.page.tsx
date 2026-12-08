@@ -10,6 +10,7 @@ import { usePageTitle } from "../hooks/usePageTitle";
 import { isResourceId } from "../lib/resource-id";
 import NotFound from "./notfound.page";
 import Reveal from "../components/reveal.component";
+import ResourceRefresh from "../components/resourcerefresh.component";
 
 function TicketDetails({ id }: { id: string }) {
   const {data: ticket, loading, error, errorStatus, reload, scope} = useApiResource<AccountTicket>(`/users/my-tickets/${encodeURIComponent(id)}`, { maxAge: 15_000 });
@@ -24,6 +25,10 @@ function TicketDetails({ id }: { id: string }) {
   const qrKey = `${scope}:${ticketId}:${ticketStatus}:${qrAttempt}`;
   const image = qr.key === qrKey ? qr.image : "";
   const qrError = qr.key === qrKey ? qr.error : "";
+  const refreshTicket = () => {
+    reload();
+    setQrAttempt((value) => value + 1);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,13 +75,16 @@ function TicketDetails({ id }: { id: string }) {
   if (errorStatus === 404) return <NotFound title="We couldn’t find this ticket." message="This ticket isn’t available in your account. Open My tickets to see your purchases and available tickets." backTo="/account" backLabel="My tickets" />;
   return (
     <section className="page-shell section-space">
-      <Link
-        to={ticket ? `/account/orders/${ticket.transaction_id}` : "/account"}
-        className="mb-8 inline-flex min-h-11 items-center gap-2 font-display text-sm text-subtle"
-      >
-        <ArrowLeft size={17} aria-hidden="true" />
-        {ticket ? "All tickets in this purchase" : "My tickets"}
-      </Link>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to={ticket ? `/account/orders/${ticket.transaction_id}` : "/account"}
+          className="inline-flex min-h-11 items-center gap-2 font-display text-sm text-subtle"
+        >
+          <ArrowLeft size={17} aria-hidden="true" />
+          {ticket ? "All tickets in this purchase" : "My tickets"}
+        </Link>
+        <ResourceRefresh loading={loading} onRefresh={refreshTicket} label="Refresh ticket details and QR code" />
+      </div>
       {loading && (
         <p role="status" className="muted py-10 text-sm">
           Opening your ticket…
@@ -223,7 +231,7 @@ function TicketDetails({ id }: { id: string }) {
                     </p>
                     <button
                       type="button"
-                      onClick={() => setQrAttempt((value) => value + 1)}
+                      onClick={refreshTicket}
                       className="button-primary mt-4 text-xs"
                     >
                       Load QR code again

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { assets } from "../assets/assets";
+import sunNewWhite from "../assets/icons/sunnewW.svg";
 
 const Brand = ({ light = false }: { light?: boolean }) => (
   <Link
@@ -8,7 +8,7 @@ const Brand = ({ light = false }: { light?: boolean }) => (
     className="inline-flex shrink-0 items-center"
   >
     <img
-      src={assets.sunNewWhite}
+      src={sunNewWhite}
       alt="Sunsowt"
       width={150}
       height={31}

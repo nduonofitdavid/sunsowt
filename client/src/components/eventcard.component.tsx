@@ -16,6 +16,7 @@ const EventCard = ({ event, updatedAt, scope, revision }: { event: EventCardData
         src={event.imagePath}
         alt=""
         loading="lazy"
+        decoding="async"
         width={853}
         height={1280}
         className="absolute inset-0 h-full w-full object-cover object-[center_35%] transition-transform duration-700 motion-safe:group-hover:scale-105"

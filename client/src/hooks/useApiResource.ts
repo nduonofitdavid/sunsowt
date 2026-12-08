@@ -33,7 +33,7 @@ export function useApiResource<T>(path: string | null, { maxAge = 0 }: { maxAge?
           setResult({ path, attempt, scope, data, updatedAt, revision, error: "", errorStatus: null });
         })
         .catch((error) => {
-          if (active)
+          if (active && scope === getResourceScope())
             setResult({
               path, attempt, scope, data: null, updatedAt: 0, revision: getResourceRevision(),
               error: errorMessage(error),

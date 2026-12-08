@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check, MoveUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { assets, partnershipTiers } from "../assets/assets";
+import waleXMofe from "../assets/images/walexmofe.jpeg";
+import { partnershipTiers } from "../lib/partnerships";
 import Reveal from "../components/reveal.component";
 
 const Collaborate = () => (
@@ -29,7 +30,7 @@ const Collaborate = () => (
       </div>
       <div className="mt-12 grid gap-4 sm:grid-cols-[1.4fr_.6fr]">
         <img
-          src={assets.waleXMofe}
+          src={waleXMofe}
           alt="Two artists working together behind the DJ decks at a Sunsowt event"
           width={720}
           height={1080}

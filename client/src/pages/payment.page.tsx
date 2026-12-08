@@ -1,7 +1,9 @@
+import { useEffect, useRef } from "react";
 import { ArrowUpRight, CheckCircle2, Clock3, CircleAlert } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { PaymentResult } from "../lib/api";
+import { clearResourceCache } from "../lib/resource-cache";
 import { cardSurface } from "../lib/ui-styles";
 import Reveal from "../components/reveal.component";
 
@@ -15,6 +17,15 @@ export default function PaymentPage() {
       ? `/payments/verify/${encodeURIComponent(validReference)}`
       : null,
   );
+  const invalidatedVerification = useRef("");
+  useEffect(() => {
+    if (!data || data.status === "ongoing" || !validReference) return;
+    const key = `${data.transaction_id || validReference}:${data.status}`;
+    if (invalidatedVerification.current === key) return;
+    // Verification is a GET that can issue tickets or change a purchase status.
+    clearResourceCache();
+    invalidatedVerification.current = key;
+  }, [data, validReference]);
   const Icon =
     data?.status === "success"
       ? CheckCircle2

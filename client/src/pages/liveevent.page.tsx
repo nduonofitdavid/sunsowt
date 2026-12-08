@@ -6,7 +6,6 @@ import { formatDate } from "../lib/api";
 import type { LiveEvent } from "../lib/api";
 import EventBooking from "../components/eventbooking.component";
 import EventGallery from "../components/eventgallery.component";
-import { useNow } from "../hooks/useNow";
 import { cardSurface } from "../lib/ui-styles";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { isResourceId } from "../lib/resource-id";
@@ -25,8 +24,6 @@ export default function LiveEventPage() {
     reload,
   } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null, { maxAge: eventResourceMaxAge });
   usePageTitle(event?.title);
-  const now = useNow();
-  const eventEnded = event ? new Date(event.end_date).getTime() <= now : false;
   if (!isResourceId(id) || errorStatus === 404) return <NotFound title="We couldn’t find this event." message="This event link is unavailable. Explore the latest Sunsowt events to find your next night out." />;
   return (
     <section className="page-shell section-space">
@@ -99,7 +96,7 @@ export default function LiveEventPage() {
                 </p>
               </Reveal>
             </div>
-            <EventBooking key={`${event.id}:${user?.id || "guest"}`} event={event} ended={eventEnded} />
+            <EventBooking key={`${event.id}:${user?.id || "guest"}`} event={event} />
           </div>
           {event.gallery_images?.length > 0 && <div className="mt-12 sm:mt-16">
             <EventGallery photos={event.gallery_images.map((src, index) => ({ src, alt: `${event.title} · gallery photo ${index + 1}` }))} title="Event photos" description="A look at previous nights, the setting, and the atmosphere, selected by Sunsowt." />

@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import OrderTicketRow from "../components/orderticketrow.component";
 import Reveal from "../components/reveal.component";
+import ResourceRefresh from "../components/resourcerefresh.component";
 import { useApiResource } from "../hooks/useApiResource";
 import { useAuth } from "../hooks/useAuth";
 import { usePageTitle } from "../hooks/usePageTitle";
@@ -15,7 +16,7 @@ import NotFound from "./notfound.page";
 
 function OrderDetails({ id }: { id: string }) {
   const { user } = useAuth();
-  const { data: order, loading, error, errorStatus, reload, updatedAt, scope, revision } = useApiResource<TicketOrder>(`/users/my-orders/${encodeURIComponent(id)}`);
+  const { data: order, loading, error, errorStatus, reload, updatedAt, scope, revision } = useApiResource<TicketOrder>(`/users/my-orders/${encodeURIComponent(id)}`, { maxAge: 15_000 });
   const [updates, setUpdates] = useState<Record<string, { ticket: AccountTicket; updatedAt: number; scope: number; revision: number }>>({});
   usePageTitle(order ? `${order.event_title} · Your tickets` : undefined);
   const onSaved = (ticket: AccountTicket) => {
@@ -23,12 +24,19 @@ function OrderDetails({ id }: { id: string }) {
     const update = { ticket, updatedAt: Date.now(), scope, revision: getResourceRevision() };
     setUpdates((current) => ({ ...current, [ticket.ticket_id]: update }));
   };
-  const tickets = order?.tickets.map((ticket) => updates[ticket.ticket_id]?.scope === scope ? updates[ticket.ticket_id] : { ticket, updatedAt, scope, revision }) || [];
+  const tickets = order?.tickets.map((ticket) => {
+    const update = updates[ticket.ticket_id];
+    const newer = update && (update.revision > revision || (update.revision === revision && update.updatedAt > updatedAt));
+    return update?.scope === scope && newer ? update : { ticket, updatedAt, scope, revision };
+  }) || [];
   const assignedCount = tickets.filter(({ ticket }) => ticket.attendee_email && ticket.attendee_email.toLowerCase() !== user?.email.toLowerCase()).length;
   if (errorStatus === 404) return <NotFound title="We couldn’t find this purchase." message="This purchase isn’t available in your account. Open My tickets to find your purchases and tickets shared with you." backTo="/account" backLabel="My tickets" />;
   return (
     <section className="page-shell section-space">
-      <Link to="/account" className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-subtle"><ArrowLeft size={17} aria-hidden="true" />My tickets</Link>
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+        <Link to="/account" className="inline-flex min-h-11 items-center gap-2 text-sm text-subtle"><ArrowLeft size={17} aria-hidden="true" />My tickets</Link>
+        <ResourceRefresh loading={loading} onRefresh={reload} label="Refresh this purchase and its tickets" />
+      </div>
       {loading && <p role="status" className="py-10 text-sm text-subtle">Opening your tickets…</p>}
       {error && <div className={`${cardSurface} rounded-2xl p-6`}><h1 className="text-xl">We couldn’t open this purchase.</h1><p role="alert" className="mt-3 text-sm text-subtle">{error}</p><button type="button" onClick={reload} className="button-primary mt-5">Try again</button></div>}
       {order && <div className="mx-auto max-w-5xl">

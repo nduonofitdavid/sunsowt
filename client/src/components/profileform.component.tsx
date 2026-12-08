@@ -26,9 +26,9 @@ export default function ProfileForm({ user }: { user: AccountUser }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const hasChanges =
-    firstname !== user.firstname ||
-    lastname !== user.lastname ||
-    username !== (user.username || "") ||
+    firstname.trim() !== user.firstname ||
+    lastname.trim() !== user.lastname ||
+    username.trim() !== (user.username || "") ||
     Boolean(image) ||
     removeImage;
 

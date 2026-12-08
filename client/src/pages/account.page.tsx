@@ -45,7 +45,7 @@ export default function AccountPage() {
   return (
     <section className="page-shell py-9 text-foreground sm:py-12 lg:py-16">
       <AccountHeader user={user} onEditProfile={() => setParams({ section: "profile" })} />
-      <AccountStats />
+      {section !== "profile" && <AccountStats />}
       <nav className={`${cardSurface} mt-8 mb-7 flex gap-1 overflow-x-auto rounded-xl p-1.5 sm:w-fit`} aria-label="Account sections">
         {sections.map(({ value, label, icon: Icon }) => (
           <button key={value} type="button" aria-current={section === value ? "page" : undefined} onClick={() => setParams({ section: value })} className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 font-display text-xs font-medium transition-colors sm:px-5 ${section === value ? "bg-primary text-ink" : "text-subtle hover:bg-surface-muted hover:text-foreground"}`}>

@@ -6,9 +6,12 @@ import { api, errorMessage, formatMoney, jsonBody, type LiveEvent } from "../lib
 import { cardSurface, feedbackError } from "../lib/ui-styles";
 import QuantitySelector from "./quantityselector.component";
 import GuestRecipients, { type GuestRecipient } from "./guestrecipients.component";
+import { useNow } from "../hooks/useNow";
 
-export default function EventBooking({ event, ended }: { event: LiveEvent; ended: boolean }) {
+export default function EventBooking({ event }: { event: LiveEvent }) {
   const { user, status } = useAuth();
+  const now = useNow();
+  const ended = new Date(event.end_date).getTime() <= now;
   const [selected, setSelected] = useState("");
   const [count, setCount] = useState(1);
   const [delivery, setDelivery] = useState<"buyer" | "individual">("buyer");
@@ -23,7 +26,7 @@ export default function EventBooking({ event, ended }: { event: LiveEvent; ended
   });
   const checkout = async (formEvent: FormEvent<HTMLFormElement>) => {
     formEvent.preventDefault();
-    if (!user || !price || ended || busy) return;
+    if (!user || !price || new Date(event.end_date).getTime() <= Date.now() || busy) return;
     setBusy(true);
     setError("");
     try {

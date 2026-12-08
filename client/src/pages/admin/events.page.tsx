@@ -10,7 +10,7 @@ import type {
   EventCategory,
   TicketCategory,
 } from "../../lib/admin-api";
-import { ConfirmAction, Feedback, PageHeading, Pagination, ResourceState, SearchForm, StatusBadge, } from "../../components/admin";
+import { ConfirmAction, Feedback, Modal, PageHeading, Pagination, ResourceState, SearchForm, StatusBadge, } from "../../components/admin";
 import EventForm from "../../components/admin/eventform.component";
 import EventCategories from "../../components/admin/eventcategories.component";
 import EventPhotoLibrary from "../../components/admin/eventphotolibrary.component";
@@ -42,9 +42,7 @@ export default function EventsPage() {
   );
   const eventTypes = useApiResource<EventCategory[]>(
     "/admin/events/event-types",
-  );
-  const ticketTypes = useApiResource<TicketCategory[]>(
-    "/admin/events/ticket-types",
+    { maxAge: 60_000 },
   );
   const focusedId = params.get("event");
   const listedEvent = events.data?.find((event) => event.id === focusedId);
@@ -55,14 +53,18 @@ export default function EventsPage() {
   );
   const formEvent = editing === "new" ? null : editing || listedEvent || focused.data;
   const formOpen = Boolean(editing || formEvent);
+  const ticketTypes = useApiResource<TicketCategory[]>(
+    formOpen || categoriesOpen ? "/admin/events/ticket-types" : null,
+    { maxAge: 60_000 },
+  );
   const focusedLoading = Boolean(focusedId && !editing && !listedEvent && (events.loading || focused.loading));
   const closeForm = () => {
     setEditing(null);
     if (focusedId) setParams({}, { replace: true });
   };
   const reloadCategories = () => {
-    eventTypes.reload();
-    ticketTypes.reload();
+    if (eventTypes.error) eventTypes.reload();
+    if (ticketTypes.error) ticketTypes.reload();
   };
   const disable = async () => {
     if (!disabling || busy) return;
@@ -99,12 +101,7 @@ export default function EventsPage() {
         <button
           type="button"
           className={adminButton}
-          disabled={
-            typesLoading ||
-            Boolean(typesError) ||
-            !eventTypes.data?.length ||
-            !ticketTypes.data?.length
-          }
+          disabled={eventTypes.loading || Boolean(eventTypes.error) || !eventTypes.data?.length}
           onClick={() => {
             setEditing("new");
             setSuccess("");
@@ -115,9 +112,9 @@ export default function EventsPage() {
         </button>
       </PageHeading>
       <Feedback success={success} />
-      {typesError && (
+      {eventTypes.error && (
         <div className={adminFeedbackError} role="alert">
-          {typesError}{" "}
+          {eventTypes.error}{" "}
           <button className={adminTextLink} onClick={reloadCategories}>
             Reload categories
           </button>
@@ -125,7 +122,7 @@ export default function EventsPage() {
       )}
       {!typesLoading &&
         !typesError &&
-        (!eventTypes.data?.length || !ticketTypes.data?.length) && (
+        (!eventTypes.data?.length || (ticketTypes.data && !ticketTypes.data.length)) && (
           <div className={`${adminFeedbackWarning} flex-wrap items-center! p-4 sm:px-5 [&>div]:min-w-0 [&>div]:flex-1 [&_strong]:font-display [&_strong]:text-sm [&_strong]:font-medium [&_p]:mt-1 [&_p]:text-xs [&_p]:leading-relaxed`}>
             <CalendarDays size={20} aria-hidden="true" />
             <div>
@@ -283,7 +280,7 @@ export default function EventsPage() {
                           className={adminIconButton}
                           title={`Edit ${event.title}`}
                           aria-label={`Edit ${event.title}`}
-                          disabled={typesLoading || Boolean(typesError)}
+                          disabled={eventTypes.loading || Boolean(eventTypes.error)}
                           onClick={() => {
                             closeForm();
                             setEditing(event);
@@ -320,6 +317,11 @@ export default function EventsPage() {
           loading={events.loading}
         />
       </Reveal>
+      {formOpen && (typesLoading || typesError) && (
+        <Modal title="Event setup" description="Loading categories and ticket types." onClose={closeForm}>
+          <ResourceState loading={typesLoading} error={typesError} onRetry={reloadCategories}>{null}</ResourceState>
+        </Modal>
+      )}
       {formOpen && !typesLoading && !typesError && (
         <EventForm
           key={formEvent?.id || "new"}
@@ -354,6 +356,9 @@ export default function EventsPage() {
         <EventCategories
           eventTypes={eventTypes.data || []}
           ticketTypes={ticketTypes.data || []}
+          loading={typesLoading}
+          loadError={typesError}
+          onRetry={reloadCategories}
           onClose={() => setCategoriesOpen(false)}
           onSaved={(kind) => kind === "event" ? eventTypes.reload() : ticketTypes.reload()}
         />
