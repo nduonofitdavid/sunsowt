@@ -23,6 +23,7 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "minify-html>=0.18.1",
     "psycopg2-binary>=2.9.13",
+    "pillow>=12.2.0",
 ]
 
 [dependency-groups]

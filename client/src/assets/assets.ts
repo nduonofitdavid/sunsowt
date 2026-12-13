@@ -41,6 +41,8 @@ import ladyRaisingHandsInBack from "./images/optimized/ladyraisinghandsinback.we
 import waleXMofe from "./images/walexmofe.jpeg";
 import homeBG2 from "./images/optimized/homebg2-wide.webp";
 import homeBG2Mobile from "./images/optimized/homebg2-mobile.webp";
+import sunnyBG from "./images/optimized/mergedbg.webp";
+import sunnyBGMobile from "./images/optimized/sunnyhero2mobile.webp";
 
 export const assets = {
   sunWhiteScale,
@@ -86,6 +88,8 @@ export const assets = {
   waleXMofe,
   homeBG2,
   homeBG2Mobile,
+  sunnyBG,
+  sunnyBGMobile
 };
 
 export { partnershipTiers } from "../lib/partnerships";
