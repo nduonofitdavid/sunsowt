@@ -39,3 +39,10 @@ export function toPhotoLibraryCard(event: LiveEvent): EventCardData {
     action: "View photos",
   };
 }
+
+export interface EventNavigationState {
+  event: LiveEvent;
+  updatedAt: number;
+  scope: number;
+  revision: number;
+}

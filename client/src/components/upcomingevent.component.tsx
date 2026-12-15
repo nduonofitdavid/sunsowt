@@ -1,37 +1,16 @@
+// gsap
 import gsap from "gsap";
 import ScrambleTextPlugin from "gsap/ScrambleTextPlugin";
 
-import type { LiveEvent } from "../lib/api";
+// components
 import EventTextDetails from "./eventtxtdetails.component";
 import EventBtn from "./eventbtn.component";
 
+// utils
+import type { LiveEvent } from "../lib/api";
+import { getLocation, getDateNMonth } from "../lib/date-formatter";
+
 gsap.registerPlugin(ScrambleTextPlugin);
-
-
-const getLocation = (location: string) => {
-  const array = location.split(',');
-  return array[array.length - 2];
-}
-
-const dateMonthMap: Record<number, string> = {
-  1: 'JAN',
-  2: 'FEB',
-  3: 'MAR',
-  4: 'APR',
-  5: 'MAY',
-  6: 'JUN',
-  7: 'JUL',
-  8: 'AUG',
-  9: 'SEP',
-  10: 'OCT',
-  11: 'NOV',
-  12: 'DEC'
-}
-
-const getDateNMonth = (date: string) => {
-  const dateObj = new Date(date);
-  return  `${dateObj.getDate()} ${dateMonthMap[dateObj.getMonth() + 1]}`
-}
 
 interface CardProp {
   event: LiveEvent;

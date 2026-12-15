@@ -11,13 +11,13 @@ interface EventCollectionProps {
 }
 
 const EventCollection = ({ events, label, updatedAt, scope, revision }: EventCollectionProps) => (
-  <ul className="event-collection" role="list" aria-label={label}>
+  <div className="flex flex-col gap-10 mt-20" role="list" aria-label={label}>
     {events.map((event, index) => (
-      <Reveal as="li" key={event.id} delay={Math.min(index, 3) * 0.05} className="min-w-0 snap-start">
+      <Reveal key={event.id} delay={Math.min(index, 3) * 0.05} className="min-w-0 snap-start">
         <EventCard event={event} updatedAt={updatedAt} scope={scope} revision={revision} />
       </Reveal>
     ))}
-  </ul>
+  </div>
 );
 
 export default EventCollection;

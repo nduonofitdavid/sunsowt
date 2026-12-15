@@ -1,6 +1,3 @@
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { EventCardData } from "../lib/events";
@@ -9,7 +6,6 @@ import { rememberResource } from "../lib/resource-cache";
 
 const PastEventCard = ({event, updatedAt, scope, revision,}: {event: EventCardData; updatedAt: number; scope: number; revision: number;}) => {
   
-
   return (
     <Link
       to={event.href}
