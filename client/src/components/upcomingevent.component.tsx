@@ -1,8 +1,6 @@
 import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import ScrambleTextPlugin from "gsap/ScrambleTextPlugin";
 
-import { MoveUpRight } from "lucide-react";
 import type { LiveEvent } from "../lib/api";
 import EventTextDetails from "./eventtxtdetails.component";
 import EventBtn from "./eventbtn.component";
@@ -32,7 +30,7 @@ const dateMonthMap: Record<number, string> = {
 
 const getDateNMonth = (date: string) => {
   const dateObj = new Date(date);
-  return  `${dateObj.getDate()} ${dateMonthMap[dateObj.getMonth()]}`
+  return  `${dateObj.getDate()} ${dateMonthMap[dateObj.getMonth() + 1]}`
 }
 
 interface CardProp {

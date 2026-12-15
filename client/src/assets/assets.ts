@@ -43,6 +43,7 @@ import homeBG2 from "./images/optimized/homebg2-wide.webp";
 import homeBG2Mobile from "./images/optimized/homebg2-mobile.webp";
 import sunnyBG from "./images/optimized/mergedbg.webp";
 import sunnyBGMobile from "./images/optimized/sunnyhero2mobile.webp";
+import slimGlasses from "./images/optimized/london2.webp";
 
 export const assets = {
   sunWhiteScale,
@@ -89,7 +90,8 @@ export const assets = {
   homeBG2,
   homeBG2Mobile,
   sunnyBG,
-  sunnyBGMobile
+  sunnyBGMobile,
+  slimGlasses
 };
 
 export { partnershipTiers } from "../lib/partnerships";

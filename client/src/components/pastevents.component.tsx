@@ -1,6 +1,4 @@
 import { useId, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { Link } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { LiveEvent } from "../lib/api";
 import { eventResourceMaxAge, toPastEventCard } from "../lib/events";
@@ -8,7 +6,7 @@ import EventCollection from "./eventcollection.component";
 import EventPagination from "./eventpagination.component";
 import Reveal from "./reveal.component";
 
-export default function PastEvents({ compact = false }: { compact?: boolean }) {
+const PastEvents = ({ compact = false }: { compact?: boolean }) => {
   const headingId = useId();
   const [page, setPage] = useState(0);
   const pageSize = compact ? 4 : 12;
@@ -19,16 +17,10 @@ export default function PastEvents({ compact = false }: { compact?: boolean }) {
   const events = (data || []).slice(0, pageSize).map(toPastEventCard);
 
   return (
-    <section id="past-events" className="bg-canvas" aria-labelledby={headingId} aria-busy={loading}>
+    <section id="past-events" className="bg-black" aria-labelledby={headingId} aria-busy={loading}>
       <div className="page-shell py-10 sm:py-12">
-        <Reveal className="mb-8 flex items-end justify-between gap-5">
-          <div>
-            <h2 id={headingId} className="section-heading">Past events</h2>
-            <p className="muted mt-2 max-w-lg text-[13px]">The music, the people, and the nights we’ve shared.</p>
-          </div>
-          {compact && (
-            <Link to="/events#past-events" className="inline-flex min-h-11 shrink-0 items-center gap-2 font-display text-xs text-deep-primary hover:underline hover:underline-offset-4">View all <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          )}
+        <Reveal>
+            <h2 id={headingId} className="text-[15px] text-center monserat-heavy">PAST EVENTS</h2>
         </Reveal>
         {loading ? (
           <p className="py-6 text-sm text-subtle" role="status">Loading past events…</p>
@@ -47,3 +39,5 @@ export default function PastEvents({ compact = false }: { compact?: boolean }) {
     </section>
   );
 }
+
+export default PastEvents;

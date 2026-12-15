@@ -1,29 +1,20 @@
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-import TextPlugin from "gsap/TextPlugin";
-
 import type { LiveEvent } from "../lib/api";
 import { useApiResource } from "../hooks/useApiResource";
 import { eventResourceMaxAge } from "../lib/events";
 import UpcomingEventCard from "./upcomingevent.component";
 import Reveal from "./reveal.component";
 
-gsap.registerPlugin(TextPlugin);
-
-//body, headers, method, redirect?
 const UpcomingEventsNew = () => {
   const {data, loading, error, reload, updatedAt, scope, revision } = useApiResource<LiveEvent[]>('/events?limit=1', {maxAge: eventResourceMaxAge});
   if (!loading && !error && !data?.length) return null;
 
   const upEvent = (data || [])[0];
 
-  useGSAP(() => {
-
-  }, []);
-
   return (
     <div className="px-5 md:px-8 pt-10 bg-black">
-      <p className="text-[15px] text-center monserat-heavy">UPCOMING EVENT</p>
+      <Reveal>
+        <h2 className="text-[15px] text-center monserat-heavy">UPCOMING EVENT</h2>
+      </Reveal>
       {loading ? (
         <p className="py-6 text-sm text-subtle" role="status">Loading past events…</p>
       ) : error ? (

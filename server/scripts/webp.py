@@ -12,7 +12,7 @@ def optimize_image_for_web(input_path: str, output_path: str, quality: int=80):
 
 if __name__ == "__main__":
   path, file_ext, is_folder = sys.argv[1:]
-  if is_folder == 0: optimize_image_for_web(path, path.replace(f'.{file_ext}', '.webp'))
+  if int(is_folder) == 0: optimize_image_for_web(path, path.replace(f'.{file_ext}', '.webp'))
   else:
     for file in os.scandir(path):
       if file.is_dir(): continue
