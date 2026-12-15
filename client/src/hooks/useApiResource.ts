@@ -14,6 +14,7 @@ export function useApiResource<T>(path: string | null, { maxAge = 0 }: { maxAge?
     error: string;
     errorStatus: number | null;
   }>({ path: null, attempt: -1, scope: -1, data: null, updatedAt: 0, revision: -1, error: "", errorStatus: null });
+  
   const [attempt, setAttempt] = useState(0);
   const cached = path ? readResource<T>(path, maxAge) : undefined;
   useEffect(() => {

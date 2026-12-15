@@ -65,6 +65,14 @@ const Nav = () => {
       return height;
     };
 
+    const getExpandedWidth = () => {
+      const previousWidth = nav.style.width;
+      nav.style.width = "";
+      const width = window.getComputedStyle(nav).width;
+      nav.style.width = previousWidth;
+      return width;
+    }
+
     const getCompactDimensions = () => {
       const viewportWidth = window.innerWidth;
 
@@ -155,7 +163,7 @@ const Nav = () => {
         });
 
         gsap.to(nav, {
-          width: "100%",
+          width: getExpandedWidth(),
           height: getExpandedHeight(),
           duration: 0.5,
           ease: "power3.inOut",
@@ -284,7 +292,7 @@ const Nav = () => {
       <nav
         ref={navBar}
         aria-label="Main navigation"
-        className="mx-auto flex w-full h-[var(--nav-height)] items-center justify-between gap-3 rounded-full border border-white/15 bg-black/35 px-3 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-black/30 sm:gap-5 sm:px-6 lg:px-8"
+        className="mx-auto flex lg:w-[800px] h-[var(--nav-height)] items-center justify-between gap-3 rounded-full border border-white/15 bg-black/35 px-3 shadow-lg shadow-black/15 backdrop-blur-2xl supports-[backdrop-filter]:bg-black/30 sm:gap-5 sm:px-6 lg:px-8"
       >
         <Brand light />
 

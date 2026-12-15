@@ -29,7 +29,7 @@ const BrandStrip = () => {
 
   const renderMessages = () =>
     messages.map((message) => (
-      <span key={message} className="shrink-0">{message}</span>
+      <span key={message} className="shrink-0 text-white">{message}</span>
     ));
 
   return (

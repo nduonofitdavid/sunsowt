@@ -1,3 +1,4 @@
+import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import TextPlugin from "gsap/TextPlugin";
 
@@ -15,12 +16,24 @@ const socialLinks: SocialLink[] = [
 ];
 
 const HeroFooter = () => {
+  useGSAP(() => {
+    gsap.fromTo(".xmater", {
+      opacity: 0,
+      y: 20,
+    }, {
+      opacity: 1,
+      y: 0,
+      delay: 0.7,
+      stagger: 0.1
+    });
+  }, []);
+
   return (
     <div>
       <div className="monserat-heavy h-[100px] w-full flex md:px-3 justify-end mt-10">
         <div  className="w-[350px] md:w-[400px] text-left text-[14px]">
-          <p>We bring music, nightlife, and people together.</p>
-          <p>
+          <p className="xmater">We bring music, nightlife, and people together.</p>
+          <p className="xmater">
             We host our own events, and work with individuals and brands to plan
             and host theirs.
           </p>

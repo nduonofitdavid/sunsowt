@@ -11,6 +11,9 @@ def optimize_image_for_web(input_path: str, output_path: str, quality: int=80):
   print(f"WebP: {os.path.getsize(output_path)/1024:.1f} KB")
 
 if __name__ == "__main__":
-  img_path, file_ext = sys.argv[1:]
-  optimize_image_for_web(img_path, img_path.replace(f'.{file_ext}', '.webp'))
-  
+  path, file_ext, is_folder = sys.argv[1:]
+  if is_folder == 0: optimize_image_for_web(path, path.replace(f'.{file_ext}', '.webp'))
+  else:
+    for file in os.scandir(path):
+      if file.is_dir(): continue
+      if file.name.endswith(file_ext): optimize_image_for_web(file.path, file.path.replace(f'.{file_ext}', '.webp'))
