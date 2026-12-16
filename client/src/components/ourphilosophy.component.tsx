@@ -1,8 +1,43 @@
+import { useRef } from "react";
+
 import guyOnDeck from "../assets/images/optimized/djxspecs.webp";
 import waleDark from "../assets/images/optimized/waledark1.webp";
 import redCap from "../assets/images/optimized/redcap.webp";
 
+import gsap from "gsap";
+import ScrollTrigger from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
 const OurPhilosophy = () => {
+  const divRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      gsap.fromTo(
+        ".stagger-me",
+        {
+          opacity: 0,
+          y: 25,
+        },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.3,
+          duration: 1.7,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: divRef.current,
+            start: "top 90%",
+            once: true,
+          },
+        },
+      );
+    },
+    { scope: divRef },
+  );
+
   return (
     <section
       className="
@@ -32,34 +67,27 @@ const OurPhilosophy = () => {
           <div className="flex items-center gap-[clamp(1rem,3vw,2.5rem)]">
             <img
               src={waleDark}
-              className="
-                h-[clamp(8rem,15vw,13.75rem)]
-                w-auto max-w-[48%]
-                object-contain
-              "
+              className="h-[clamp(8rem,15vw,13.75rem)] w-auto max-w-[48%] object-contain"
               loading="lazy"
               alt="Wale Dark"
             />
 
             <img
               src={redCap}
-              className="
-                h-[clamp(8rem,15vw,13.75rem)]
-                w-auto max-w-[48%]
-                object-contain
-              "
+              className="h-[clamp(8rem,15vw,13.75rem)] w-auto max-w-[48%] object-contain"
               loading="lazy"
               alt="Red Cap Guy"
             />
           </div>
         </div>
 
-        <div>
+        <div ref={divRef}>
           <h2
             className="
               text-[clamp(1.875rem,3.5vw,3.125rem)]
               leading-[1.1]
               monserat-heavy
+              stagger-me
             "
           >
             Every detail is intentional
@@ -71,6 +99,7 @@ const OurPhilosophy = () => {
               leading-relaxed
               mt-[clamp(1rem,1.5vw,1.5rem)]
               xl:text-right
+              stagger-me
             "
           >
             We do not just throw events. We design experiences with a clear
