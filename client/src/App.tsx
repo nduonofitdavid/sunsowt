@@ -27,7 +27,6 @@ const App = () => {
   const { pathname, hash } = useLocation();
   const routePath = pathname.toLowerCase();
   const isAdmin = routePath === "/admin" || routePath.startsWith("/admin/");
-  const isHome = routePath === "/";
   const Content = isAdmin ? "div" : "main";
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-foreground">
@@ -42,7 +41,7 @@ const App = () => {
       <Content
         id="main-content"
         tabIndex={-1}
-        className={`flex-1 focus:outline-none ${isAdmin || isHome ? "" : "pt-[var(--nav-clearance)]"}`}
+        className={`flex-1 focus:outline-none}`}
       >
         <Suspense fallback={<p className="page-shell section-space text-sm text-subtle" role="status">Opening page…</p>}>
           <Routes>

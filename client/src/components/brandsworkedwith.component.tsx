@@ -59,7 +59,6 @@ const BrandsWorkedWith = () => {
 
       if (!section || !track || !firstGroup) return;
 
-      // Use quickSetter for efficient updates.
       // @ts-expect-error
       setTrackXRef.current = gsap.quickSetter(track, "x", "px");
 

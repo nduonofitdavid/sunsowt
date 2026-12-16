@@ -82,7 +82,7 @@ const EventCardGallery = ({eventId, title, images, expanded, galleryRef, setImag
       onDragStart={(event) => event.preventDefault()}
       aria-label={`${title} photo gallery`}
       tabIndex={0}
-      className={`col-span-2 w-full min-w-0 ${expanded ? `row-start-4 h-[228px] overflow-x-hidden overflow-y-hidden cursor-grab active:cursor-grabbing snap-x snap-mandatory sm:h-[280px] md:col-start-1 md:col-span-12 md:row-start-3 md:h-[322px]` : `row-start-2 h-[112px] overflow-hidden md:col-start-7 md:col-span-6 md:row-start-1 md:h-[218px] md:self-center`}`}
+      className={`col-span-2 w-full min-w-0 ${expanded ? `row-start-4 h-[228px] scrollbar-none overflow-y-hidden cursor-grab active:cursor-grabbing snap-x snap-mandatory sm:h-[280px] md:col-start-1 md:col-span-12 md:row-start-3 md:h-[322px]` : `row-start-2 h-[112px] overflow-hidden md:col-start-7 md:col-span-6 md:row-start-1 md:h-[218px] md:self-center`}`}
     >
       <div className="flex h-full w-max items-stretch gap-2">
         {images.map((image, index) => {
