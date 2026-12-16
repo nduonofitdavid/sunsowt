@@ -1,5 +1,6 @@
 import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
+import type { EventNavigationState } from "../lib/events";
 import { useAuth } from "../hooks/useAuth";
 import { useApiResource } from "../hooks/useApiResource";
 import { formatDate } from "../lib/api";
@@ -15,16 +16,56 @@ import Reveal from "../components/reveal.component";
 
 export default function LiveEventPage() {
   const { id } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
+
+  const navigationState =
+    location.state as Partial<EventNavigationState> | null;
+
+  const navigationEvent = navigationState?.event;
+  const navigationUpdatedAt = navigationState?.updatedAt;
+
+  const updatedAtMs = typeof navigationUpdatedAt === "number" ? navigationUpdatedAt < 1_000_000_000_000 ? navigationUpdatedAt * 1000 : navigationUpdatedAt : NaN;
+  const cacheAge = Date.now() - updatedAtMs;
+
+  const hasFreshNavigationCache = Boolean(
+    navigationEvent &&
+    navigationEvent.id === id &&
+    Number.isFinite(updatedAtMs) &&
+    cacheAge >= 0 &&
+    cacheAge <= eventResourceMaxAge &&
+    typeof navigationState?.scope === "number" &&
+    typeof navigationState?.revision === "number",
+  );
+
+  const cachedEvent = hasFreshNavigationCache ? navigationEvent! : null;
+
+  const resourceUrl = isResourceId(id) && !cachedEvent ? `/events/${encodeURIComponent(String(id))}` : null;
+
   const {
-    data: event,
-    loading,
-    error,
+    data: fetchedEvent,
+    loading: requestLoading,
+    error: requestError,
     errorStatus,
     reload,
-  } = useApiResource<LiveEvent>(isResourceId(id) ? `/events/${encodeURIComponent(id || "")}` : null, { maxAge: eventResourceMaxAge });
+  } = useApiResource<LiveEvent>(resourceUrl, { maxAge: eventResourceMaxAge });
+
+  // Prefer the event supplied by the listing page.
+  const event = cachedEvent ?? fetchedEvent;
+
+  const loading = !event && requestLoading;
+  const error = !event ? requestError : null;
+
   usePageTitle(event?.title);
-  if (!isResourceId(id) || errorStatus === 404) return <NotFound title="We couldn’t find this event." message="This event link is unavailable. Explore the latest Sunsowt events to find your next night out." />;
+
+  if (!isResourceId(id) || errorStatus === 404)
+    return (
+      <NotFound
+        title="We couldn’t find this event."
+        message="This event link is unavailable. Explore the latest Sunsowt events to find your next night out."
+      />
+    );
+
   return (
     <section className="page-shell section-space">
       <Link
@@ -96,11 +137,23 @@ export default function LiveEventPage() {
                 </p>
               </Reveal>
             </div>
-            <EventBooking key={`${event.id}:${user?.id || "guest"}`} event={event} />
+            <EventBooking
+              key={`${event.id}:${user?.id || "guest"}`}
+              event={event}
+            />
           </div>
-          {event.gallery_images?.length > 0 && <div className="mt-12 sm:mt-16">
-            <EventGallery photos={event.gallery_images.map((src, index) => ({ src, alt: `${event.title} · gallery photo ${index + 1}` }))} title="Event photos" description="A look at previous nights, the setting, and the atmosphere, selected by Sunsowt." />
-          </div>}
+          {event.gallery_images?.length > 0 && (
+            <div className="mt-12 sm:mt-16">
+              <EventGallery
+                photos={event.gallery_images.map((src, index) => ({
+                  src,
+                  alt: `${event.title} · gallery photo ${index + 1}`,
+                }))}
+                title="Event photos"
+                description="A look at previous nights, the setting, and the atmosphere, selected by Sunsowt."
+              />
+            </div>
+          )}
         </>
       )}
     </section>

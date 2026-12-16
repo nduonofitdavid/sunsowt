@@ -82,10 +82,9 @@ export default function ProfileMenu() {
     return (
       <Link
         to={`/auth/login?next=${encodeURIComponent(location.pathname + location.search)}`}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 font-display text-xs font-semibold text-ink transition-colors hover:bg-[#ff914d] sm:px-5"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-white font-display text-xs font-semibold text-ink transition-colors hover:bg-[#ff914d] sm:px-5"
       >
-        <LogIn size={16} aria-hidden="true" className="hidden xs:block" /> Sign
-        in
+        <LogIn size={16} aria-hidden="true" className="hidden xs:block" /> Sign in
       </Link>
     );
 

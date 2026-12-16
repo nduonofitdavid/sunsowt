@@ -41,6 +41,12 @@ import ladyRaisingHandsInBack from "./images/optimized/ladyraisinghandsinback.we
 import waleXMofe from "./images/walexmofe.jpeg";
 import homeBG2 from "./images/optimized/homebg2-wide.webp";
 import homeBG2Mobile from "./images/optimized/homebg2-mobile.webp";
+import sunnyBG from "./images/optimized/mergedbg.webp";
+import sunnyBGMobile from "./images/optimized/sunnyhero2mobile.webp";
+import slimGlasses from "./images/optimized/london2.webp";
+import airtelWhite from "./icons/airtel white.svg";
+import pullWhite from "./icons/pull-afrika-logo-white.svg";
+import foteWhite from "./icons/fifthoftheeight-white.svg";
 
 export const assets = {
   sunWhiteScale,
@@ -86,6 +92,12 @@ export const assets = {
   waleXMofe,
   homeBG2,
   homeBG2Mobile,
+  sunnyBG,
+  sunnyBGMobile,
+  slimGlasses,
+  airtelWhite,
+  foteWhite,
+  pullWhite
 };
 
 export { partnershipTiers } from "../lib/partnerships";

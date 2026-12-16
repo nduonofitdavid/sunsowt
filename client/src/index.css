@@ -150,6 +150,9 @@
   p {
     text-wrap: pretty;
   }
+  hr {
+    background-color: #555555;
+  }
 }
 @layer components {
   .page-shell {

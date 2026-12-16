@@ -1,68 +1,104 @@
-import { ArrowUpRight, AudioLines, MoveUpRight } from "lucide-react";
-import { Link } from "react-router-dom";
-import allrejoycing from "../assets/images/optimized/allrejoycing.webp";
-import ladydj from "../assets/images/ladydj.jpeg";
-import ScrollStack from "./scrollstack.component";
-import StoryPanel, { type StoryPanelProps } from "./storypanel.component";
+import { servicesArr } from "../lib/ourservices";
 import Reveal from "./reveal.component";
+import { useRef } from "react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import ScrollTrigger from "gsap/src/ScrollTrigger";
 
-const stories: StoryPanelProps[] = [
-  {
-    label: "The sound",
-    title: "The right sound. The whole room.",
-    description:
-      "The DJs, the sound, the lights. We plan our parties around the energy in the room, from the first set to the final track.",
-    compactTitle: "Made to move.",
-    compactDescription:
-      "The DJs, the sound, and the tracks that keep the dance floor moving.",
-    caption: "Good music brings us together.",
-    icon: AudioLines,
-    image: ladydj,
-    imageAlt: "A DJ in a white cap playing a Sunsowt set with guests beside the decks",
-    tone: "surface",
-  },
-  {
-    label: "The people",
-    title: "Come for the music. Stay for your people.",
-    description:
-      "A familiar face in a new crowd. A shared favourite song. We create the space for the kind of connection you can’t plan.",
-    compactTitle: "Your kind of crowd.",
-    compactDescription:
-      "A shared favourite song. New faces that feel like your people.",
-    caption: "A community, one night at a time.",
-    icon: MoveUpRight,
-    image: allrejoycing,
-    imageAlt: "A crowd raising their hands on the Sunsowt dance floor",
-    tone: "contrast",
-  },
-];
+gsap.registerPlugin(ScrollTrigger);
 
-const HomeAbout = () => (
-  <section className="bg-canvas" aria-labelledby="our-way-title">
-    <div className="page-shell py-10 sm:py-12">
-      <Reveal className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-        <div>
-          <p className="eyebrow mb-3">The Sunsowt way</p>
-          <h2 id="our-way-title" className="section-heading">
-            It starts with a feeling.
-          </h2>
+const HomeAbout = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const serviceRows = gsap.utils.toArray<HTMLElement>(".service-row");
+
+      serviceRows.forEach((row) => {
+        const texts = row.querySelectorAll(".stagger-text");
+
+        gsap.fromTo(
+          texts,
+          {
+            autoAlpha: 0,
+            y: 20,
+          },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 2,
+            stagger: 0.2,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: row,
+              start: "top 100%",
+              once: true,
+            },
+          },
+        );
+      });
+    },
+    { scope: sectionRef },
+  );
+
+  return (
+    <section ref={sectionRef} className="bg-black">
+      <Reveal delay={2}>
+        <h3 className="monserat-heavy text-center pt-10">OUR SERVICES</h3>
+
+        <div className="flex items-end justify-center w-full">
+          <div className="pt-2 w-[450px]">
+            <p>
+              We shape brands with clarity and character, here's how we turn
+              ideas into moments people actually feel.
+            </p>
+          </div>
         </div>
-        <p className="muted max-w-sm text-[13px]">
-          From our own events to the ones we plan with you, music, people, and
-          atmosphere are at the heart of what we do.
-        </p>
       </Reveal>
-      <ScrollStack>
-        {stories.map((story) => (
-          <StoryPanel key={story.label} {...story} />
+
+      <div className="mt-20 px-5">
+        {servicesArr.map((service, idx) => (
+          <div
+            key={idx}
+            className="
+              service-row
+              flex
+              flex-col
+              gap-5
+              md:gap-auto
+              md:flex-row
+              border-t
+              border-t-midnight-gray
+              py-10
+              items-start
+              justify-between
+            "
+          >
+            <div className="flex gap-10 md:gap-20">
+              <p className="text-[30px] md:text-[50px] monserat-heavy">0{idx + 1}</p>
+              <div className="stagger-text">
+                <p className="text-[30px] md:text-[50px] monserat-heavy">{service.title}</p>
+
+                <div>
+                  <p className="my-5">[What it entails]</p>
+
+                  <ul className="font-bold">
+                    {service.entails.map((entail, index) => (
+                      <li key={index}>{entail}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div className="stagger-text md:w-[400px]">
+              <p>{service.description}</p>
+            </div>
+          </div>
         ))}
-      </ScrollStack>
-      <Reveal className="mt-8 flex justify-center lg:mt-10">
-        <Link to="/about" className="button-secondary">
-          Get to know Sunsowt <ArrowUpRight size={17} aria-hidden="true" />
-        </Link>
-      </Reveal>
-    </div>
-  </section>
-);
+      </div>
+    </section>
+  );
+};
+
 export default HomeAbout;
