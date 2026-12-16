@@ -12,6 +12,7 @@ import Footer from "./components/footer.component";
 import ScrollToTop from "./components/scrolltotop.component";
 import { RequireAccount, RequireAdmin } from "./contexts/auth.context";
 import LiveEventPage from "./pages/liveevent.page";
+import { Toaster } from "react-hot-toast";
 
 const AdminDashboard = lazy(() => import("./pages/admin/dashboard.page"));
 const AccountPage = lazy(() => import("./pages/account.page"));
@@ -29,6 +30,26 @@ const App = () => {
   const isAdmin = routePath === "/admin" || routePath.startsWith("/admin/");
   const Content = isAdmin ? "div" : "main";
   return (
+    <>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: "#171717",
+            color: "#fff",
+            border: "1px solid #333",
+            fontSize: "13px",
+          },
+          success: {
+            iconTheme: {
+              primary: "#fff",
+              secondary: "#171717",
+            },
+          },
+        }}
+      />
+
     <div className="flex min-h-screen flex-col bg-canvas text-foreground">
       <a
         href="#main-content"
@@ -134,6 +155,7 @@ const App = () => {
       </Content>
       {!isAdmin && <Footer />}
     </div>
+    </>
   );
 };
 export default App;

@@ -1,97 +1,277 @@
-import { useId, useRef, useState, type FormEvent } from "react";
-import { ClipboardCopy, Mail } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import EnquiryFields from "./enquiryfields.component";
-import { contactEmail, enquiryMailto, formatEnquiry, isEnquiryType, type Enquiry } from "../lib/enquiry";
-import { cardSurface, feedbackError, feedbackNeutral, feedbackSuccess } from "../lib/ui-styles";
+import { useForm } from "react-hook-form";
+import toast from "react-hot-toast";
 
-type EnquiryStatus = "idle" | "draft" | "copying" | "copied" | "fallback";
+import { api, jsonBody, errorMessage } from "../lib/api";
+import { ArrowUpRight } from "lucide-react";
+import { useRef } from "react";
 
-export default function ContactForm() {
-  const formId = useId();
-  const form = useRef<HTMLFormElement>(null);
-  const [params] = useSearchParams();
-  const [fields, setFields] = useState<Enquiry>(() => {
-    const type = params.get("enquiry");
-    const format = params.get("format");
-    return { name: "", email: "", type: isEnquiryType(type) ? type : "ticket", message: format ? `I’m interested in ${format}.\n\n` : "" };
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import TextPlugin from "gsap/TextPlugin";
+import ScrambleTextPlugin from "gsap/ScrambleTextPlugin";
+
+gsap.registerPlugin(TextPlugin, ScrambleTextPlugin);
+
+interface ContactUsPayload {
+  name: string;
+  phone: string;
+  email: string;
+  title: string;
+  brief: string;
+}
+
+const ContactForm = () => {
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ContactUsPayload>({
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    defaultValues: {
+      name: "",
+      phone: "",
+      email: "",
+      title: "",
+      brief: "",
+    },
   });
-  const [status, setStatus] = useState<EnquiryStatus>("idle");
-  const [prepared, setPrepared] = useState("");
-  const [error, setError] = useState("");
 
-  function updateField<K extends keyof Enquiry>(field: K, value: Enquiry[K]) {
-    setFields((current) => ({ ...current, [field]: value }));
-    setStatus("idle");
-    setPrepared("");
-    setError("");
-  }
+  const onSubmit = async (data: ContactUsPayload) => {
+    const payload: ContactUsPayload = {
+      name: data.name.trim(),
+      phone: data.phone.trim(),
+      email: data.email.trim(),
+      title: data.title.trim(),
+      brief: data.brief.trim(),
+    };
 
-  function prepare() {
-    if (!form.current?.reportValidity()) return null;
-    if (!fields.name.trim() || !fields.message.trim()) {
-      setError("Please add your name and a message before continuing.");
-      return null;
-    }
-    setError("");
-    const enquiry = formatEnquiry(fields);
-    setPrepared(enquiry);
-    return enquiry;
-  }
-
-  function openEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!prepare()) return;
-    setStatus("draft");
     try {
-      window.location.assign(enquiryMailto(fields));
-    } catch {
-      setStatus("fallback");
-      setError("Your email app couldn’t open. Copy your enquiry and send it to the address below.");
-    }
-  }
+      await api<unknown>("/general/contact-us", jsonBody(payload));
 
-  async function copyEnquiry() {
-    const enquiry = prepare();
-    if (!enquiry) return;
-    setStatus("copying");
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(enquiry);
-      setStatus("copied");
-    } catch {
-      setStatus("fallback");
+      toast.success("Your message has been sent successfully!");
+      reset();
+    } catch (error) {
+      toast.error(errorMessage(error));
     }
+  };
+
+  const inputStyles = `
+    w-full
+    bg-transparent
+    border-0 border-b border-white/40
+    rounded-none
+    px-4 py-4
+    text-xs font-mono text-white
+    placeholder:text-white/90
+    placeholder:uppercase
+    placeholder:tracking-wide
+    outline-none
+    focus:border-white
+    transition-colors duration-300
+  `;
+
+  const errorStyles = "mt-2 text-xs text-red-400";
+
+  const textRef = useRef<HTMLSpanElement>(null);
+
+  const handleMouseEnter = () => {
+    if (!textRef.current) return;
+    gsap.to(textRef.current, {
+      duration: 1,
+      scrambleText: {
+        text: "SUBMIT",
+        chars: "#*!@#$%^&*()_+-=[]{}|;:',.<>/?`~",
+        speed: 0.5,
+      },
+      overwrite: true,
+    });
   }
 
   return (
-    <div className={`${cardSurface} rounded-3xl p-5 text-foreground sm:p-8 lg:p-10`}>
-      <p className="eyebrow mb-4">Let’s connect</p>
-      <h2 className="text-xl tracking-tight sm:text-2xl">What do you have in mind?</h2>
-      <p id={`${formId}-help`} className="muted mt-4 mb-8 text-sm">We’ll open your email app with the details filled in. Review your enquiry and press Send to reach us.</p>
-      <form ref={form} onSubmit={openEmail} aria-describedby={`${formId}-help`}>
-        <fieldset disabled={status === "copying"} className="min-w-0 space-y-6">
-          <legend className="sr-only">Prepare your enquiry</legend>
-          <EnquiryFields id={formId} fields={fields} onChange={updateField} />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" className="button-primary">Open email draft <Mail size={17} aria-hidden="true" /></button>
-            <button type="button" onClick={() => void copyEnquiry()} aria-busy={status === "copying"} className="button-secondary disabled:opacity-60">{status === "copying" ? "Copying…" : "Copy enquiry"} <ClipboardCopy size={17} aria-hidden="true" /></button>
-          </div>
-          <p className="break-words text-xs leading-6 text-subtle">All fields are required. Send your enquiry to <a href={`mailto:${contactEmail}`} className="text-foreground underline underline-offset-4">{contactEmail}</a>.</p>
-        </fieldset>
-        {error && <p role="alert" className={`${feedbackError} mt-5 rounded-xl border p-4 text-sm leading-6`}>{error}</p>}
-        <div aria-live="polite" aria-atomic="true">
-          {status === "draft" && <p className={`${feedbackNeutral} mt-6 rounded-xl border p-4 text-sm leading-6`}>Your draft is ready. Send it from your email app. If nothing opened, use Copy enquiry.</p>}
-          {status === "copied" && <p className={`${feedbackSuccess} mt-6 rounded-xl border p-4 text-sm leading-6`}>Enquiry copied. Paste it into your email app and send it to us.</p>}
-          {status === "fallback" && (
-            <div className={`${feedbackNeutral} mt-6 rounded-xl border p-4`}>
-              <p className="mb-4 text-sm leading-6">Select and copy the text below, then email it to {contactEmail}.</p>
-              <label htmlFor={`${formId}-prepared`} className="mb-2 block font-display text-sm">Prepared enquiry</label>
-              <textarea id={`${formId}-prepared`} readOnly rows={7} value={prepared} onFocus={(event) => event.currentTarget.select()} className="field-input resize-y" />
-            </div>
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="w-full bg-transparent text-white"
+    >
+      <div className="grid grid-cols-1 gap-x-8 gap-y-7 md:grid-cols-2">
+        {/* NAME */}
+        <div>
+          <label htmlFor="contact-name" className="sr-only">
+            Name
+          </label>
+
+          <input
+            id="contact-name"
+            type="text"
+            autoComplete="name"
+            placeholder="NAME"
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? "name-error" : undefined}
+            className={inputStyles}
+            {...register("name", {
+              required: "Name is required",
+              validate: (value) =>
+                value.trim().length > 0 || "Name is required",
+              minLength: {
+                value: 2,
+                message: "Name must be at least 2 characters",
+              },
+            })}
+          />
+
+          {errors.name && (
+            <p id="name-error" role="alert" className={errorStyles}>
+              {errors.name.message}
+            </p>
           )}
         </div>
-      </form>
-    </div>
+
+        {/* EMAIL */}
+        <div>
+          <label htmlFor="contact-email" className="sr-only">
+            Email
+          </label>
+
+          <input
+            id="contact-email"
+            type="email"
+            autoComplete="email"
+            placeholder="EMAIL"
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className={inputStyles}
+            {...register("email", {
+              required: "Email is required",
+              pattern: {
+                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                message: "Please enter a valid email address",
+              },
+            })}
+          />
+
+          {errors.email && (
+            <p id="email-error" role="alert" className={errorStyles}>
+              {errors.email.message}
+            </p>
+          )}
+        </div>
+
+        {/* PHONE */}
+        <div>
+          <label htmlFor="contact-phone" className="sr-only">
+            Phone
+          </label>
+
+          <input
+            id="contact-phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="PHONE"
+            aria-invalid={!!errors.phone}
+            aria-describedby={errors.phone ? "phone-error" : undefined}
+            className={inputStyles}
+            {...register("phone", {
+              required: "Phone number is required",
+              pattern: {
+                value: /^(?:0[789][01]\d{8}|\+234[789][01]\d{8})$/,
+                message: "Enter a valid Nigerian phone number",
+              },
+            })}
+          />
+
+          {errors.phone && (
+            <p id="phone-error" role="alert" className={errorStyles}>
+              {errors.phone.message}
+            </p>
+          )}
+        </div>
+
+        {/* TITLE */}
+        <div>
+          <label htmlFor="contact-title" className="sr-only">
+            What's this about?
+          </label>
+
+          <input
+            id="contact-title"
+            type="text"
+            placeholder="WHAT'S THIS ABOUT"
+            aria-invalid={!!errors.title}
+            aria-describedby={errors.title ? "title-error" : undefined}
+            className={inputStyles}
+            {...register("title", {
+              required: "Please provide a subject",
+              validate: (value) =>
+                value.trim().length > 0 || "Subject is required",
+            })}
+          />
+
+          {errors.title && (
+            <p id="title-error" role="alert" className={errorStyles}>
+              {errors.title.message}
+            </p>
+          )}
+        </div>
+
+        {/* BRIEF */}
+        <div className="md:col-span-2">
+          <label htmlFor="contact-brief" className="sr-only">
+            Your brief
+          </label>
+
+          <textarea
+            id="contact-brief"
+            placeholder="YOUR BRIEF"
+            rows={3}
+            aria-invalid={!!errors.brief}
+            aria-describedby={errors.brief ? "brief-error" : undefined}
+            className={`
+              ${inputStyles}
+              min-h-[110px]
+              resize-none
+              leading-relaxed
+            `}
+            {...register("brief", {
+              required: "Please tell us a little about your enquiry",
+              validate: (value) =>
+                value.trim().length > 0 || "Your brief is required",
+            })}
+          />
+
+          {errors.brief && (
+            <p id="brief-error" role="alert" className={errorStyles}>
+              {errors.brief.message}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* SUBMIT */}
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="
+          mt-10
+          inline-flex min-h-[42px] min-w-[122px]
+          items-center justify-center gap-5
+          bg-white px-5 py-3
+          text-xs font-mono uppercase text-black
+          transition-colors duration-300
+          hover:bg-primary
+          hover:text-white
+          disabled:cursor-not-allowed
+          disabled:opacity-50
+          group
+        "
+        onMouseEnter={handleMouseEnter}
+      >
+        <span ref={textRef}>{isSubmitting ? "SENDING..." : "SUBMIT"}</span>
+        <ArrowUpRight />
+      </button>
+    </form>
   );
-}
+};
+
+export default ContactForm;

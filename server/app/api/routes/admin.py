@@ -31,6 +31,7 @@ from app.core.rate_limit import limiter
 from app.model import (
   AdminAction,
   AdminUserOut,
+  ContactUs,
   Event,
   EventGalleryIn,
   EventInPayload,
@@ -696,3 +697,21 @@ def reissue_ticket(session: SessionDep, reissue_in: RevokeXReissueTicketIn, admi
   _notify_ticket_state(session, ticket, event, reissued=True)
   _commit(session)
   return {"detail": "Ticket reissued successfully"}
+
+
+@router.get("/general/contact-us")
+def get_contactus_msg(session: SessionDep, name:str | None=None, email: str | None=None, phone: str | None=None, title: str| None=None, offset: int=0, limit: int=Query(ge=0, le=100)):
+  """Get all the contact us message sent"""
+  query = select(ContactUs)
+  if email:
+    query = query.where(ContactUs.email.ilike(f"%{email}%"))
+  if phone:
+    query = query.where(ContactUs.phone.ilike(f"%{phone}%"))
+  if title:
+    query = query.where(ContactUs.title.ilike(f"%{title}%"))
+  if name:
+    query = query.where(ContactUs.name.ilike(f"{name}"))
+  
+  result = session.exec(query.offset(offset).limit(limit))
+  return result 
+  

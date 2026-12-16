@@ -5,15 +5,8 @@ from datetime import UTC, datetime
 from enum import IntEnum
 from typing import Annotated, Literal
 
-from pydantic import (
-  AwareDatetime,
-  BaseModel,
-  EmailStr,
-  HttpUrl,
-  TypeAdapter,
-  field_validator,
-  model_validator,
-)
+from pydantic import AwareDatetime, BaseModel, EmailStr, HttpUrl, TypeAdapter, field_validator, model_validator
+from pydantic import Field as PField
 from sqlalchemy import JSON, Column, DateTime, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, Relationship, SQLModel
@@ -612,3 +605,22 @@ class NotificationPage(BaseModel):
   offset: int
   limit: int
   notifications: list[NotificationView]
+
+
+class ContactUsIn(SQLModel):
+  name: str 
+  phone: str 
+  email: EmailStr
+  title: str 
+  brief: str 
+
+
+class ContactUs(ContactUsIn, table=True):
+  id: uuid.UUID | None = Field(default_factory=uuid.uuid4, primary_key=True)
+  name: str = Field(max_length=128)
+  phone: str = Field(index=True, regex=r"^(?:(?:\+234|0)[7-9][01]\d{8})$", max_length=14)
+  email: EmailStr = Field(index=True, max_length=256)
+  title: str = Field(index=True, max_length=128)
+  __table_args__ = (
+    UniqueConstraint("email", "title", name="unique_contact_msg"),
+  )
