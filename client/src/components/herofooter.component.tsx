@@ -15,30 +15,42 @@ const socialLinks: SocialLink[] = [
   { name: "INSTAGRAM", link: "https://instagram.com/sunsowt" },
 ];
 
-const HeroFooter = () => {
+interface HeroFooterProp {
+  showMSG: boolean;
+}
+
+const HeroFooter = ({ showMSG }: HeroFooterProp) => {
   useGSAP(() => {
-    gsap.fromTo(".xmater", {
-      opacity: 0,
-      y: 20,
-    }, {
-      opacity: 1,
-      y: 0,
-      delay: 0.7,
-      stagger: 0.1
-    });
+    gsap.fromTo(
+      ".xmater",
+      {
+        opacity: 0,
+        y: 20,
+      },
+      {
+        opacity: 1,
+        y: 0,
+        delay: 0.7,
+        stagger: 0.1,
+      },
+    );
   }, []);
 
   return (
     <div>
-      <div className="monserat-heavy h-[100px] w-full flex md:px-3 justify-end mt-10">
-        <div  className="w-[350px] md:w-[400px] text-left text-[14px]">
-          <p className="xmater">We bring music, nightlife, and people together.</p>
-          <p className="xmater">
-            We host our own events, and work with individuals and brands to plan
-            and host theirs.
-          </p>
+      {showMSG && (
+        <div className="monserat-heavy h-[100px] w-full flex md:px-3 justify-end mt-10">
+          <div className="w-[350px] md:w-[400px] text-left text-[14px]">
+            <p className="xmater">
+              We bring music, nightlife, and people together.
+            </p>
+            <p className="xmater">
+              We host our own events, and work with individuals and brands to
+              plan and host theirs.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
       <div className="p-6 w-full flex flex-col gap-6">
         <div className="w-full border-t-gray-soft border-t-1"></div>
         <div className="text-white/75 text-[12px] w-full flex justify-center sm:justify-between">

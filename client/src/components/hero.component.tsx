@@ -62,7 +62,7 @@ const Hero = () => {
         </p>
       </div>
 
-      <HeroFooter />
+      <HeroFooter showMSG={true} />
     </section>
   );
 };
