@@ -17,3 +17,7 @@ if __name__ == "__main__":
     for file in os.scandir(path):
       if file.is_dir(): continue
       if file.name.endswith(file_ext): optimize_image_for_web(file.path, file.path.replace(f'.{file_ext}', '.webp'))
+
+# How to use 
+# For single file: python3 webp.py file_path file_ext 0
+# For a directory: python3 webp.py file_path file_ext 1

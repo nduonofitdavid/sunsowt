@@ -59,7 +59,7 @@ const EventBtn = ({ text, event, updatedAt, scope, revision }: EventBTNProp) => 
       <div
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className="bg-white py-2 w-[130px] hover:bg-primary hover:text-white duration-500 monserat-heavy text-black flex items-center justify-center gap-3"
+        className="bg-white py-2 w-[130px] hover:bg-primary hover:text-white duration-500 monserat text-black flex items-center justify-center gap-3"
       >
         <span ref={textRef}>{text}</span>
         <MoveUpRight ref={arrowRef} size={13} />

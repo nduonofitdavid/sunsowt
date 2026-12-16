@@ -43,7 +43,7 @@ const HomeAbout = () => {
 
   return (
     <section ref={sectionRef} className="bg-black">
-      <Reveal>
+      <Reveal delay={2}>
         <h3 className="monserat-heavy text-center pt-10">OUR SERVICES</h3>
 
         <div className="flex items-end justify-center w-full">
@@ -67,7 +67,6 @@ const HomeAbout = () => {
               gap-5
               md:gap-auto
               md:flex-row
-              my-10
               border-t
               border-t-midnight-gray
               py-10
