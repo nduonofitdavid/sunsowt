@@ -6,7 +6,6 @@ import { ArrowUpRight } from "lucide-react";
 import { useRef } from "react";
 
 import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import TextPlugin from "gsap/TextPlugin";
 import ScrambleTextPlugin from "gsap/ScrambleTextPlugin";
 
