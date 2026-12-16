@@ -40,7 +40,7 @@ export default function LiveEventPage() {
 
   const cachedEvent = hasFreshNavigationCache ? navigationEvent! : null;
 
-  const resourceUrl = isResourceId(id) && !cachedEvent ? `/events/${encodeURIComponent(id)}` : null;
+  const resourceUrl = isResourceId(id) && !cachedEvent ? `/events/${encodeURIComponent(String(id))}` : null;
 
   const {
     data: fetchedEvent,

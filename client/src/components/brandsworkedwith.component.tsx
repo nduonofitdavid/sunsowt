@@ -1,4 +1,6 @@
+
 import { useRef } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 
 import sunWhite from "../assets/icons/sunnewW.svg";
 import airtelWhite from "../assets/icons/airtel white.svg";
@@ -6,10 +8,10 @@ import pullWhite from "../assets/icons/pull-afrika-logo-white.svg";
 import foteWhte from "../assets/icons/fifthoftheeight-white.svg";
 
 import gsap from "gsap";
-import ScrollTrigger from "gsap/ScrollTrigger";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const brands = [
   { src: sunWhite, name: "Sunsowt" },
@@ -18,22 +20,27 @@ const brands = [
   { src: foteWhte, name: "Fifth of the Eight" },
 ];
 
+type DragState = {
+  pointerId: number;
+  lastX: number;
+};
+
 const BrandsWorkedWith = () => {
-  const sectionRef = useRef(null);
-  const viewportRef = useRef(null);
-  const trackRef = useRef(null);
-  const firstGroupRef = useRef(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const firstGroupRef = useRef<HTMLDivElement | null>(null);
 
-  const positionRef = useRef(0);
-  const groupWidthRef = useRef(0);
-  const setTrackXRef = useRef(null);
+  const positionRef = useRef<number>(0);
+  const groupWidthRef = useRef<number>(0);
 
-  const dragRef = useRef(null);
-  const lastDragDeltaRef = useRef(0);
-  const momentumTweenRef = useRef(null);
+  const setTrackXRef = useRef<((value: number) => void) | null>(null);
+
+  const dragRef = useRef<DragState | null>(null);
+  const lastDragDeltaRef = useRef<number>(0);
+  const momentumTweenRef = useRef<gsap.core.Tween | null>(null);
 
   // Keep the track position within one complete group.
-  const setTrackPosition = (nextX) => {
+  const setTrackPosition = (nextX: number): void => {
     const width = groupWidthRef.current;
 
     if (!width || !setTrackXRef.current) return;
@@ -52,11 +59,12 @@ const BrandsWorkedWith = () => {
 
       if (!section || !track || !firstGroup) return;
 
-      // Use quickSetter for efficient updates while scrolling and dragging.
+      // Use quickSetter for efficient updates.
+      // @ts-expect-error
       setTrackXRef.current = gsap.quickSetter(track, "x", "px");
 
       // Measure one complete group of logos.
-      const measureGroup = () => {
+      const measureGroup = (): void => {
         const width = firstGroup.getBoundingClientRect().width;
 
         if (!width) return;
@@ -102,7 +110,7 @@ const BrandsWorkedWith = () => {
           const scrollSensitivity = 0.7;
 
           setTrackPosition(
-            positionRef.current - scrollDelta * scrollSensitivity,
+            positionRef.current - scrollDelta * scrollSensitivity
           );
         },
       });
@@ -112,17 +120,22 @@ const BrandsWorkedWith = () => {
         scrollTrigger.kill();
 
         momentumTweenRef.current?.kill();
+        momentumTweenRef.current = null;
+
         setTrackXRef.current = null;
       };
     },
-    { scope: sectionRef },
+    { scope: sectionRef }
   );
 
   // Start dragging.
-  const handlePointerDown = (event) => {
+  const handlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
 
     momentumTweenRef.current?.kill();
+    momentumTweenRef.current = null;
 
     dragRef.current = {
       pointerId: event.pointerId,
@@ -135,7 +148,9 @@ const BrandsWorkedWith = () => {
   };
 
   // Move the track as the user drags.
-  const handlePointerMove = (event) => {
+  const handlePointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
     const drag = dragRef.current;
 
     if (!drag || drag.pointerId !== event.pointerId) return;
@@ -148,15 +163,21 @@ const BrandsWorkedWith = () => {
     setTrackPosition(positionRef.current + delta);
   };
 
-  // Release the drag and apply a little momentum.
-  const handlePointerUp = (event) => {
+  // Release the drag and apply momentum.
+  const handlePointerUp = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
     const drag = dragRef.current;
 
     if (!drag || drag.pointerId !== event.pointerId) return;
 
     dragRef.current = null;
 
-    const distance = gsap.utils.clamp(-480, 480, lastDragDeltaRef.current * 10);
+    const distance = gsap.utils.clamp(
+      -480,
+      480,
+      lastDragDeltaRef.current * 10
+    );
 
     if (Math.abs(distance) < 5) return;
 
@@ -179,7 +200,9 @@ const BrandsWorkedWith = () => {
     });
   };
 
-  const handlePointerCancel = () => {
+  const handlePointerCancel = (
+    _event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
     dragRef.current = null;
   };
 
@@ -192,7 +215,6 @@ const BrandsWorkedWith = () => {
       <h3 className="monserat-heavy text-center">TRUSTED BY</h3>
 
       <div
-        ref={viewportRef}
         className="mt-25 overflow-hidden cursor-grab active:cursor-grabbing select-none"
         style={{ touchAction: "pan-y" }}
         onPointerDown={handlePointerDown}
@@ -201,7 +223,10 @@ const BrandsWorkedWith = () => {
         onPointerCancel={handlePointerCancel}
         onLostPointerCapture={handlePointerCancel}
       >
-        <div ref={trackRef} className="flex w-max will-change-transform">
+        <div
+          ref={trackRef}
+          className="flex w-max will-change-transform"
+        >
           {[0, 1, 2].map((copy) => (
             <div
               key={copy}

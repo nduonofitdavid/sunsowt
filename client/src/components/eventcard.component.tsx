@@ -97,6 +97,7 @@ const EventCard = ({ event, updatedAt, scope, revision }: EventCardProps) => {
     let revealTween: gsap.core.Tween | undefined;
 
     if (expanded) {
+      // @ts-expect-error
       const revealElements = [descriptionRef.current, actionRef.current].filter((element): element is HTMLElement => element !== null);
 
       if (revealElements.length > 0) {
