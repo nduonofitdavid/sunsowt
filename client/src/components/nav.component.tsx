@@ -5,7 +5,6 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import Brand from "./brand.component";
 import ProfileMenu from "./profilemenu.component";
-import { ThemePicker } from "./themepicker.component";
 
 const navigation = [
   { path: "/", label: "Home" },
@@ -20,7 +19,6 @@ const Nav = () => {
 
   const navBar = useRef<HTMLElement>(null);
   const desktopLinks = useRef<HTMLDivElement>(null);
-  const themePicker = useRef<HTMLSpanElement>(null);
   const profileMenu = useRef<HTMLDivElement>(null);
 
   const { pathname } = useLocation();
@@ -129,14 +127,12 @@ const Nav = () => {
 
       const elements = [
         desktopLinks.current,
-        themePicker.current,
         menuButton.current,
       ];
 
       if (compact) {
         // Hide navigation elements while the navbar contracts.
         animateElement(desktopLinks.current, false);
-        animateElement(themePicker.current, false);
         animateElement(menuButton.current, false);
 
         const dimensions = getCompactDimensions();
@@ -275,7 +271,6 @@ const Nav = () => {
       gsap.killTweensOf([
         nav,
         desktopLinks.current,
-        themePicker.current,
         menuButton.current,
       ]);
     };
@@ -315,9 +310,6 @@ const Nav = () => {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <span ref={themePicker} className="hidden sm:inline-flex">
-            <ThemePicker compact inverted />
-          </span>
 
           <div ref={profileMenu} className="flex shrink-0 items-center">
             <ProfileMenu />
@@ -396,9 +388,6 @@ const Nav = () => {
           Sound. People. A feeling that stays.
         </p>
 
-        <div className="mt-4">
-          <ThemePicker />
-        </div>
       </dialog>
     </header>
   );

@@ -19,7 +19,7 @@ export default function AccountHeader({ user, onEditProfile }: { user: AccountUs
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {user.is_admin && (
-            <Link to="/admin" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 font-display text-xs font-medium text-ink transition-colors hover:bg-[#ff914d]">
+            <Link to="/admin" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 font-display text-xs font-medium text-ink text-white transition-colors hover:bg-[#ff914d]">
               <LayoutDashboard size={15} aria-hidden="true" /> Admin dashboard
             </Link>
           )}

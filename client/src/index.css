@@ -23,7 +23,7 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #111111;
+  --canvas: black;
   --surface: #1d1d1d;
   --surface-muted: #292929;
   --field: #171717;
@@ -94,7 +94,7 @@
   }
   body {
     margin: 0;
-    background: var(--canvas);
+    background: black;
     color: var(--foreground);
     accent-color: var(--accent);
     -webkit-font-smoothing: antialiased;

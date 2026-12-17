@@ -48,6 +48,7 @@ const EventsHero = () => {
           className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
         />
       </picture>
+      <p>EVENTS BY SUNSOWT</p>
       <h1 ref={textRef} className="text-[50px] text-center">OUR EVENTS</h1>
       <div className="hero-grain absolute inset-0 -z-10" />
     </section>
