@@ -48,7 +48,25 @@ export default function AccountActivity({ section, page, onPageChange }: { secti
         </Reveal>
       )}
       {!loading && !error && orders.length > 0 && (
-        <ul className="event-collection" aria-label="Your ticket purchases">{orders.map((order, index) => <Reveal as="li" key={order.id} delay={Math.min(index, 3) * 0.04} className="min-w-0 snap-start"><AccountTicketCard order={order} /></Reveal>)}</ul>
+        <div
+          className="w-full overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none touch-pan-x cursor-grab active:cursor-grabbing pb-4 lg:overflow-x-visible lg:cursor-auto"
+        >
+          <ul
+            className="flex w-max min-w-full flex-nowrap gap-x-7 gap-y-10 lg:w-full lg:flex-wrap"
+            aria-label="Your ticket purchases"
+          >
+            {orders.map((order, index) => (
+              <Reveal
+                as="li"
+                key={order.id}
+                delay={Math.min(index, 3) * 0.04}
+                className="w-[min(360px,88vw)] shrink-0 snap-start lg:w-auto lg:flex-[0_0_calc((100%_-_3.5rem)_/_3)]"
+              >
+                <AccountTicketCard order={order} />
+              </Reveal>
+            ))}
+          </ul>
+        </div>
       )}
       {!loading && !error && transactions.length > 0 && <AccountPurchases transactions={transactions} />}
       {!loading && !error && data && (data.count > pageSize || offset > 0) && (

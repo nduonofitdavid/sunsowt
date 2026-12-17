@@ -19,20 +19,23 @@ function OrderDetails({ id }: { id: string }) {
   const { data: order, loading, error, errorStatus, reload, updatedAt, scope, revision } = useApiResource<TicketOrder>(`/users/my-orders/${encodeURIComponent(id)}`, { maxAge: 15_000 });
   const [updates, setUpdates] = useState<Record<string, { ticket: AccountTicket; updatedAt: number; scope: number; revision: number }>>({});
   usePageTitle(order ? `${order.event_title} · Your tickets` : undefined);
+
   const onSaved = (ticket: AccountTicket) => {
     if (scope !== getResourceScope()) return;
     const update = { ticket, updatedAt: Date.now(), scope, revision: getResourceRevision() };
     setUpdates((current) => ({ ...current, [ticket.ticket_id]: update }));
   };
+
   const tickets = order?.tickets.map((ticket) => {
     const update = updates[ticket.ticket_id];
     const newer = update && (update.revision > revision || (update.revision === revision && update.updatedAt > updatedAt));
     return update?.scope === scope && newer ? update : { ticket, updatedAt, scope, revision };
   }) || [];
+
   const assignedCount = tickets.filter(({ ticket }) => ticket.attendee_email && ticket.attendee_email.toLowerCase() !== user?.email.toLowerCase()).length;
   if (errorStatus === 404) return <NotFound title="We couldn’t find this purchase." message="This purchase isn’t available in your account. Open My tickets to find your purchases and tickets shared with you." backTo="/account" backLabel="My tickets" />;
   return (
-    <section className="page-shell section-space">
+    <section className="page-shell pt-30 section-space">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
         <Link to="/account" className="inline-flex min-h-11 items-center gap-2 text-sm text-subtle"><ArrowLeft size={17} aria-hidden="true" />My tickets</Link>
         <ResourceRefresh loading={loading} onRefresh={reload} label="Refresh this purchase and its tickets" />
