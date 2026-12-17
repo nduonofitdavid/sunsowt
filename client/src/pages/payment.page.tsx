@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { PaymentResult } from "../lib/api";
 import { clearResourceCache } from "../lib/resource-cache";
-import { cardSurface } from "../lib/ui-styles";
 import Reveal from "../components/reveal.component";
 
 export default function PaymentPage() {
