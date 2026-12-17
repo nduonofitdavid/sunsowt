@@ -8,6 +8,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import TextPlugin from "gsap/TextPlugin";
 import ScrambleTextPlugin from "gsap/ScrambleTextPlugin";
+import { scrambleText } from "../lib/ui-styles";
 
 gsap.registerPlugin(TextPlugin, ScrambleTextPlugin);
 
@@ -81,7 +82,7 @@ const ContactForm = () => {
       duration: 1,
       scrambleText: {
         text: "SUBMIT",
-        chars: "#*!@#$%^&*()_+-=[]{}|;:',.<>/?`~",
+        chars: scrambleText,
         speed: 0.5,
       },
       overwrite: true,

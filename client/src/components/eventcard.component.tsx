@@ -129,7 +129,7 @@ const EventCard = ({ event, updatedAt, scope, revision }: EventCardProps) => {
     <section
       className={`
         grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-5 border-y border-y-midnight-gray py-6 text-white
-        md:grid-cols-12 md:gap-x-8 md:gap-y-5 md:py-10 
+        md:grid-cols-12 md:gap-x-8 md:gap-y-5 md:py-10 px-7
         ${expanded ? "md:min-h-[570px] md:items-start" : "md:min-h-[300px] md:items-center"}
       `}
     >

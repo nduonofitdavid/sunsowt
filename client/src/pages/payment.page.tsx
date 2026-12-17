@@ -33,9 +33,9 @@ export default function PaymentPage() {
         ? Clock3
         : CircleAlert;
   return (
-    <section className="page-shell section-space">
+    <section className="section-space pt-30 pb-20 px-5 md:px-auto bg-black border-b-1 border-b-midnight-gray">
       <div
-        className={`${cardSurface} mx-auto max-w-xl rounded-3xl p-6 sm:p-10`}
+        className={`border border-line bg-black text-white shadow-card mx-auto max-w-xl rounded-3xl p-6 sm:p-10`}
       >
         <Reveal immediate>
           <Icon

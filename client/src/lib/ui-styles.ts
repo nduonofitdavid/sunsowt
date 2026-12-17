@@ -4,3 +4,4 @@ export const feedbackError = "border-control-line bg-surface-muted text-foregrou
 export const feedbackSuccess = "border-line bg-surface-muted text-foreground dark:bg-black";
 export const feedbackWarning = "border-control-line bg-surface-muted text-foreground dark:bg-black";
 export const feedbackNeutral = "border-line bg-surface-muted text-subtle dark:bg-black";
+export const scrambleText = "#*!@#$%^&*()_+-=[]{}|;:',.<>/?`~";
