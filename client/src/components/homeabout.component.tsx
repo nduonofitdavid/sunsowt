@@ -47,7 +47,7 @@ const HomeAbout = () => {
         <h3 className="monserat-heavy text-center pt-10">OUR SERVICES</h3>
 
         <div className="flex items-end justify-center w-full">
-          <div className="pt-2 w-[450px]">
+          <div className="px-5 md:px-0 pt-2 w-[450px]">
             <p>
               We shape brands with clarity and character, here's how we turn
               ideas into moments people actually feel.

@@ -46,3 +46,5 @@ export interface EventNavigationState {
   scope: number;
   revision: number;
 }
+
+export const dummyFeaturedArtists = ["Mavo", "Tenski", "Olamide", "Kolawole", "Peters", "Ebuka Snr"];

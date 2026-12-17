@@ -306,7 +306,7 @@ const Nav = () => {
               to={path}
               end={path === "/"}
               className={({ isActive }) =>
-                `relative py-3 font-display text-[13px] font-medium transition-colors hover:text-primary ${isActive ? "text-primary after:absolute after:bottom-1 after:left-1/2 after:h-px after:w-3 after:-translate-x-1/2 after:rounded-full after:bg-primary" : "text-white/75"}`
+                `relative py-3 font-display text-[13px] font-medium transition-colors hover:text-primary ${isActive ? "text-primary after:absolute after:bottom-1 after:left-1/2 after:h-px after:w-3 after:-translate-x-1/2 after:rounded-full after:bg-primary" : "text-white"}`
               }
             >
               {label}

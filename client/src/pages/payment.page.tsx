@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useApiResource } from "../hooks/useApiResource";
 import type { PaymentResult } from "../lib/api";
 import { clearResourceCache } from "../lib/resource-cache";
-import { cardSurface } from "../lib/ui-styles";
 import Reveal from "../components/reveal.component";
 
 export default function PaymentPage() {
@@ -33,9 +32,9 @@ export default function PaymentPage() {
         ? Clock3
         : CircleAlert;
   return (
-    <section className="page-shell section-space">
+    <section className="section-space pt-30 pb-20 px-5 md:px-auto bg-black border-b-1 border-b-midnight-gray">
       <div
-        className={`${cardSurface} mx-auto max-w-xl rounded-3xl p-6 sm:p-10`}
+        className={`border border-line bg-black text-white shadow-card mx-auto max-w-xl rounded-3xl p-6 sm:p-10`}
       >
         <Reveal immediate>
           <Icon

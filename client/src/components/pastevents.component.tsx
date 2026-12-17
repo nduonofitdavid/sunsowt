@@ -18,7 +18,7 @@ const PastEvents = ({ compact = false }: { compact?: boolean }) => {
 
   return (
     <section id="past-events" className="bg-black" aria-labelledby={headingId} aria-busy={loading}>
-      <div className="page-shell py-10 sm:py-12">
+      <div className="py-10 sm:py-12">
         <Reveal>
             <h2 id={headingId} className="text-[15px] text-center monserat-heavy">PAST EVENTS</h2>
         </Reveal>

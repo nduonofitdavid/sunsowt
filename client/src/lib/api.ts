@@ -45,8 +45,10 @@ async function apiResponse(path: string, init: RequestInit = {}) {
   const publicEventRead = isPublicEventRead(path, method);
   const requestToken = publicEventRead ? null : token;
   const requestRevision = sessionRevision;
+  
   if (requestToken) headers.set("Authorization", `Bearer ${requestToken}`);
   let response: Response;
+
   try {
     response = await fetch(`${apiBase}${path}`, {
       cache: "no-store",
@@ -61,6 +63,7 @@ async function apiResponse(path: string, init: RequestInit = {}) {
       0,
     );
   }
+
   if (!response.ok) {
     let message = "Something went wrong. Please try again.";
     try {
@@ -78,6 +81,7 @@ async function apiResponse(path: string, init: RequestInit = {}) {
     } catch {
       // A proxy may return a non-JSON error page.
     }
+
     if (
       response.status === 401 &&
       requestToken &&
@@ -88,6 +92,7 @@ async function apiResponse(path: string, init: RequestInit = {}) {
     }
     throw new ApiError(message, response.status);
   }
+  
   const changesSession = path === "/auth/login/access-token" || path === "/auth/logout";
   if (!changesSession && !["GET", "HEAD"].includes(method)) clearResourceCache();
   return response;
@@ -120,17 +125,19 @@ export function jsonBody(body: unknown): RequestInit {
   };
 }
 
-export const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : "Please try again.";
+export const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Please try again.";
+
 const moneyFormatter = new Intl.NumberFormat("en-NG", {
   style: "currency",
   currency: "NGN",
   maximumFractionDigits: 0,
 });
+
 const dateFormatter = new Intl.DateTimeFormat("en-NG", {
   dateStyle: "medium",
   timeStyle: "short",
 });
+
 export const formatMoney = (amount: number) => moneyFormatter.format(amount);
 export const formatDate = (date: string) => dateFormatter.format(new Date(date));
 
